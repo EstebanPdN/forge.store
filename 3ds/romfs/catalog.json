@@ -8610,20 +8610,20 @@
       "icon": "assets/community/3dsdl/icon.webp",
       "releases": {
         "stable": {
-          "tag": "v0.9.0",
-          "date": "2026-10-31",
+          "tag": "v0.10.0",
+          "date": "2026-11-29",
           "assets": {
             "cia": {
               "name": "3dsDL.cia",
-              "size": 3052480,
-              "url": "https://github.com/ankushKun/3dsDL/releases/download/v0.9.0/3dsDL.cia",
-              "sha256": "ca5a0dd51a1bb355afbf0e6ea05e55204519c3ecf5ddfbdeaa655c9cd11469dd"
+              "size": 3097536,
+              "url": "https://github.com/ankushKun/3dsDL/releases/download/v0.10.0/3dsDL.cia",
+              "sha256": "03feaa778329636f03048311b32bb9e1f905e16f7d43d9c4b5f59ba9feb6bcc8"
             },
             "3dsx": {
               "name": "3dsDL.3dsx",
-              "size": 4102268,
-              "url": "https://github.com/ankushKun/3dsDL/releases/download/v0.9.0/3dsDL.3dsx",
-              "sha256": "14d3c81d9df14bdaaf1c32559b3dc8eebf31b06dd60d2d3384d12599dde0d9fe"
+              "size": 4154388,
+              "url": "https://github.com/ankushKun/3dsDL/releases/download/v0.10.0/3dsDL.3dsx",
+              "sha256": "4b6b7de510baa552b852bfa2446700a34d9cb8bba8a60b4eede89eb8c5f12312"
             }
           },
           "notes": {
@@ -8634,28 +8634,28 @@
               "Read the full changelog on GitHub."
             ],
             "pt": [
-              "Leia o changelog completo no GitHub."
+              "Veja o histórico completo no GitHub."
             ],
             "it": [
               "Leggi il changelog completo su GitHub."
             ],
             "fr": [
-              "Consultez le journal complet sur GitHub."
+              "Consultez l’historique complet sur GitHub."
             ],
             "de": [
-              "Das vollständige Changelog findest du auf GitHub."
+              "Den vollständigen Changelog gibt es auf GitHub."
             ],
             "ru": [
               "Полный список изменений — на GitHub."
             ],
             "ja": [
-              "詳しい更新履歴はGitHubでご覧ください。"
+              "変更履歴の全文は GitHub をご覧ください。"
             ]
           },
+          "assetUpdated": "2026-11-29T17:39:13Z",
+          "publishedAt": "2026-11-29T17:50:43Z",
           "ciaTitle": "0004000003d5d100",
-          "ciaVersion": 2319,
-          "assetUpdated": "2026-10-31T07:00:02Z",
-          "publishedAt": "2026-10-31T07:04:04Z"
+          "ciaVersion": 2575
         }
       },
       "install": {
