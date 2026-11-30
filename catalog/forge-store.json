@@ -8690,7 +8690,11 @@
       "detect": {
         "ids": [
           251345
-        ]
+        ],
+        "files": [
+          "%3DSX%/3dsDL.3dsx"
+        ],
+        "uu": "3dsDL"
       }
     },
     {
