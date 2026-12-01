@@ -8800,19 +8800,19 @@
         },
         "experimental": {
           "tag": "git",
-          "date": "2026-11-15",
+          "date": "2026-12-01",
           "assets": {
             "cia": {
               "name": "Universal-Updater.cia",
-              "size": 2474944,
+              "size": 2479040,
               "url": "https://github.com/Universal-Team/Universal-Updater/releases/download/git/Universal-Updater.cia",
-              "sha256": "732ab9759324ba96bc6c13dfd9ec9b84c83808d6a73b12a596f4273af40c76ef"
+              "sha256": "ebe44282cd959a8ced7e417a098e0c33eb93a7dd53893a61ae48932477823ba5"
             },
             "3dsx": {
               "name": "Universal-Updater.3dsx",
-              "size": 3009884,
+              "size": 3011180,
               "url": "https://github.com/Universal-Team/Universal-Updater/releases/download/git/Universal-Updater.3dsx",
-              "sha256": "a88e07265b50efee272ab794a452ff88daff41a12e7e8e66cbb274317b58e00c"
+              "sha256": "949d1358a535278ec2c7e75a8b4bc73812ca6235b5bd62a22e0796eb35e3b35d"
             }
           },
           "notes": {
@@ -8841,10 +8841,10 @@
               "詳しい更新履歴はGitHubでご覧ください。"
             ]
           },
+          "assetUpdated": "2026-12-01T13:56:03Z",
+          "publishedAt": "2026-12-01T13:56:04Z",
           "ciaTitle": "0004000004391700",
-          "ciaVersion": 3137,
-          "assetUpdated": "2026-11-15T04:31:48Z",
-          "publishedAt": "2026-11-15T04:31:48Z"
+          "ciaVersion": 3137
         }
       },
       "install": {
