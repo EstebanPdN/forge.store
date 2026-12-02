@@ -6,30 +6,64 @@
 #include <sys/stat.h>
 #include <mbedtls/sha256.h>
 #include <strings.h>
+#include <sys/socket.h>
 
-// Do not disable date, signature, CA or hostname verification. The local build's
-// timestamp is a lower bound for TLS only, useful for consoles left at 2011/2000.
-// The system clock/display is never changed. Future clocks still fail closed.
-#ifndef FORGE_BUILD_UNIX
-#error "Build with 3ds/build.sh to supply the TLS build timestamp"
-#endif
-static int compare_date(const mbedtls_x509_time *t) {
-    time_t now = time(NULL);
-    if (now < FORGE_BUILD_UNIX)
-        now = FORGE_BUILD_UNIX;
-    struct tm tm;
-    gmtime_r(&now, &tm);
-    int a[] = {t->year, t->mon, t->day, t->hour, t->min, t->sec};
-    int b[] = {tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec};
-    for (int i = 0; i < 6; i++)
-        if (a[i] != b[i])
-            return a[i] < b[i] ? -1 : 1;
-    return 0;
+#include "tls_clock.inc"
+
+#include <mbedtls/ssl.h>
+#include <mbedtls/ssl_ciphersuites.h>
+// The 3DS has no AES hardware for applications: AES-GCM costs several times more CPU per
+// byte in software than ChaCha20-Poly1305, which was designed for exactly this. Catbox and
+// GitHub accept it, so every connection offers it first; the rest of mbedTLS's suites
+// follow, so a server without it still connects.
+static int fast_suites[160];
+static void fast_suites_init(void) {
+    static const int first[] = {
+        MBEDTLS_TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
+        MBEDTLS_TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+    };
+    if (fast_suites[0]) return;
+    int n = 0;
+    for (size_t i = 0; i < sizeof first / sizeof *first; i++) fast_suites[n++] = first[i];
+    for (const int *s = mbedtls_ssl_list_ciphersuites(); *s && n < (int)(sizeof fast_suites / sizeof *fast_suites) - 1; s++) {
+        bool dup = false;
+        for (size_t i = 0; i < sizeof first / sizeof *first; i++) dup |= *s == first[i];
+        if (!dup) fast_suites[n++] = *s;
+    }
+    fast_suites[n] = 0;
 }
-int __wrap_mbedtls_x509_time_is_past(const mbedtls_x509_time *t) { return compare_date(t) < 0; }
-int __wrap_mbedtls_x509_time_is_future(const mbedtls_x509_time *t) { return compare_date(t) > 0; }
+static CURLcode fast_tls(CURL *c, void *ssl_config, void *unused) {
+    (void)c; (void)unused;
+    mbedtls_ssl_conf_ciphersuites((mbedtls_ssl_config *)ssl_config, fast_suites);
+    return CURLE_OK;
+}
+
+// The 3DS socket service gives every TCP socket an 8 KB receive buffer. Its window, not the
+// radio, then limits a connection: Catbox is ~160 ms away, so one connection got ~80-100 KB/s
+// on an Old 3DS. forge.speed measured one connection at 413 KB/s with 48 KB and four at
+// 594-649 KB/s with 60 KB. 64 KB stalled every connection at 0 bytes on hardware (likely
+// past the 16-bit TCP window), so stay below it.
+#define NETWORK_RCVBUF (60 * 1024)
+static int receive_buffer(void *unused, curl_socket_t fd, curlsocktype purpose) {
+    (void)unused;
+    if (purpose == CURLSOCKTYPE_IPCXN) {
+        int size = NETWORK_RCVBUF;
+        setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &size, sizeof size);
+    }
+    return CURL_SOCKOPT_OK;
+}
 
 void network_options(CURL *c) {
+#ifdef NETWORK_QUIET
+    extern bool network_bulk;  // install.c
+    extern Thread install_worker_thread(void);
+    // Bench: other workers wait while a parallel download runs (never the interface or installer).
+    while (__atomic_load_n(&network_bulk, __ATOMIC_ACQUIRE) && threadGetCurrent() && threadGetCurrent() != install_worker_thread())
+        svcSleepThread(50000000);
+#endif
+    fast_suites_init();
+    curl_easy_setopt(c, CURLOPT_SOCKOPTFUNCTION, receive_buffer);
+    curl_easy_setopt(c, CURLOPT_SSL_CTX_FUNCTION, fast_tls);
     curl_easy_setopt(c, CURLOPT_CAINFO, "romfs:/cacert.pem");
     curl_easy_setopt(c, CURLOPT_SSL_VERIFYPEER, 1L);
     curl_easy_setopt(c, CURLOPT_SSL_VERIFYHOST, 2L);

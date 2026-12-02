@@ -14,7 +14,11 @@
 #define TOP_W 400
 #define BOT_W 320
 #define SCR_H 240
+#ifdef FT_RUN  // forge.test bench builds never touch the real store's state
+#define DATA_DIR "sdmc:/3ds/forge.test/store"
+#else
 #define DATA_DIR "sdmc:/3ds/forge-store"
+#endif
 #define MAX_APPS 512
 
 static inline float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }

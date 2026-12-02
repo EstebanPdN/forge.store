@@ -1,5 +1,11 @@
 # Changelog
 
+## forge.store 1.6
+
+- Downloads are much faster, especially on Old 3DS: big files come over several connections at once and the console does less work per byte.
+- Download mode: press Y while something downloads, or leave the console for a minute and it opens by itself. It shows the speed, the time left and the queue, and downloads run about 30 % faster.
+- Before a download starts, the store checks that everything fits on the SD card and tells you how much space is missing if it doesn't.
+
 ## forge.store 1.5
 
 - Forge Mode activation works again in **Settings → Console**.

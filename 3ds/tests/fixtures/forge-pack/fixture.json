@@ -1,0 +1,28 @@
+{
+ "name": "fixture.bin",
+ "key": "8159825fbc24aa88a931be58a62c520f0df929338c93e12825fc815a8fd95b66",
+ "offset": 128,
+ "bytes": 6123,
+ "size": 14400,
+ "sha256": "8e45d50fec964852c8839aa2c889a5b093554ce3e2ee583c2287953a77f4d8a0",
+ "parts": [
+  {
+   "file": "fixture.bin.001.forge",
+   "size": 2500,
+   "bytes": 2372,
+   "sha256": "28a1bacddfe95726ff0d5a1fdb1f2b93bb0108c9cff26187bc41942bc4d18eae"
+  },
+  {
+   "file": "fixture.bin.002.forge",
+   "size": 2500,
+   "bytes": 2372,
+   "sha256": "29868836966acf11b80efc82e9401e2effa57133576d3068c710de4d487a0e59"
+  },
+  {
+   "file": "fixture.bin.003.forge",
+   "size": 1507,
+   "bytes": 1379,
+   "sha256": "f51564a23808628f4ea703531f7bf00847d16f6440df6df74c164f08b7aa4c9d"
+  }
+ ]
+}

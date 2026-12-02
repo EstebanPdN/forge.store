@@ -233,6 +233,89 @@ static struct {
 } perf;
 static FILE *test_log;
 
+#ifdef FT_RUN
+// forge.test bench: one line per second with the download rate and where the time went.
+#include "bench.h"
+#include "port.h"
+#ifndef BENCH_SECONDS
+#define BENCH_SECONDS 90
+#endif
+#ifndef BENCH_LABEL
+#define BENCH_LABEL "store"
+#endif
+static FILE *bench_log;
+static char bench_mem[32768];  // the log stays in memory until the end: no SD access from this thread
+static size_t bench_len;
+#define bench_printf(...) do { if (bench_len < sizeof bench_mem) bench_len += snprintf(bench_mem + bench_len, sizeof bench_mem - bench_len, __VA_ARGS__); if (bench_len > sizeof bench_mem) bench_len = sizeof bench_mem; } while (0)
+static u64 bench_t0, bench_last_t, bench_last_bytes, bench_prev[B_N], bench_bytes15, bench_t15, bench_total[B_N];
+static int bench_frames;
+static bool bench_stopping;
+static char bench_summary[200];
+static void bench_begin(void) {
+    bench_log = fopen(FT_OUTPUT "/bench.txt", "w");
+    if (bench_log) bench_printf("forge.store bench %s, %s 3DS, Wi-Fi %d/3, %d s\n  t   received  rate    | net: perform poll deliver(in out) | decode: aes inflate sha sd | core: idle ui fps | pieces new-conns longest-perform-ms\n",
+                           BENCH_LABEL, IS_NEW3DS ? "New" : "Old", osGetWifiStrength(), BENCH_SECONDS);
+    bench_t0 = bench_last_t = svcGetSystemTick();
+}
+#ifndef BENCH_DELAY
+#define BENCH_DELAY 0
+#endif
+static bool bench_started;
+static char bench_want_shot[24];  // the main loop turns it into a capture (save_shot)
+static bool bench_frame(float cpu_ms) {
+    bench_ticks[B_UI] += (u64)(cpu_ms * CPU_TICKS_PER_MSEC);
+    bench_frames++;
+    u64 now = svcGetSystemTick();
+    double el = (now - bench_t0) / (double)SYSCLOCK_ARM11;
+    if (!bench_started) {  // BENCH_DELAY: let the store settle after boot first
+        if (el < BENCH_DELAY) return false;
+        bench_started = true;
+        install_bench_start();
+#ifdef BENCH_DLMODE
+        scenes_download_mode_open();
+#endif
+        bench_t0 = bench_last_t = now;
+        memset((void *)bench_prev, 0, sizeof bench_prev);
+        for (int i = 0; i < B_N; i++) bench_prev[i] = bench_ticks[i];
+        el = 0;
+    }
+    if (!bench_stopping && el >= BENCH_SECONDS) { install_bench_stop(); bench_stopping = true; }
+    static int bench_shots;
+    if (bench_shots < 3 && el >= 20 + bench_shots * 20) snprintf(bench_want_shot, sizeof bench_want_shot, "screen-%d", (int)el), bench_shots++;
+    bool done = install_bench_done();
+    if (now - bench_last_t >= SYSCLOCK_ARM11 || done) {
+        u64 span = now - bench_last_t, bytes = install_bench_bytes();
+        double p[B_N];
+        for (int i = 0; i < B_N; i++) {
+            u64 d = bench_ticks[i] - bench_prev[i];
+            bench_prev[i] = bench_ticks[i];
+            p[i] = span ? 100.0 * d / span : 0;
+            if (el >= 15) bench_total[i] += d;
+        }
+        if (el >= 15 && !bench_t15) { bench_t15 = now; bench_bytes15 = bytes; memset(bench_total, 0, sizeof bench_total); }
+        if (bench_log) {
+            bench_printf("%5.1f %7.2fM %5.0f KB/s | %3.0f %3.0f %3.0f %3.0f | %3.0f %3.0f %3.0f %3.0f | %3.0f %3.0f %3d | %3lu %2lu %5.0f\n", el, bytes / 1048576.0,
+                    span ? (bytes - bench_last_bytes) / 1024.0 / (span / (double)SYSCLOCK_ARM11) : 0,
+                    p[B_PERFORM], p[B_POLL], p[B_DELIVER_IN], p[B_DELIVER_OUT], p[B_AES], p[B_INFLATE], p[B_SHA], p[B_FWRITE], p[B_IDLE], p[B_UI], bench_frames,
+                    (unsigned long)bench_pieces, (unsigned long)bench_connects, bench_perform_max / (double)CPU_TICKS_PER_MSEC);
+            bench_perform_max = 0;
+        }
+        bench_frames = 0;
+        bench_last_t = now;
+        bench_last_bytes = bytes;
+    }
+    if (!done) return false;
+    double secs = bench_t15 ? (now - bench_t15) / (double)SYSCLOCK_ARM11 : 0;
+    u64 all = now - (bench_t15 ? bench_t15 : bench_t0);
+#define PCT(i) (all ? 100.0 * bench_total[i] / all : 0)
+    snprintf(bench_summary, sizeof bench_summary, "%s: %.0f KB/s after 15 s; perform %.0f%% aes %.0f%% inflate %.0f%% sha %.0f%% sd %.0f%% idle %.0f%% ui %.0f%%; %s",
+             BENCH_LABEL, secs > 0 ? (install_bench_bytes() - bench_bytes15) / 1024.0 / secs : 0,
+             PCT(B_PERFORM), PCT(B_AES), PCT(B_INFLATE), PCT(B_SHA), PCT(B_FWRITE), PCT(B_IDLE), PCT(B_UI), install_bench_result());
+    if (bench_log) { bench_printf("%s\n", bench_summary); fwrite(bench_mem, 1, bench_len, bench_log); fclose(bench_log); bench_log = NULL; }
+    return true;
+}
+#endif
+
 static void perf_frame(float real_dt, float cpu_ms) {
     perf.acc += real_dt;
     perf.frames++;
@@ -460,7 +543,11 @@ static void black_frame(void) {
 
 static void save_shot(const char *name, const u8 *top, const u8 *bot) {
     char path[96];
+#ifdef FT_RUN
+    snprintf(path, sizeof path, FT_OUTPUT "/%s.raw", name);  // forge.test brings it back to the Mac
+#else
     snprintf(path, sizeof path, DATA_DIR "/shots/%s.raw", name);
+#endif
     // Copy with the CPU first: emulators only write the GPU's output back to memory when the
     // CPU reads it (a file write straight from the framebuffer can see stale data).
     const size_t nt = 400 * 240 * 3, nb = 320 * 240 * 3;
@@ -627,7 +714,7 @@ static float update_cover(void){
 }
 
 static void render(void) {
-    float slider = osGet3DSliderState();
+    float slider = scenes_download_mode() ? 0 : osGet3DSliderState();  // download mode: 2D only
     text_frame();
     for (int eye = 0; eye < (slider > 0 ? 2 : 1); eye++) {
         C3D_RenderTarget *t = eye ? top_r : top_l;
@@ -679,6 +766,9 @@ static void apt_hook(APT_HookType type, void *unused) {
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
     u64 t_boot = svcGetSystemTick();
+#ifdef FT_RUN
+    if (!ft_begin()) return 1;
+#endif
     gfxInitDefault();
     gfxSet3D(true);
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE * 2);
@@ -719,6 +809,9 @@ int main(int argc, char **argv) {
     boot_ms = (svcGetSystemTick() - t_boot) / (float)CPU_TICKS_PER_MSEC;
     if (test_log) fprintf(test_log, "boot %.0f ms, %s, %d apps, linear_free=%luKB\n", boot_ms, IS_NEW3DS ? "New 3DS" : "Old 3DS", NAPPS, linearSpaceFree() / 1024);
 
+#ifdef FT_RUN
+    bench_begin();
+#endif
     NOW = 0;
     int frame = 0;
     u64 last = svcGetSystemTick();
@@ -761,7 +854,11 @@ int main(int argc, char **argv) {
         audio_update();
         video_pump();
         media_pump();
+#ifdef FT_RUN
+        media_set_paused(true);  // bench: as during an installation
+#else
         media_set_paused(install_active()!=NULL||scenes_reader_active()||forge_mode_state()==FORGE_CHECKING);
+#endif
         if(update_gate)update_boot();
         else if(preload_gate){
             forge_mode_pump();
@@ -780,8 +877,25 @@ int main(int argc, char **argv) {
 
         // FrameBegin now precedes updates, so citro3d includes both update and drawing.
         debug_beat("render");
-        render();
+        // Downloads with the lid closed: the screens are off and the music paused, so
+        // nothing is drawn and the CPU goes to the installer.
+#if defined(FT_RUN) && defined(BENCH_NO_UI)
+        if (true) {  // bench: as with the lid closed
+#else
+        if (background_lid_closed()) {
+#endif
+            C3D_FrameEnd(0);
+            svcSleepThread(50000000LL);
+        } else if (!scenes_download_mode_frame_due()) {
+            C3D_FrameEnd(0);  // download mode: the screens keep the last frame
+        } else {
+            render();
+        }
         perf_frame(real_dt, C3D_GetProcessingTime());
+#ifdef FT_RUN
+        if (bench_frame(C3D_GetProcessingTime())) { ft_finish(1, bench_summary); break; }
+        if (bench_want_shot[0] && !shot_name[0]) { snprintf(shot_name, sizeof shot_name, "%s", bench_want_shot); bench_want_shot[0] = 0; }
+#endif
         frame++;
     }
 

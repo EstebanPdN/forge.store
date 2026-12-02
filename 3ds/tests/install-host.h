@@ -43,6 +43,7 @@ static int NAPPS;
 static bool IS_NEW3DS = true;
 static struct {int lang;} S;
 static u64 host_free_space = UINT64_MAX;
+static int host_space_queries;  // SD free-space requests (slow on hardware)
 static bool host_commit_ok = true, host_auto_ack;
 static float clampf(float v,float a,float b) {return v<a?a:v>b?b:v;}
 #include "install-types.h"
@@ -97,6 +98,7 @@ static void LightEvent_Init(LightEvent*l,int r) {}
 static void LightEvent_Wait(LightEvent*l) {}
 static void LightEvent_Signal(LightEvent*l) {}
 static void svcGetThreadPriority(s32*p,int h) {*p=0x30;}
+static void svcSetThreadPriority(int h,s32 p) {}
 static void svcSleepThread(u64 ns);
 static u64 svcGetSystemTick(void) {struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return (u64)t.tv_sec*1000000000ULL+(u64)t.tv_nsec;}
 static Thread threadCreate(void(*fn)(void*),void*a,size_t sz,int p,int c,bool d) {return (Thread)1;}

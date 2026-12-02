@@ -1,4 +1,9 @@
 #define FORGE_INSTALL_HOST_TEST
+#define FORGE_ZIP_REQUEST_MAX 1000u  // several ranges inside every fixture part
+#define FORGE_MEMBER_FETCH fixture_fetch
+#define FORGE_RESUME_WAIT(n) ((void)(n))
+#include <stddef.h>
+static int fixture_fetch(const char *url, void *d, char *err, size_t errn);
 #include "../source/install.c"
 #include <assert.h>
 static bool path_exists(const char *p) {struct stat st;return !stat(p,&st);}
@@ -34,13 +39,20 @@ static void test_forge_zip(void) {
     for (size_t i=0;i<sizeof member.key;i++) member.key[i]=(u8)i;
     ForgeZipStream stream;
     FILE *file=tmpfile();assert(file);
-    assert(forge_zip_begin(&stream,&member,size));
+    assert(forge_zip_begin(&stream,&member,size)); assert(stream.use_fast);  // the table AES matched the reference
+    Dl download={.f=file,.zip=&stream,.range="32-64",.range_end=sizeof cipher,.expected=sizeof cipher};
+    char disabled[]="HTTP/2 200\r\n", html[]="<html>Disabled</html>";
+    assert(on_range_header(disabled,1,sizeof disabled-1,&download)==sizeof disabled-1);
+    assert(on_write(html,1,sizeof html-1,&download)==0);
+    assert(download.written==0 && stream.block==0 && ftell(file)==0);
+    char partial[]="HTTP/2 206\r\n";
+    assert(on_range_header(partial,1,sizeof partial-1,&download)==sizeof partial-1);
     for (size_t i=0;i<sizeof cipher;i++) {
-        u8 byte=cipher[i];
-        assert(forge_zip_write(&stream,file,&byte,1));
+        char byte=(char)cipher[i];
+        assert(on_write(&byte,1,1,&download)==1);
         if (i+1<sizeof cipher) assert(!stream.ended);
     }
-    assert(stream.ended && stream.plain==size);
+    assert(download.written==sizeof cipher && stream.ended && stream.plain==size);
     u8 extra=0;
     assert(!forge_zip_write(&stream,file,&extra,1));
     rewind(file);
@@ -57,6 +69,89 @@ static void test_forge_zip(void) {
     assert(!forge_zip_write(&stream,file,data,sizeof cipher));
     forge_zip_end(&stream);
     fclose(file);
+}
+
+// tools/forge-pack output (3 parts, 128-byte headers): the store must read the same stream.
+static json_t *fixture;
+static int fixture_corrupt=-1;
+static int fixture_drops;  // responses cut halfway with a network error
+static int fixture_dead;   // every response fails
+static int fixture_fetch(const char *url, void *dl, char *err, size_t errn) {
+    Dl *d=dl;
+    unsigned index; unsigned long long first,last;
+    assert(sscanf(url,"https://fixture/%u",&index)==1);
+    assert(sscanf(d->range,"%llu-%llu",&first,&last)==2 && first<=last && first>=128);
+    json_t *part=json_array_get(json_object_get(fixture,"parts"),index);
+    char path[512];snprintf(path,sizeof path,"%s/%s",getenv("FORGE_FIXTURE_DIR"),json_string_value(json_object_get(part,"file")));
+    FILE *f=fopen(path,"rb");assert(f);
+    static char buf[4096];
+    assert(!fseek(f,(long)first,SEEK_SET));
+    size_t n=fread(buf,1,(size_t)(last-first+1),f);fclose(f);
+    assert(n==last-first+1);
+    if(fixture_corrupt>=0 && (unsigned)fixture_corrupt==index) buf[n/2]^=1;
+    char status[]="HTTP/2 206\r\n";on_range_header(status,1,sizeof status-1,d);
+    if(fixture_dead) return CURLE_COULDNT_CONNECT;
+    size_t stop=n;bool drop=fixture_drops>0 && n>1;
+    if(drop){fixture_drops--;stop=n/2;}
+    for(size_t pos=0;pos<stop;){size_t take=stop-pos<97?stop-pos:97;if(on_write(buf+pos,1,take,d)!=take)return CURLE_WRITE_ERROR;pos+=take;}
+    (void)err;(void)errn;return drop?CURLE_RECV_ERROR:CURLE_OK;
+}
+static bool fixture_decode(json_t *zip,u8 digest[32],u64 *plain) {
+    ForgeZipMember member;
+    if(!forge_zip_member(zip,&member))return false;
+    ForgeZipStream stream;mbedtls_sha256_context sha;
+    mbedtls_sha256_init(&sha);mbedtls_sha256_starts_ret(&sha,0);
+    FILE *file=tmpfile();assert(file);
+    Job job={0};
+    u64 size=(u64)json_integer_value(json_object_get(fixture,"size"));
+    assert(forge_zip_begin(&stream,&member,size));stream.sha=&sha;
+    Dl d={.job=&job,.f=file,.zip=&stream,.expected=member.bytes};
+    char err[96]="";
+    CURLcode r=fetch_member("https://unused/",&d,&member,err,sizeof err);
+    bool ok=r==CURLE_OK && stream.ended;
+    *plain=stream.plain;
+    forge_zip_end(&stream);fclose(file);
+    mbedtls_sha256_finish_ret(&sha,digest);mbedtls_sha256_free(&sha);
+    return ok;
+}
+static void test_forge_parts(void) {
+    char path[512];snprintf(path,sizeof path,"%s/fixture.json",getenv("FORGE_FIXTURE_DIR"));
+    fixture=json_load_file(path,0,NULL);assert(fixture);
+    json_t *parts=json_array();size_t i;json_t *p;
+    json_array_foreach(json_object_get(fixture,"parts"),i,p){
+        char url[64];snprintf(url,sizeof url,"https://fixture/%zu",i);
+        json_array_append_new(parts,json_pack("{s:s,s:O}","url",url,"bytes",json_object_get(p,"bytes")));
+    }
+    json_t *zip=json_pack("{s:O,s:O,s:O,s:O}","offset",json_object_get(fixture,"offset"),"bytes",json_object_get(fixture,"bytes"),
+                          "key",json_object_get(fixture,"key"),"parts",parts);
+    u8 digest[32];u64 plain=0;char hex[65];
+    assert(fixture_decode(zip,digest,&plain));
+    for(int k=0;k<32;k++)sprintf(hex+2*k,"%02x",digest[k]);
+    assert(plain==(u64)json_integer_value(json_object_get(fixture,"size")));
+    assert(!strcmp(hex,json_string_value(json_object_get(fixture,"sha256"))));
+    // Dropped connections resume where they stopped: same file, nothing downloaded twice.
+    fixture_drops=5;
+    assert(fixture_decode(zip,digest,&plain) && fixture_drops==0);
+    for(int k=0;k<32;k++)sprintf(hex+2*k,"%02x",digest[k]);
+    assert(!strcmp(hex,json_string_value(json_object_get(fixture,"sha256"))));
+    // A source that never answers gives up after a bounded number of tries.
+    fixture_dead=1;assert(!fixture_decode(zip,digest,&plain));fixture_dead=0;
+    // A flipped ciphertext byte in the middle part never yields the expected file.
+    fixture_corrupt=1;
+    bool decoded=fixture_decode(zip,digest,&plain);
+    for(int k=0;k<32;k++)sprintf(hex+2*k,"%02x",digest[k]);
+    assert(!decoded || strcmp(hex,json_string_value(json_object_get(fixture,"sha256"))));
+    fixture_corrupt=-1;
+    // The manifest must describe exactly the archive: part lengths add up, URLs are https.
+    json_t *bad=json_deep_copy(zip);
+    json_object_set_new(json_array_get(json_object_get(bad,"parts"),2),"bytes",json_integer(1));
+    assert(!forge_zip_member(bad,NULL));json_decref(bad);
+    bad=json_deep_copy(zip);
+    json_object_set_new(json_array_get(json_object_get(bad,"parts"),0),"url",json_string("http://fixture/0"));
+    assert(!forge_zip_member(bad,NULL));json_decref(bad);
+    bad=json_deep_copy(zip);json_object_set_new(bad,"parts",json_array());
+    assert(!forge_zip_member(bad,NULL));json_decref(bad);
+    json_decref(zip);json_decref(fixture);fixture=NULL;
 }
 static Job progress_job;
 static void test_progress(void) {
@@ -219,9 +314,49 @@ static void test_restart(const char *url, const char *digest) {
     clear_job(j);
 }
 
+// Several connections, pieces arriving out of order: the file must come out byte-exact.
+static void test_parallel(const char *url, const char *digest, u64 size) {
+    assert(!mkdir("sdmc:",0777) && !mkdir("sdmc:/3ds",0777) && !mkdir(DATA_DIR,0777));
+    Job *j = &jobs[0];
+    App app = {.id = "parallel"};
+    j->app = &app;
+    j->script = json_array();
+    njobs = 1;
+    net_ok = host_auto_ack = true;
+    json_t *step = json_pack("{s:s,s:s,s:s,s:I,s:s}", "type", "downloadUrl", "url", url,
+                             "output", "/3ds/parallel/file.bin", "size", (json_int_t)size, "sha256", digest);
+    json_array_append_new(j->script, step);
+    j->steps[0].raw = step; j->steps[0].bytes = true; j->nsteps = 1;
+    host_space_queries = 0;
+    run(j);
+    if (j->state != JOB_DONE) fprintf(stderr, "parallel test: %s\n", j->error);
+    // One SD free-space request for the whole job, none per received chunk.
+    assert(host_space_queries <= 1);
+    char hex[65];
+    assert(j->state == JOB_DONE && j->done_bytes == size);
+    assert(sha256_file("sdmc:/3ds/parallel/file.bin", hex, &j->steps[0], &j->cancel) && !strcmp(hex, digest));
+    json_decref(j->script);
+    clear_job(j);
+    // Too little space: the job stops before any request, saying how much is missing.
+    memset(j, 0, sizeof *j);
+    j->app = &app; j->script = json_array(); njobs = 1;
+    json_t *big = json_pack("{s:s,s:s,s:s,s:I,s:s}", "type", "downloadUrl", "url", url,
+                            "output", "/3ds/parallel/again.bin", "size", (json_int_t)size, "sha256", digest);
+    json_array_append_new(j->script, big);
+    j->steps[0].raw = big; j->steps[0].bytes = true; j->nsteps = 1;
+    host_free_space = size / 2;
+    run(j);
+    assert(j->state == JOB_FAILED && strstr(j->error, "noSpace") && access("sdmc:/3ds/parallel/again.bin", F_OK));
+    host_free_space = UINT64_MAX;
+    json_decref(j->script);
+    clear_job(j);
+    pool_close();
+}
+
 int main(int argc, char **argv) {
+ if (argc == 4) { test_parallel(argv[1], argv[2], strtoull(argv[3], NULL, 10)); return 0; }
  if (argc == 3) { test_restart(argv[1], argv[2]); return 0; }
- test_forge_zip();test_progress();
+ test_forge_zip();test_forge_parts();test_progress();
  Job offline = {.state = JOB_RUNNING};
  cancel_waiting = &offline;
  assert(!wait_connection(&offline) && offline.cancel);

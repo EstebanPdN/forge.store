@@ -22,6 +22,22 @@ static void check_preview_plan(void) {
     assert(!valid_download(download,"/3ds/forge-store/tmp/forge-preview.cia"));
     json_decref(untrusted);json_decref(plan);
 }
+static void check_forge_parts(void) {
+    // A multi-part .forge archive, and one unpacked into the shared /vb/ folder.
+    const char *key="\"key\":\"000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\"";
+    char text[2048];
+    snprintf(text,sizeof text,"{\"type\":\"downloadUrl\",\"personal\":true,\"name\":\"roms.zip\",\"url\":\"https://files.catbox.moe/a.forge\","
+             "\"output\":\"/3ds/forge-store/tmp/vb-roms.zip\",\"unpackTo\":\"/vb/\",\"members\":{\"Golf (USA).vb\":\"%064d\"},"
+             "\"size\":300,\"sha256\":\"%064d\",\"zipMember\":{\"offset\":128,\"bytes\":250,%s,"
+             "\"parts\":[{\"url\":\"https://files.catbox.moe/a.forge\",\"bytes\":200},{\"url\":\"https://files.catbox.moe/b.forge\",\"bytes\":50}]}}",0,0,key);
+    json_t *step=json_loads(text,0,NULL);assert(step && valid_download(step,NULL));
+    json_t *copy=json_deep_copy(step);json_object_del(copy,"members");assert(!valid_download(copy,NULL));json_decref(copy);
+    copy=json_deep_copy(step);json_object_set_new(copy,"unpackTo",json_string("/"));assert(!valid_download(copy,NULL));json_decref(copy);
+    copy=json_deep_copy(step);
+    json_object_set_new(json_array_get(json_object_get(json_object_get(copy,"zipMember"),"parts"),1),"bytes",json_integer(49));
+    assert(!valid_download(copy,NULL));json_decref(copy);
+    json_decref(step);
+}
 static void check_required_factory(void) {
     json_t *base=json_loads("[{\"type\":\"requireFile\",\"ref\":\"rom\"}]",0,NULL);
     assert(base);
@@ -70,6 +86,7 @@ int main(int argc,char **argv){
     (void)argv;
     if(FORGE_FACTORY_ACTIVATION){check_required_factory();return 0;}
     if(argc>1){check_code_catalog();return 0;}
+    check_forge_parts();
     // Compare the optimized production KDF with OpenSSL, including full work
     // factor, UTF-8, all-zero salt and the maximum accepted password length.
     const char *codes[]={"a", "fixture-ñ-3ds", "0123456789012345678901234567890123456789012345678901234567890123"};

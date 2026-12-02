@@ -48,7 +48,8 @@ static bool valid_download(json_t *step, const char *package) {
     if (json_object_get(step,"unpackTo")) {
         const char *dir=json_string_value(json_object_get(step,"unpackTo"));
         if (package || !member || strncmp(out,"/3ds/forge-store/tmp/",21) ||
-            !dir || strncmp(dir,"/3ds/",5) || strlen(dir)<=5 || strlen(dir)>240 ||
+            (!strcmp(dir ? dir : "","/vb/") && !json_object_size(json_object_get(step,"members"))) ||
+            !dir || (strncmp(dir,"/3ds/",5) ? strcmp(dir,"/vb/")!=0 : strlen(dir)<=5) || strlen(dir)>240 ||
             dir[strlen(dir)-1]!='/' || strstr(dir,"..")) return false;
     }
     for (unsigned i=0;i<64;i++) if (forge_hex_digit(hash[i])<0) return false;

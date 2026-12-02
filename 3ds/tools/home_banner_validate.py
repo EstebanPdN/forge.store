@@ -408,7 +408,7 @@ def verify_icon(data):
     return flags
 
 
-def verify_cia(path,expected):
+def verify_cia(path,expected,expected_icon=None):
     data=Path(path).read_bytes()
     header,_,_,cert,ticket,tmd,meta,content=struct.unpack_from('<IHHIIIIQ',data)
     align=lambda n:(n+63)&~63
@@ -428,6 +428,8 @@ def verify_cia(path,expected):
         assert hashlib.sha256(payload).digest()==data[exe+0x1e0-i*32:exe+0x200-i*32], 'ExeFS file hash'
         files[name]=payload
     assert files['banner']==expected, 'CIA contains a different banner'
+    if expected_icon is not None:
+        assert files['icon']==expected_icon, 'CIA contains a different icon'
     icon_flags=verify_icon(files['icon'])
     return dict(cia_sha256=hashlib.sha256(data).hexdigest(),exefs_hashes_verified=sorted(files),banner_matches=True,icon_flags=icon_flags)
 

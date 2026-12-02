@@ -17,6 +17,7 @@ typedef struct {
     int extracted;
     bool reuse;
     bool bytes;  // a download: progress is in bytes
+    volatile u8 part, parts;  // a .forge archive in several files: part being downloaded (1-based) of parts
     // A long run of personal downloads (Red Viper's 46 ROMs and palettes) shows as one row:
     // its first step carries the group's size, the others point back to it.
     int group;   // first step of a group: how many steps it shows (0: not grouped)

@@ -857,6 +857,8 @@ static void set_cat(int c) {
 static void open_detail(void);
 static void sd_pump(void);
 static void open_downloads(void);
+static void dlmode_enter(void);
+static void dlmode_hint(float x, float y, float w, float a);
 static void open_sd(void);
 static void open_github(const char *name, bool user);
 static int detail_parent = SC_HOME, install_parent = SC_DETAIL;
@@ -2291,10 +2293,13 @@ static void detail_bottom(float sa) {
         Job *j = install_job(dapp);
         float p = j ? job_progress(j) : 0;
         rrect(5, 209, 280, 26, 13, C(TH.surface, a));
+        // The progress figures keep their place on the right; the step name fits the rest.
+        char line[96];
+        if (j) job_progress_line(j, line, sizeof line); else snprintf(line, sizeof line, "%d %%", (int)(p * 100));
+        float right_w = text_w(line, 10);
+        text_dyn(line, 274, 211, 10, C(TH.ink, a), AL_RIGHT);
         snprintf(lbl, sizeof lbl, "%s", j?job_activity(j):T("status.downloading"));
-        text(lbl, 16, 211, 10, C(TH.ink, a), AL_LEFT);
-        if (j) job_progress_line(j, lbl, sizeof lbl); else snprintf(lbl, sizeof lbl, "%d %%", (int)(p * 100));
-        text_dyn(lbl, 274, 211, 10, C(TH.ink, a), AL_RIGHT);
+        text_fit(lbl, 16, 211, 10, fmaxf(40, 274 - 16 - right_w - 8), C(TH.ink, a));
         rrect(16, 225, 258, 4, 2, C(TH.surface3, a));
         if(p>=0)rrect(16, 225, fmaxf(4, 258 * p), 4, 2, C(FORGE, a));
         button_round(289,205,26,28, NULL, "close", NULL, BTN_SURFACE, a);
@@ -2386,7 +2391,8 @@ static JobStep install_view(int i) {
     int done=0,errors=0,active=0;float part=0;
     for(int k=i;k<i+v.group && k<ij->nsteps;k++){
         StepState s=ij->steps[k].state;
-        done+=s>=STEP_DONE;errors+=s==STEP_ERROR;
+        done+=s>=STEP_DONE;
+        if(s==STEP_ERROR){errors++;memcpy(v.result,ij->steps[k].result,sizeof v.result);}
         if(s==STEP_ACTIVE){active=1;part=clampf(ij->steps[k].progress,0,1);}
     }
     v.state=errors?STEP_ERROR:done==v.group?STEP_DONE:(active||done)?STEP_ACTIVE:STEP_PENDING;
@@ -2508,6 +2514,7 @@ static void install_update(void) {
     }
     if (running && ((IN.down & KEY_X) || hit(INSTALL_CANCEL_X,207,INSTALL_CANCEL_W,28)))
         install_cancel(ij);
+    if (running && !ij->uninstall && ((IN.down & KEY_Y) || hit(8,179,304,24))) dlmode_enter();
 }
 
 static void install_top(float sa) {
@@ -2648,6 +2655,8 @@ static void install_bottom(float sa) {
     snprintf(cnt, sizeof cnt, "%d/%d", done_n, shown_n);
     if(!ij->uninstall)text_dyn(cnt,312,10,10,C(TH.ink_faint,sa),AL_RIGHT);
     float top=30,view=174,extra_h=0;char next_text[512]="";
+    bool hint=(ij->state==JOB_QUEUED||ij->state==JOB_RUNNING)&&!ij->uninstall;
+    if(hint)view=145;
     install_check_y=-1000;
     if(ij->state==JOB_DONE&&ij->warnings&&!ij->uninstall&&install_missing_req){
         const char *path=json_string_value(json_object_get(install_missing_req,"path"));char full[300];snprintf(full,sizeof full,"sdmc:%s",path?path:"");
@@ -2670,7 +2679,10 @@ static void install_bottom(float sa) {
         if(st->state==STEP_ACTIVE && (st->bytes || st->progress>0)) {
             rrect(34,ty+3,230,4,2,C(TH.surface3,sa));
             rrect(34,ty+3,fmaxf(1,230*clampf(st->progress,0,1)),4,2,C(FORGE,sa));
-            char pct[16]; snprintf(pct,sizeof pct,"%d%%",(int)(100*clampf(st->progress,0,1)));
+            // One row per file; a file in several parts shows which one is downloading.
+            char pct[32]; int percent=(int)(100*clampf(st->progress,0,1));
+            if(st->parts>1) snprintf(pct,sizeof pct,"%d/%d · %d%%",st->part,st->parts,percent);
+            else snprintf(pct,sizeof pct,"%d%%",percent);
             text(pct,304,y+4,9,C(TH.ink,sa),AL_RIGHT);
         }
         y+=h;
@@ -2680,6 +2692,7 @@ static void install_bottom(float sa) {
     scissor_off();
     if(extra_h){float ey=202-extra_h;rrect(8,ey,304,extra_h,10,C(TH.surface2,sa));rrect_outline(8,ey,304,extra_h,10,1,C(AMBER,.4f*sa));draw_icon("warn",22,ey+14,10,C(AMBER,sa));text_style(T("install.nextTitle"),31,ey+7,10,800,0,C(AMBER,sa),AL_LEFT);text_wrap_style(next_text,17,ey+24,10,600,C(TH.ink_soft,sa),286);install_check_y=ey+24+text_wrap_h_style(next_text,10,600,286)+5;button(17,install_check_y,82,24,T("detail.simulateCopy"),NULL,NULL,BTN_GHOST,sa);}
     bool running = ij->state == JOB_QUEUED || ij->state == JOB_RUNNING;
+    if (hint && !extra_h) dlmode_hint(8, 179, 304, sa);
     if (running) {
         button(5,207,INSTALL_BROWSE_W,28,T("action.keepBrowsing"), NULL, "B", BTN_GHOST, sa);
         button(INSTALL_CANCEL_X,207,INSTALL_CANCEL_W,28,T("action.cancel"), "close", "X", BTN_SURFACE, sa);
@@ -3257,6 +3270,7 @@ static void settings_bottom(float sa) {
 // SEARCH (system keyboard) and plumbing
 // ======================================================================================================
 #include "panels.inc"
+#include "download_mode.inc"
 
 static void job_done(Job *j) {
     file_view_refresh();rom_find_refresh();
@@ -3357,6 +3371,7 @@ void scenes_update(void) {
     if(scene==SC_DETAIL)catalog_request_icon(dapp);
     if(scene==SC_SEARCH)for(int i=0;i<search_n;i++)catalog_request_icon(search_results[i]);
     if(scene==SC_INSTALL&&ij)catalog_request_icon(ij->app);
+    if(dlm_on)for(int i=0;i<dl_n;i++)if(dl_rows[i].job)catalog_request_icon(dl_rows[i].job->app);
     if(scene==SC_DOWNLOADS)for(int i=0;i<dl_n;i++)if(dl_rows[i].job&&dl_rows[i].y+39>=dl_scroll&&dl_rows[i].y<dl_scroll+198)catalog_request_icon(dl_rows[i].job->app);
     if(scene==SC_SD&&sd_shown)for(int i=0;i<sd_n;i++)if(i*42+39>=sd_scroll&&i*42<sd_scroll+198)catalog_request_icon(sd_entries[i].owner);
     catalog_icons_end();
@@ -3418,6 +3433,8 @@ void scenes_update(void) {
         sys_refresh();
     if (trans_phase || launch_t >= 0)  // nothing reacts while the store fades out for a launch
         return;
+    dlmode_auto();
+    if (dlm_on) { dlmode_update(); return; }
     switch (scene) {
     case SC_INTRO:
         intro_update();
@@ -3514,6 +3531,7 @@ static void draw_scene_bottom(int which) {
 }
 
 void scenes_draw_top(void) {
+    if (dlm_on) { dlmode_top(); return; }
     draw_bg(true, 1);
     if (trans_phase == 2) {
         draw_scene_top(previous_scene, 1);
@@ -3523,6 +3541,7 @@ void scenes_draw_top(void) {
 }
 
 void scenes_draw_bottom(void) {
+    if (dlm_on) { dlmode_bottom(); return; }
     draw_bg(false, 1);
     if (trans_phase == 2) {
         bool back = scene == SC_HOME || (previous_scene == SC_DETAIL && scene == detail_parent) ||
@@ -3558,7 +3577,7 @@ const char *scenes_section(void) {
 }
 
 bool scenes_statusbar(void) {
-    if (scene == SC_INTRO)
+    if (scene == SC_INTRO || dlm_on)
         return false;
     if(video_active())return video_ui_on;
     if (scene == SC_DETAIL && dtab == 1 && !sheet_on && !uninstall_on && dapp && dapp->shots + nvideo > 0)
@@ -3611,6 +3630,14 @@ void scenes_test_view(const char *name) {
         scene=SC_HOME;home_list();for(int i=0;i<nlist;i++)if(!strcmp(list[i]->id,name+6)){home_select(i,i>=sel?1:-1,false);return;}return;
     }
     if(!strcmp(name,"search")||!strncmp(name,"search:",7)){open_search();if(name[6]==':'){snprintf(query,sizeof query,"%s",name+7);search_refresh();}scene=SC_SEARCH;trans_phase=0;return;}
+    if(!strcmp(name,"download-mode-idle")){scenes_test_view("downloads-empty");dlmode_enter();dlm_t=NOW-1;return;}
+    if(!strcmp(name,"download-mode")){  // fake queue, a minute of speeds, then the mode
+        scenes_test_view("downloads-active");
+        dlmode_enter();dlm_track();
+        for(int i=0;i<60;i++)dlm_hist[i]=(470+70*sinf(i*.3f)+25*sinf(i*1.3f))*1024;
+        dlm_hist_n=60;dlm_t=NOW-1;dlm_rate=dlm_hist[59];dlm_win_t=NOW+3600;
+        return;
+    }
     if(!strcmp(name,"downloads")||!strncmp(name,"downloads-",10)){
         dl_test_override=strcmp(name,"downloads")!=0;dl_test_count=0;
         if(dl_test_override&&strcmp(name,"downloads-empty")){

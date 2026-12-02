@@ -22,6 +22,8 @@
 #include <dirent.h>
 #include <limits.h>
 #include <stdarg.h>
+#include <strings.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -239,13 +241,28 @@ static const char *tx_read(const char *path) {
     return e ? (e->deleted ? NULL : e->published ? e->path : e->stage) : path;
 }
 
-static bool free_space(u64 need) {
+#define SPACE_STEP (8u * 1024 * 1024)
+// Free bytes on the SD, or 0 when they cannot be read. A slow request to the file
+// system: an installation asks once, before it downloads anything.
+static void fmt_size_install(char *out, size_t n, u64 bytes) {
+    if (bytes >= 1024ull * 1024 * 1024) snprintf(out, n, "%.1f GB", bytes / (1024.0 * 1024 * 1024));
+    else snprintf(out, n, "%.0f MB", bytes / (1024.0 * 1024) + .5);
+}
+static u64 sd_free_bytes(void) {
 #ifdef FORGE_INSTALL_HOST_TEST
-    return host_free_space >= need;
+    host_space_queries++;
+    return host_free_space;
 #else
     FS_ArchiveResource r;
-    return R_SUCCEEDED(FSUSER_GetArchiveResource(&r, SYSTEM_MEDIATYPE_SD)) &&
-           (u64)r.freeClusters * r.clusterSize >= need + 1024 * 1024;
+    return R_SUCCEEDED(FSUSER_GetArchiveResource(&r, SYSTEM_MEDIATYPE_SD)) ? (u64)r.freeClusters * r.clusterSize : 0;
+#endif
+}
+static bool free_space(u64 need) {
+#ifdef FORGE_INSTALL_HOST_TEST
+    host_space_queries++;
+    return host_free_space >= need;
+#else
+    return sd_free_bytes() >= need + 1024 * 1024;
 #endif
 }
 
@@ -390,6 +407,7 @@ static bool tx_publish(Job *j) {
 
 // ---- downloads -------------------------------------------------------------------------
 #include "forge_zip_stream.inc"
+#include "bench.h"
 typedef struct {
     Job *job;
     JobStep *step;
@@ -405,17 +423,40 @@ typedef struct {
     long response;
     const char *range;
     u64 range_start, range_end; // offsets within this encrypted member
+    bool range_partial;        // the current HTTP response is 206 Partial Content
+    u64 range_file;            // file offset of range_start in the current source
+    u64 space_until;           // unknown size: SD space is known to suffice up to here
     mbedtls_sha256_context *sha; // the file's digest, fed with exactly the bytes written
     struct CiaSink *cia;         // set: the bytes go to the 3DS installer, not to a file
 } Dl;
 static bool cia_sink_write(struct CiaSink *k, const u8 *data, size_t len);
 
+static size_t on_range_header(char *data, size_t size, size_t nmemb, void *user) {
+    Dl *d = user;
+    size_t len = size * nmemb;
+    if (len >= 5 && !memcmp(data, "HTTP/", 5)) {
+        const char *status = memchr(data + 5, ' ', len - 5);
+        d->range_partial = status && data + len - status >= 5 && !memcmp(status, " 206", 4) &&
+                           (status[4] == ' ' || status[4] == '\r' || status[4] == '\n');
+    }
+    return len;
+}
+
+static size_t deliver(Dl *d, char *data, size_t len);
 static size_t on_write(char *data, size_t size, size_t nmemb, void *user) {
     Dl *d = user;
     if (size && nmemb > SIZE_MAX / size) return 0;
     size_t len = size * nmemb;
     if (d->job && d->job->cancel) return 0;
     if (len && d->job) d->job->waiting_connection = false;
+    // An unavailable share can respond with a full HTML page instead of ciphertext.
+    if (d->range && !d->range_partial) return 0;
+    return deliver(d, data, len);
+}
+
+// Hands received bytes, in file order, to the step's sink: memory, the 3DS installer,
+// the .forge decoder or a file. Returns how many it accepted.
+static size_t deliver(Dl *d, char *data, size_t len) {
     if (d->mem) {
         if (len >= d->mem_cap - d->mem_len)
             return 0;
@@ -431,7 +472,14 @@ static size_t on_write(char *data, size_t size, size_t nmemb, void *user) {
         d->written += len;
         return len;
     }
-    if (len > FILE_LIMIT - d->written || (d->expected && len > d->expected - d->written) || !free_space(len)) return 0;
+    if (len > FILE_LIMIT - d->written || (d->expected && len > d->expected - d->written)) return 0;
+    // Asking the SD for its free space is a slow request to the file system: once per
+    // chunk it held downloads at 40-80 KB/s on an Old 3DS. A file of known size was checked
+    // whole before it started; one of unknown size is checked again every 8 MiB.
+    if (!d->expected && d->written + len > d->space_until) {
+        if (!free_space(len + SPACE_STEP)) return 0;
+        d->space_until = d->written + len + SPACE_STEP;
+    }
     if (d->zip) {
         if (len > d->range_end - d->written) return 0;
         if (!forge_zip_write(d->zip, d->f, (u8 *)data, len)) return 0;
@@ -444,17 +492,11 @@ static size_t on_write(char *data, size_t size, size_t nmemb, void *user) {
     return wrote;
 }
 
-static int on_progress(void *user, curl_off_t total, curl_off_t now, curl_off_t ut, curl_off_t un) {
-    (void)ut;
-    (void)un;
-    Dl *d = user;
-    if (quit || (d->job && d->job->cancel))
-        return 1;
-    if (!d->step)
-        return 0;
-    // libcurl restarts its counter after a redirect and on each range. The
-    // write callback counts accepted payload bytes across the entire file.
-    now = (curl_off_t)d->written;
+// Progress, done bytes and speed for `written` bytes of the file (d->written, or what the
+// parallel receiver knows has been handed over while its decoder owns d->written).
+static void progress_at(Dl *d, u64 written, curl_off_t total) {
+    if (!d->step) return;
+    curl_off_t now = (curl_off_t)written;
     if (d->expected) total = (curl_off_t)d->expected;
     if (total > 0)
         d->step->progress = (float)now / total;
@@ -462,11 +504,23 @@ static int on_progress(void *user, curl_off_t total, curl_off_t now, curl_off_t 
     u64 tick = svcGetSystemTick();
     if (tick - d->last_tick > SYSCLOCK_ARM11 / 2) {
         float secs = (tick - d->last_tick) / (float)SYSCLOCK_ARM11;
-        float speed = (d->written - d->last_bytes) / secs;
+        float speed = (written - d->last_bytes) / secs;
         d->job->speed = d->job->speed > 0 ? d->job->speed * 0.6f + speed * 0.4f : speed;
         d->last_tick = tick;
         d->last_bytes = now;
     }
+}
+
+static int on_progress(void *user, curl_off_t total, curl_off_t now, curl_off_t ut, curl_off_t un) {
+    (void)ut;
+    (void)un;
+    (void)now;
+    Dl *d = user;
+    if (quit || (d->job && d->job->cancel))
+        return 1;
+    // libcurl restarts its counter after a redirect and on each range. The
+    // write callback counts accepted payload bytes across the entire file.
+    progress_at(d, d->written, total);
     return 0;
 }
 
@@ -479,8 +533,12 @@ static CURLcode fetch_once(const char *url, Dl *d, char *err, size_t errn) {
     network_options(c);
     curl_easy_setopt(c, CURLOPT_TIMEOUT, 0L); // progressing installations have no total deadline
     curl_easy_setopt(c, CURLOPT_URL, url);
-    if (d->range) curl_easy_setopt(c, CURLOPT_RANGE, d->range);
-    else if (d->written && d->resumable) curl_easy_setopt(c, CURLOPT_RESUME_FROM_LARGE, (curl_off_t)d->written);
+    if (d->range) {
+        d->range_partial = false;
+        curl_easy_setopt(c, CURLOPT_RANGE, d->range);
+        curl_easy_setopt(c, CURLOPT_HEADERFUNCTION, on_range_header);
+        curl_easy_setopt(c, CURLOPT_HEADERDATA, d);
+    } else if (d->written && d->resumable) curl_easy_setopt(c, CURLOPT_RESUME_FROM_LARGE, (curl_off_t)d->written);
     curl_easy_setopt(c, CURLOPT_PROTOCOLS_STR, "https");
     curl_easy_setopt(c, CURLOPT_REDIR_PROTOCOLS_STR, "https");
     curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 1L);
@@ -500,9 +558,12 @@ static CURLcode fetch_once(const char *url, Dl *d, char *err, size_t errn) {
     d->last_tick = svcGetSystemTick();
     CURLcode r = curl_easy_perform(c);
     curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &d->response);
-    if (d->range && r == CURLE_OK && d->response != 206) r = CURLE_RANGE_ERROR;
-    if (r != CURLE_OK)
+    if (d->range && !d->range_partial && (r == CURLE_OK || r == CURLE_WRITE_ERROR)) {
+        snprintf(err, errn, "Download source did not return the requested range (HTTP %ld)", d->response);
+        r = CURLE_RANGE_ERROR;
+    } else if (r != CURLE_OK) {
         network_error(err, errn, !d->range && ebuf[0] ? ebuf : curl_easy_strerror(r));
+    }
     curl_easy_cleanup(c);
     return r;
 }
@@ -547,34 +608,402 @@ static CURLcode fetch(const char *url, Dl *d, char *err, size_t errn) {
     }
 }
 
+// ---- parallel ranges ------------------------------------------------------------------------
+// The 3DS Wi-Fi gives one TCP connection little bandwidth: its window, not the radio, limits
+// it. Like 3dsDL, a large file is fetched over several connections at once, each asking for
+// a different 1 MiB piece. Connections stay open between pieces and between files on the
+// same host, so TLS is negotiated once instead of for every request.
+// The installer needs the bytes in order (AM, the .forge decoder). Receiving and writing run
+// on two threads: this one only reads the sockets into the piece buffers, and a decoder
+// thread below it hands the bytes that are next in line to the sink (decrypt, inflate,
+// SHA-256, SD). Before, one thread did both: while it spent a second or two decoding a
+// finished piece nobody read the sockets, their TCP windows filled and Catbox stopped
+// sending (forge.test bench on an Old 3DS: bursts and seconds at 0 KB/s).
+// There are twice as many piece buffers as connections: a connection that finishes a piece
+// ahead of the one being written starts the next piece at once instead of waiting for its
+// turn. Measured on an Old 3DS with forge.speed against Catbox (32 MB part, 4 connections):
+// 4 buffers left connections idle 12-60% of the time and gave 458-525 KB/s; 8 buffers kept
+// them busy, 542-594 KB/s.
+#ifndef FETCH_CONNECTIONS
+#define FETCH_CONNECTIONS 4
+#endif
+#ifndef FETCH_SLOTS
+#define FETCH_SLOTS (2 * FETCH_CONNECTIONS)
+#endif
+#ifndef FETCH_BOOST
+#define FETCH_BOOST 0x2F  // receiver priority while bytes flow (the interface runs at 0x30); 0: off
+#endif
+#ifndef FETCH_PIECE
+#define FETCH_PIECE (1024u * 1024u)
+#endif
+#define FETCH_PARALLEL_MIN (2u * FETCH_PIECE)
+
+typedef struct {
+    CURL *c;
+    char *buf;                  // FETCH_PIECE bytes
+    u64 start, end;             // file offsets [start, end); set by the receiving thread
+    u32 got, sent;              // bytes received (receiver) / handed to the sink (decoder): atomic
+    bool busy, partial;         // a request is running; its response is 206 for our start
+    char range[48];
+} Piece;
+static struct { CURLM *m; Piece p[FETCH_SLOTS]; int slots; Dl *d; u64 pos; bool sink_failed; } pool;  // pos: atomic
+// The receiver and the decoder share the counts through acquire/release atomics:
+//  - receiver: copies bytes into buf, then publishes got (release).
+//  - decoder: reads sent, then got (acquire); only with sent < got does it read start, which
+//    the receiver wrote before publishing that got; after handing bytes over it publishes
+//    pos, then sent (release).
+//  - a slot is reused only when sent equals its size, resetting got, then sent, then start:
+//    whoever sees the new sent sees the new got (0) too, so old bytes are never delivered.
+#define LOAD(x) __atomic_load_n(&(x), __ATOMIC_ACQUIRE)
+#define STORE(x, v) __atomic_store_n(&(x), (v), __ATOMIC_RELEASE)
+
+bool network_bulk;  // a parallel download is running (atomic; network.c reads it in benches)
+
+// ---- decoder ----
+static struct { Thread t; bool stop, drain, failed; } dec;  // flags: atomic
+#ifdef FORGE_INSTALL_HOST_TEST
+#include <pthread.h>
+static pthread_t dec_host;
+#define DEC_IDLE() usleep(1000)
+#else
+#define DEC_IDLE() svcSleepThread(3000000)  // 3 ms
+#endif
+
+// Hands every received byte that is next in line to the sink. True when it handed any.
+static bool drain_ready(void) {
+    bool any = false;
+    for (bool moved = true; moved && !LOAD(dec.failed) && !LOAD(dec.stop);) {
+        moved = false;
+        for (int i = 0; i < pool.slots && !LOAD(dec.failed); i++) {
+            Piece *p = &pool.p[i];
+            u32 sent = LOAD(p->sent), got = LOAD(p->got);
+            if (sent >= got || p->start + sent != LOAD(pool.pos)) continue;
+            size_t n = got - sent, took = 0;
+            BENCH_TIME(B_DELIVER_OUT, took = deliver(pool.d, p->buf + sent, n));
+            if (took != n) { STORE(dec.failed, true); break; }
+            STORE(pool.pos, LOAD(pool.pos) + n);
+            STORE(p->sent, sent + (u32)n);  // last: a slot is reused once sent reaches its size
+            moved = any = true;
+        }
+    }
+    return any;
+}
+
+static void decoder_main(void *unused) {
+    (void)unused;
+    while (!LOAD(dec.stop) && !LOAD(dec.failed)) {
+        if (drain_ready()) continue;
+        if (LOAD(dec.drain)) break;  // the receiver has finished: nothing more will arrive
+        DEC_IDLE();
+    }
+}
+#ifdef FORGE_INSTALL_HOST_TEST
+static void *decoder_host(void *a) { decoder_main(a); return NULL; }
+#endif
+
+static bool decoder_start(void) {
+    memset(&dec, 0, sizeof dec);
+#ifdef FORGE_INSTALL_HOST_TEST
+    if (pthread_create(&dec_host, NULL, decoder_host, NULL)) return false;
+    dec.t = (Thread)1;
+#else
+    s32 prio = 0x30;
+    svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
+    dec.t = threadCreate(decoder_main, NULL, 64 * 1024, prio < 0x3E ? prio + 1 : 0x3F, IS_NEW3DS ? 2 : -2, false);
+    if (!dec.t && IS_NEW3DS) dec.t = threadCreate(decoder_main, NULL, 64 * 1024, prio < 0x3E ? prio + 1 : 0x3F, -2, false);
+#endif
+    return dec.t != NULL;
+}
+
+// drain: deliver what is already in line first; otherwise stop at once.
+static void decoder_finish(bool drain) {
+    if (!dec.t) { if (drain) drain_ready(); return; }
+    if (drain) STORE(dec.drain, true); else STORE(dec.stop, true);
+#ifdef FORGE_INSTALL_HOST_TEST
+    pthread_join(dec_host, NULL);
+#else
+    threadJoin(dec.t, U64_MAX);
+    threadFree(dec.t);
+#endif
+    dec.t = NULL;
+}
+
+
+static size_t piece_header(char *data, size_t size, size_t nmemb, void *user) {
+    Piece *p = user;
+    size_t len = size * nmemb;
+    if (len >= 5 && !memcmp(data, "HTTP/", 5)) {
+        const char *status = memchr(data + 5, ' ', len - 5);
+        p->partial = status && data + len - status >= 5 && !memcmp(status, " 206", 4);
+    } else if (len > 20 && !strncasecmp(data, "Content-Range:", 14)) {
+        unsigned long long first = 0;
+        // Only a response for exactly our first byte may be used.
+        if (sscanf(data + 14, " bytes %llu-", &first) != 1 || first != p->start + p->got) p->partial = false;
+    }
+    return len;
+}
+
+static size_t piece_write(char *data, size_t size, size_t nmemb, void *user) {
+    Piece *p = user;
+    size_t len = size * nmemb;
+    Dl *d = pool.d;
+    if (!p->partial || len > p->end - p->start - p->got || (d->job && d->job->cancel) || LOAD(dec.failed)) return 0;
+    if (len && d->job) d->job->waiting_connection = false;
+    memcpy(p->buf + p->got, data, len);
+    STORE(p->got, p->got + (u32)len);  // after the bytes it makes visible
+    if (!dec.t) {  // no decoder thread: hand them over here
+        drain_ready();
+        if (LOAD(dec.failed)) { pool.sink_failed = true; return 0; }
+    }
+    return len;
+}
+
+static bool pool_open(void) {
+    if (pool.m) return true;
+    pool.m = curl_multi_init();
+    if (!pool.m) return false;
+    curl_multi_setopt(pool.m, CURLMOPT_MAXCONNECTS, (long)FETCH_CONNECTIONS * 2);
+    curl_multi_setopt(pool.m, CURLMOPT_MAX_HOST_CONNECTIONS, (long)FETCH_CONNECTIONS);
+    // The extra buffers are optional: with little memory free the pool works with fewer.
+    for (pool.slots = 0; pool.slots < FETCH_SLOTS; pool.slots++) {
+        Piece *p = &pool.p[pool.slots];
+        p->c = curl_easy_init();
+        p->buf = malloc(FETCH_PIECE);
+        if (!p->c || !p->buf) {
+            if (p->c) curl_easy_cleanup(p->c);
+            free(p->buf);
+            memset(p, 0, sizeof *p);
+            break;
+        }
+    }
+    return pool.slots > 0;
+}
+
+static void pool_close(void) {
+    for (int i = 0; i < FETCH_SLOTS; i++) {
+        Piece *p = &pool.p[i];
+        if (p->c && p->busy && pool.m) curl_multi_remove_handle(pool.m, p->c);
+        if (p->c) curl_easy_cleanup(p->c);
+        free(p->buf);
+        memset(p, 0, sizeof *p);
+    }
+    if (pool.m) curl_multi_cleanup(pool.m);
+    pool.m = NULL;
+    pool.slots = 0;
+}
+
+static bool piece_start(Piece *p, const char *url, u64 start, u64 end) {
+    // In this order: the decoder never sees the new start with the old counts.
+    STORE(p->got, 0);
+    STORE(p->sent, 0);
+    p->start = start; p->end = end; p->partial = false;
+    snprintf(p->range, sizeof p->range, "%llu-%llu", (unsigned long long)start, (unsigned long long)(end - 1));
+    CURL *c = p->c;
+    curl_easy_reset(c);
+    network_options(c);
+    curl_easy_setopt(c, CURLOPT_URL, url);
+    curl_easy_setopt(c, CURLOPT_TIMEOUT, 0L);
+    curl_easy_setopt(c, CURLOPT_RANGE, p->range);
+    curl_easy_setopt(c, CURLOPT_PROTOCOLS_STR, "https");
+    curl_easy_setopt(c, CURLOPT_REDIR_PROTOCOLS_STR, "https");
+    curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 1L);
+    curl_easy_setopt(c, CURLOPT_USERAGENT, "forge.store/1.0 (Nintendo 3DS)");
+    curl_easy_setopt(c, CURLOPT_CAINFO, "romfs:/cacert.pem");
+    curl_easy_setopt(c, CURLOPT_FAILONERROR, 1L);
+    curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 25L);
+    curl_easy_setopt(c, CURLOPT_LOW_SPEED_LIMIT, 64L);
+    curl_easy_setopt(c, CURLOPT_LOW_SPEED_TIME, 30L);
+    curl_easy_setopt(c, CURLOPT_BUFFERSIZE, 128 * 1024L);
+    curl_easy_setopt(c, CURLOPT_HEADERFUNCTION, piece_header);
+    curl_easy_setopt(c, CURLOPT_HEADERDATA, p);
+    curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, piece_write);
+    curl_easy_setopt(c, CURLOPT_WRITEDATA, p);
+    curl_easy_setopt(c, CURLOPT_PRIVATE, p);
+    if (curl_multi_add_handle(pool.m, c) != CURLM_OK) return false;
+    p->busy = true;
+    return true;
+}
+
+// Delivers bytes [from, from + count) of url to d's sink, in order, over several
+// connections. CURLE_RANGE_ERROR before any byte: the server cannot serve ranges, use a
+// single stream. Any other failure returns with d->written at the last delivered byte, so
+// the caller resumes from there.
+static CURLcode fetch_ranges(const char *url, Dl *d, u64 from, u64 count, char *err, size_t errn) {
+    if (!url || strncmp(url, "https://", 8)) return CURLE_URL_MALFORMAT;
+    if (!pool_open()) { pool_close(); return CURLE_OUT_OF_MEMORY; }
+    u64 to = from + count, next = from;
+    pool.d = d; pool.pos = from; pool.sink_failed = false;
+    u64 written0 = d->written;  // the decoder owns d->written until it is joined
+    CURLcode result = CURLE_OK;
+    int busy = 0;
+    for (int i = 0; i < pool.slots; i++) {  // nothing left over from an earlier file or attempt
+        Piece *p = &pool.p[i];
+        p->start = p->end = 0;
+        p->got = p->sent = 0;
+        p->partial = false;
+    }
+    decoder_start();  // without a thread the receiver hands the bytes over itself
+    // While bytes flow the receiver runs just above the interface: it only copies them
+    // (the decoder below does the work), so the sockets are read the moment data arrives.
+    // A connection still negotiating TLS (1.5 s of CPU each on an Old 3DS) keeps it at its
+    // normal priority, so opening connections never stalls the interface.
+    s32 prio_before = 0x31;
+    svcGetThreadPriority(&prio_before, CUR_THREAD_HANDLE);
+    bool boosted = false;
+    __atomic_store_n(&network_bulk, true, __ATOMIC_RELEASE);
+    for (int i = 0; i < pool.slots && busy < FETCH_CONNECTIONS && next < to; i++) {
+        u64 end = to - next > FETCH_PIECE ? next + FETCH_PIECE : to;
+        if (!piece_start(&pool.p[i], url, next, end)) { result = CURLE_FAILED_INIT; break; }
+        next = end;
+        busy++;
+    }
+    d->last_tick = svcGetSystemTick();
+    while (result == CURLE_OK && LOAD(pool.pos) < to) {
+        int running = 0;
+        CURLMcode performed;
+        BENCH_TIME(B_PERFORM, performed = curl_multi_perform(pool.m, &running));
+        if (performed != CURLM_OK) { result = CURLE_RECV_ERROR; break; }
+        CURLMsg *msg;
+        int left;
+        while (result == CURLE_OK && (msg = curl_multi_info_read(pool.m, &left))) {
+            if (msg->msg != CURLMSG_DONE) continue;
+            Piece *p = NULL;
+            curl_easy_getinfo(msg->easy_handle, CURLINFO_PRIVATE, (char **)&p);
+            BENCH_COUNT(long nc = 0; curl_easy_getinfo(p->c, CURLINFO_NUM_CONNECTS, &nc); bench_connects += nc; bench_pieces++);
+            curl_multi_remove_handle(pool.m, p->c);
+            p->busy = false;
+            busy--;
+            if (pool.sink_failed || LOAD(dec.failed)) result = CURLE_WRITE_ERROR;
+            else if (!p->partial && LOAD(pool.pos) == from) result = CURLE_RANGE_ERROR;
+            else if (msg->data.result != CURLE_OK) result = msg->data.result;
+            else if (p->got != p->end - p->start) result = CURLE_PARTIAL_FILE;
+        }
+        if (result == CURLE_OK && (pool.sink_failed || LOAD(dec.failed))) result = CURLE_WRITE_ERROR;
+        // A free buffer (its piece handed over) takes the next piece while a connection is free.
+        for (int i = 0; i < pool.slots && busy < FETCH_CONNECTIONS && next < to && result == CURLE_OK; i++) {
+            Piece *p = &pool.p[i];
+            if (p->busy || LOAD(p->sent) != p->end - p->start) continue;
+            u64 end = to - next > FETCH_PIECE ? next + FETCH_PIECE : to;
+            if (!piece_start(p, url, next, end)) { result = CURLE_FAILED_INIT; break; }
+            next = end;
+            busy++;
+        }
+        if (FETCH_BOOST && dec.t) {
+            bool flowing = busy > 0;
+            for (int i = 0; i < pool.slots; i++) if (pool.p[i].busy && !pool.p[i].got) flowing = false;
+            if (flowing != boosted) {
+                svcSetThreadPriority(CUR_THREAD_HANDLE, flowing ? FETCH_BOOST : prio_before);
+                boosted = flowing;
+            }
+        }
+        u64 pos = LOAD(pool.pos);
+        if (quit || (d->job && d->job->cancel)) result = CURLE_ABORTED_BY_CALLBACK;
+        else progress_at(d, written0 + (pos - from), 0);
+        if (result != CURLE_OK || pos >= to) break;
+        if (busy) BENCH_TIME(B_POLL, curl_multi_poll(pool.m, NULL, 0, 100, NULL));
+        else svcSleepThread(10000000);  // all received: the decoder is finishing
+    }
+    for (int i = 0; i < pool.slots; i++) {
+        Piece *p = &pool.p[i];
+        if (p->busy) { curl_multi_remove_handle(pool.m, p->c); p->busy = false; }
+    }
+    __atomic_store_n(&network_bulk, false, __ATOMIC_RELEASE);
+    if (boosted) svcSetThreadPriority(CUR_THREAD_HANDLE, prio_before);
+    // A dropped connection keeps the bytes already in line (the caller resumes after them);
+    // cancellation, a sink failure or a server without ranges stop at once.
+    decoder_finish(result != CURLE_ABORTED_BY_CALLBACK && result != CURLE_WRITE_ERROR && result != CURLE_RANGE_ERROR);
+    if (pool.sink_failed || dec.failed) result = CURLE_WRITE_ERROR;
+    else if (result == CURLE_OK && pool.pos < to) result = CURLE_PARTIAL_FILE;
+    progress_at(d, d->written, 0);
+    if (result != CURLE_OK && result != CURLE_RANGE_ERROR && result != CURLE_ABORTED_BY_CALLBACK && !err[0])
+        network_error(err, errn, curl_easy_strerror(result));
+    pool.d = NULL;
+    return result;
+}
+
+// A whole file whose size is known: several connections when the server serves ranges,
+// otherwise the single stream of fetch(). Only used when the result is verified
+// (pinned SHA-256), because each piece is a separate request.
+static CURLcode fetch_fast(const char *url, Dl *d, char *err, size_t errn) {
+    if (d->mem || !d->expected || !d->resumable || d->expected - d->written < FETCH_PARALLEL_MIN)
+        return fetch(url, d, err, errn);
+    for (;;) {
+        if (quit || d->job->cancel) return CURLE_ABORTED_BY_CALLBACK;
+        u64 before = d->written;
+        CURLcode r = fetch_ranges(url, d, d->written, d->expected - d->written, err, errn);
+        if (r == CURLE_OK) return r;
+        if (r == CURLE_RANGE_ERROR && d->written == before) { err[0] = 0; return fetch(url, d, err, errn); }
+        if (r == CURLE_ABORTED_BY_CALLBACK || r == CURLE_WRITE_ERROR || quit || d->job->cancel) return r;
+        if (d->written > before) { err[0] = 0; continue; }  // progress: resume at once
+        if (!connection_lost(r) && r != CURLE_PARTIAL_FILE) return r;
+        if (!wait_connection(d->job)) return CURLE_ABORTED_BY_CALLBACK;
+        err[0] = 0;
+    }
+}
+
 #ifndef FORGE_ZIP_REQUEST_MAX
 #define FORGE_ZIP_REQUEST_MAX (128u * 1024 * 1024)
 #endif
-static CURLcode fetch_member(const char *url, Dl *d, uint32_t offset, char *err, size_t errn) {
+#ifndef FORGE_RESUME_TRIES
+#define FORGE_RESUME_TRIES 6
+#endif
+#ifndef FORGE_RESUME_WAIT
+#define FORGE_RESUME_WAIT(n) svcSleepThread(1000000000LL * (n))  // 1 s, 2 s, ... between tries
+#endif
+// One range of an encrypted member: several connections when it is large enough.
+static CURLcode member_fetch(const char *url, Dl *d, char *err, size_t errn) {
+    u64 count = d->range_end - d->range_start;
+    if (count < FETCH_PARALLEL_MIN) return fetch(url, d, err, errn);
+    CURLcode r = fetch_ranges(url, d, d->range_file, count, err, errn);
+    return r == CURLE_RANGE_ERROR && d->written == d->range_start ? fetch(url, d, err, errn) : r;
+}
+#ifndef FORGE_MEMBER_FETCH
+#define FORGE_MEMBER_FETCH member_fetch  // host tests serve the ranges from fixture files
+#endif
+// Fetch an encrypted member in bounded ranges. A multi-part .forge archive is one
+// stream: each part's slice continues the counter and DEFLATE state of the last.
+static CURLcode fetch_member(const char *url, Dl *d, const ForgeZipMember *m, char *err, size_t errn) {
     char range[40];
-    while (d->written < d->expected) {
-        if (quit || d->job->cancel) return CURLE_ABORTED_BY_CALLBACK;
-        d->range_start = d->written;
-        u64 remaining = d->expected - d->written;
-        d->range_end = d->written + (remaining > FORGE_ZIP_REQUEST_MAX ? FORGE_ZIP_REQUEST_MAX : remaining);
-        snprintf(range, sizeof range, "%llu-%llu", (unsigned long long)(offset + d->range_start),
-                 (unsigned long long)(offset + d->range_end - 1));
-        d->range = range;
-        CURLcode result = fetch(url, d, err, errn);
-        if (connection_lost(result) && !restart_download && d->written > d->range_start &&
-            !quit && !d->job->cancel) continue;
-        if (result != CURLE_OK) return result;
-        err[0] = 0;
-        if (d->written != d->range_end) {
-            snprintf(err,errn,"Incomplete encrypted resource range");
-            return CURLE_PARTIAL_FILE;
+    size_t count = m->parts ? json_array_size(m->parts) : 1;
+    u64 base = 0;
+    for (size_t part = 0; part < count; part++) {
+        json_t *entry = m->parts ? json_array_get(m->parts, part) : NULL;
+        const char *source = entry ? json_string_value(json_object_get(entry, "url")) : url;
+        u64 end = entry ? base + (u64)json_integer_value(json_object_get(entry, "bytes")) : d->expected;
+        if (!source || end > d->expected) { snprintf(err, errn, "Invalid encrypted resource part"); return CURLE_BAD_FUNCTION_ARGUMENT; }
+        if (d->step && count > 1) { d->step->parts = (u8)count; d->step->part = (u8)(part + 1); }
+        int stalled = 0;  // consecutive requests that added nothing
+        while (d->written < end) {
+            if (quit || d->job->cancel) return CURLE_ABORTED_BY_CALLBACK;
+            d->range_start = d->written;
+            u64 remaining = end - d->written;
+            d->range_end = d->written + (remaining > FORGE_ZIP_REQUEST_MAX ? FORGE_ZIP_REQUEST_MAX : remaining);
+            snprintf(range, sizeof range, "%llu-%llu", (unsigned long long)(m->offset + d->range_start - base),
+                     (unsigned long long)(m->offset + d->range_end - base - 1));
+            d->range = range;
+            d->range_file = m->offset + d->range_start - base;
+            u64 before = d->written;
+            CURLcode result = FORGE_MEMBER_FETCH(source, d, err, errn);
+            if (result == CURLE_OK && d->written == d->range_end) { stalled = 0; continue; }
+            // Every accepted byte is already decrypted and written, so a dropped connection
+            // resumes at d->written: a 1 GB resource never starts over for one bad moment.
+            // Cancellation and decoder/SD failures (write errors) are final.
+            if (result == CURLE_ABORTED_BY_CALLBACK || result == CURLE_WRITE_ERROR || quit || d->job->cancel)
+                return result != CURLE_OK ? result : CURLE_ABORTED_BY_CALLBACK;
+            stalled = d->written > before ? 0 : stalled + 1;
+            if (stalled >= FORGE_RESUME_TRIES) {
+                if (result == CURLE_OK) { snprintf(err,errn,"Incomplete encrypted resource range"); result = CURLE_PARTIAL_FILE; }
+                return result;
+            }
+            FORGE_RESUME_WAIT(stalled);
         }
+        base = end;
     }
-    return CURLE_OK;
+    return d->written == d->expected ? CURLE_OK : CURLE_PARTIAL_FILE;
 }
 
 static bool download_to_file(Job *j, JobStep *st, const char *url, const char *path, u64 expected, const ForgeZipMember *member, const char *digest_pin) {
-    if (expected > FILE_LIMIT || !free_space(expected)) return fail(j, "Insufficient SD space or file too large");
+    if (expected > FILE_LIMIT) return fail(j, "File too large");  // SD space: checked once for the job
     TxFile *entry = tx_file(j, path);
     if (!entry) return false;
     entry->deleted = false;
@@ -604,8 +1033,8 @@ static bool download_to_file(Job *j, JobStep *st, const char *url, const char *p
         d.sha = NULL;  // the ciphertext is not the file
         d.expected = member->bytes;
     }
-    CURLcode r = member ? fetch_member(url,&d,member->offset,j->error,sizeof j->error)
-                        : fetch(url,&d,j->error,sizeof j->error);
+    CURLcode r = member ? fetch_member(url,&d,member,j->error,sizeof j->error)
+                        : fetch_fast(url,&d,j->error,sizeof j->error);
     bool decoded = !d.zip || (d.zip->ended && d.zip->plain == expected);
     if (d.zip) { forge_zip_end(d.zip); free(d.zip); }
     bool disk_ok = durable_close(f);
@@ -1033,7 +1462,7 @@ static bool stream_cia(Job *j, JobStep *st, const char *url, const char *path, u
     mbedtls_sha256_starts_ret(&sha, 0);
     Dl d = {.job = j, .step = st, .base = j->done_bytes, .expected = expected, .sha = &sha, .resumable = want && strlen(want) == 64, .cia = &k};
     j->streaming = true;
-    CURLcode r = fetch(url, &d, j->error, sizeof j->error);
+    CURLcode r = fetch_fast(url, &d, j->error, sizeof j->error);
     bool ok = r == CURLE_OK && !j->cancel && d.written && (!expected || d.written == expected);
     if (r == CURLE_OK && !ok && !j->cancel && !j->error[0]) fail(j, "Incomplete download or unexpected size");
     if (ok) ok = cia_sink_flush(&k) && k.open;
@@ -1472,8 +1901,9 @@ static bool extract(Job *j, JobStep *st, const char *archive_path, const char *i
         }
         if(!preserve_personal(j,dest,prior)){ok=false;break;}
         la_int64_t size = archive_entry_size(e);
-        if (size < 0 || (u64)size > FILE_LIMIT || !free_space((u64)size)) {
-            ok = fail(j, "Insufficient SD space or archive entry too large"); break;
+        // SD space for the unpacked files was counted before the job downloaded anything.
+        if (size < 0 || (u64)size > FILE_LIMIT) {
+            ok = fail(j, "Archive entry too large"); break;
         }
         TxFile *entry = tx_file(j, dest);
         if (!entry) { ok = false; break; }
@@ -1625,10 +2055,19 @@ static bool prepare_downloads(Job *j) {
         u64 bytes=forge_wire_size(asset);
         if(!bytes)j->unknown_size=true;
         wire+=bytes;
-        space+=(u64)json_integer_value(json_object_get(asset,"size"));
+        u64 size=(u64)json_integer_value(json_object_get(asset,"size"));
+        // An archive that is unpacked holds its files and itself until it is published.
+        space+=json_object_get(s,"unpackTo")?2*size:size;
     }
     j->total_bytes=wire;
-    return !j->cancel && (free_space(space) || fail(j,"Insufficient SD space"));
+    if (j->cancel) return false;
+    // The only SD free-space request of the installation: nothing starts unless it all fits.
+    u64 free_bytes=sd_free_bytes();
+    if (free_bytes >= space + 1024 * 1024) return true;
+    char need[24], left[24];
+    fmt_size_install(need,sizeof need,space); fmt_size_install(left,sizeof left,free_bytes);
+    tvars(j->error,sizeof j->error,T("install.noSpace"),"need",need,"free",left);
+    return false;
 }
 
 static bool run_step(Job *j, JobStep *st) {
@@ -1645,8 +2084,9 @@ static bool run_step(Job *j, JobStep *st) {
         bool personal=json_is_true(json_object_get(s,"personal"));
         const char *unpack=str(s,"unpackTo");
         if(unpack && (!personal || !json_object_get(s,"zipMember") ||
-            !sd_path(path2,sizeof path2,unpack) || strncmp(path2,"sdmc:/3ds/",10) ||
-            strlen(path2)<=10 || path2[strlen(path2)-1]!='/')) return fail(j,"Invalid personal archive destination");
+            !sd_path(path2,sizeof path2,unpack) ||
+            (strncmp(path2,"sdmc:/3ds/",10) ? strcmp(path2,"sdmc:/vb/")!=0 : strlen(path2)<=10) ||
+            path2[strlen(path2)-1]!='/')) return fail(j,"Invalid personal archive destination");
         char prior[65]="";
         if(personal && !unpack) {
             if(!sd_path(path,sizeof path,str(s,"output")))return fail(j,"Invalid personal-resource path");
@@ -1705,7 +2145,15 @@ static bool run_step(Job *j, JobStep *st) {
         if(!preserve_personal(j,path,prior))return false;
         if(!download_to_file(j, st, url, path, (u64)size, zip?&member:NULL,str(s,"sha256")))return false;
         if(!verify_download(j,st,path,str(s,"sha256")))return false;
-        if(unpack)return extract(j,st,tx_read(path),NULL,path2,true);
+        if(unpack){
+            // A new phase: the row names it and loses the part counter, and the finished
+            // download's speed and time left are no longer shown.
+            char label[sizeof st->label];
+            tvars(label,sizeof label,T("install.step.extract"),"name",str(s,"name")?str(s,"name"):"",NULL,NULL);
+            memcpy(st->label,label,sizeof label);
+            st->parts=0; st->progress=0; j->speed=0;
+            return extract(j,st,tx_read(path),NULL,path2,true);
+        }
         if(personal){TxFile *e=tx_find(path);if(!e)return fail(j,"Missing personal-resource transaction");e->personal=true;strcpy(e->replace_hash,prior);}
         return true;
     }
@@ -2114,6 +2562,68 @@ static void run(Job *j) {
     finish_record(j);
 }
 
+#ifdef FT_RUN
+// ---- forge.test download bench ----------------------------------------------------------------
+// Downloads the step in bench_step.h (a real .forge resource) through download_to_file on the
+// installer thread, exactly as an installation does, into this build's own DATA_DIR. The
+// staged file is discarded at the end. An idle thread at the lowest priority measures the
+// application core's spare time.
+#include "bench_step.h"
+volatile u64 bench_ticks[B_N];
+volatile u32 bench_connects, bench_pieces, bench_requests;
+volatile u64 bench_perform_max;
+u64 bench_tick(void) { return svcGetSystemTick(); }
+static volatile int bench_state;  // 0 idle, 1 queued, 2 running, 3 done
+static Job bench_job;
+static JobStep bench_step;
+static char bench_text[160];
+static Thread bench_idle;
+static void bench_idle_main(void *unused) {
+    (void)unused;
+    u64 last = svcGetSystemTick();
+    while (bench_state != 3 && !quit) {
+        u64 t = svcGetSystemTick(), d = t - last;
+        if (d < 4000) bench_ticks[B_IDLE] += d;  // a longer gap: another thread ran
+        last = t;
+    }
+}
+static void run_bench(void) {
+    bench_state = 2;
+    Job *j = &bench_job;
+    json_error_t e;
+    json_t *s = json_loads(BENCH_STEP, 0, &e);
+    ForgeZipMember member;
+    const char *path = DATA_DIR "/tmp/bench.bin";
+    if (!s || !forge_zip_member(json_object_get(s, "zipMember"), &member)) snprintf(bench_text, sizeof bench_text, "bad step");
+    else if (!net_ok) snprintf(bench_text, sizeof bench_text, "no network");
+    else if (!tx_begin(j) || !mkdirs(path, true)) snprintf(bench_text, sizeof bench_text, "tx: %.120s", j->error);
+    else {
+        bench_step.bytes = true;
+        snprintf(bench_step.label, sizeof bench_step.label, "%s", str(s, "name") ? str(s, "name") : "bench");
+        j->steps[0] = bench_step;
+        j->nsteps = 1; j->cur = 0; j->phase = PHASE_STEPS; j->state = JOB_RUNNING;
+        j->total_bytes = (u64)json_integer_value(json_object_get(json_object_get(s, "zipMember"), "bytes"));
+        bool ok = download_to_file(j, &j->steps[0], str(s, "url"), path, (u64)json_integer_value(json_object_get(s, "size")), &member, str(s, "sha256"));
+        snprintf(bench_text, sizeof bench_text, "%s %.120s", ok ? "complete" : "stopped", j->error);
+        tx_finish(j, false);
+        pool_close();
+    }
+    json_decref(s);
+    bench_state = 3;
+}
+void install_bench_start(void) {
+    memset(&bench_job, 0, sizeof bench_job);
+    bench_state = 1;
+    bench_idle = threadCreate(bench_idle_main, NULL, 4096, 0x3F, 0, true);
+    LightEvent_Signal(&wake);
+}
+bool install_bench_done(void) { return bench_state == 3; }
+Job *install_bench_job(void) { return bench_state == 2 ? &bench_job : NULL; }
+void install_bench_stop(void) { bench_job.cancel = true; }
+u64 install_bench_bytes(void) { return bench_job.done_bytes; }
+const char *install_bench_result(void) { return bench_text; }
+#endif
+
 static void worker_main(void *arg) {
     (void)arg;
     tx_recover();  // an installation interrupted last time (power, crash) is settled first
@@ -2128,6 +2638,9 @@ static void worker_main(void *arg) {
                     break;
                 }
             LightLock_Unlock(&lock);
+#ifdef FT_RUN
+            if (bench_state == 1) { run_bench(); continue; }
+#endif
             if (!next || quit)
                 break;
             if (next->cancel) {
@@ -2160,8 +2673,14 @@ void install_init(void) {
 #ifndef FORGE_INSTALL_HOST_TEST
     if (IS_NEW3DS) worker = threadCreate(worker_main, NULL, 64 * 1024, prio + 1, 2, false);
 #endif
+    // Old 3DS: the installer stays on the application core below the interface. Taking the
+    // system core (APT_SetAppCpuTimeLimit) starved the HOME Menu, input and Wi-Fi: the whole
+    // console became slow, HOME took ten seconds. Downloads speed up with the lid closed,
+    // when nothing is drawn, not by taking CPU from the system.
     if (!worker) worker = threadCreate(worker_main, NULL, 64 * 1024, prio + 1, -2, false);
 }
+
+Thread install_worker_thread(void) { return worker; }
 
 void install_stop(void) {
     for (int i = 0; i < njobs; i++)
@@ -2188,6 +2707,7 @@ void install_exit(void) {
     // running past the shutdown deadline; the kernel reclaims them with the process.
     if (EXIT_ABANDONED) return;
 #endif
+    pool_close();
     curl_global_cleanup();
     if (net_ok)
         socExit();
@@ -2485,6 +3005,14 @@ static json_t *port_files(App *a) {
     json_t *step;
     json_array_foreach(forge_mode_data(a->id), i, step) {
         const char *out = json_string_value(json_object_get(step, "unpackTo"));
+        // An archive unpacked into the shared /vb/ folder owns only its members.
+        if (out && !strncmp(out, "/vb/", 4)) {
+            const char *name; json_t *hash;
+            json_object_foreach(json_object_get(step, "members"), name, hash)
+                if (checked(full, sizeof full, "sdmc:%s%s", out, name) && safe_path(full))
+                    json_array_append_new(paths, json_string(full));
+            continue;
+        }
         if (!out) out = json_string_value(json_object_get(step, "output"));
         if (out && sd_path(full, sizeof full, out)) {
             size_t n = strlen(full);

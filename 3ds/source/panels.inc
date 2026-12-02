@@ -288,6 +288,8 @@ static int dl_job_count(void){return dl_test_override?dl_test_count:install_coun
 static Job *dl_job_at(int i){return dl_test_override?&dl_test_jobs[i]:install_at(i);}
 static Job *dl_active(void){if(dl_test_override){for(int i=0;i<dl_test_count;i++)if(dl_test_jobs[i].state==JOB_RUNNING)return &dl_test_jobs[i];return NULL;}return install_active();}
 static const char *dl_section_keys[] = {"downloads.active", "downloads.queue", "downloads.history"};
+// While something downloads the list leaves room at its foot for the download-mode tip.
+static float dl_view(void) { Job *j = dl_active(); return j && j->state == JOB_RUNNING && !j->uninstall ? 166 : 198; }
 static void dl_build(void) {
     Job *previous=dl_focus<dl_n?dl_rows[dl_focus].job:NULL;
     u64 serial=previous?previous->serial:0;
@@ -312,7 +314,7 @@ static void dl_build(void) {
     dl_height=y?y+3:0;
     for(int i=0;i<dl_n;i++)if((previous&&dl_rows[i].job==previous&&dl_rows[i].job->serial==serial)||(!previous&&previous_media>=0&&dl_rows[i].media==previous_media)){dl_focus=i;break;}
     dl_focus = (int)clampf(dl_focus, 0, fmaxf(0, dl_n - 1));
-    dl_scroll = clampf(dl_scroll, 0, fmaxf(0, dl_height - 198));
+    dl_scroll = clampf(dl_scroll, 0, fmaxf(0, dl_height - dl_view()));
 }
 static const char *package_label(void) {
     switch (PKG.state) {
@@ -347,15 +349,15 @@ static void downloads_update(void) {
     dl_build();
     if (IN.repeat & (KEY_UP | KEY_DOWN)) {
         dl_focus = (int)clampf(dl_focus + (IN.repeat & KEY_DOWN ? 1 : -1), 0, fmaxf(0, dl_n - 1));
-        if (dl_n) dl_scroll = clampf(dl_scroll, dl_rows[dl_focus].y + 39 - 198, dl_rows[dl_focus].y);
+        if (dl_n) dl_scroll = clampf(dl_scroll, dl_rows[dl_focus].y + 39 - dl_view(), dl_rows[dl_focus].y);
         sfx("move");
     }
     if (IN.touching && !IN.touch_down && IN.start_y >= 36) dl_scroll += IN.last_y - IN.ty;
-    dl_scroll = clampf(dl_scroll, 0, fmaxf(0, dl_height - 198));
+    dl_scroll = clampf(dl_scroll, 0, fmaxf(0, dl_height - dl_view()));
     bool open = IN.down & KEY_A;
     for (int i = 0; i < dl_n; i++) {
         float y = 36 + dl_rows[i].y - dl_scroll;
-        if (y >= 36 && y < 234 && hit(6, y, 308, 39)) {
+        if (y >= 36 && y < 36 + dl_view() && hit(6, y, 308, 39)) {
             if (i == dl_focus) open = true; else dl_focus = i, sfx("move");
         }
     }
@@ -368,6 +370,7 @@ static void downloads_update(void) {
         }else {open_install(row->job);install_parent=SC_DOWNLOADS;}
     }
     if (IN.down & KEY_X && row->job) install_cancel(row->job);
+    if (dl_view() < 198 && ((IN.down & KEY_Y) || hit(6, 207, 308, 24))) dlmode_enter();  // the tip at the foot of the list
     if (open && row->media >= 0) {
         if (PKG.state == MEDIA_ERROR || PKG.state == MEDIA_CLEARED) { media_retry_all(); sfx("select"); }
         else toast(package_label(), MINT);
@@ -420,7 +423,7 @@ static void downloads_top(float a) {
 static void downloads_bottom(float a) {
     draw_bg(false,1);panel_bar(T("downloads.title"),a);dl_build();
     if(dl_n){char count[20];snprintf(count,sizeof count,"%d",dl_n);text_style(count,316,11,10,800,0,C(TH.ink_faint,a),AL_RIGHT);}
-    scissor(320, 0, 36, 320, 198);
+    scissor(320, 0, 36, 320, dl_view());
     if(!dl_n){draw_icon("download",160,105,24,C(TH.ink_faint,a));text_style(media_loading()?T("intro.reading"):T("downloads.empty"),160,123,10,800,0,C(TH.ink_faint,a),AL_CENTER);text_style(T("downloads.emptyBody"),160,143,10,800,0,C(TH.ink_faint,a),AL_CENTER);}
     for (int g = 0; g < 4; g++) if (dl_sections[g] >= 0) {
         float y = 36 + dl_sections[g] - dl_scroll;
@@ -428,7 +431,7 @@ static void downloads_bottom(float a) {
     }
     for (int i = 0; i < dl_n; i++) {
         float y = 36 + dl_rows[i].y - dl_scroll;
-        if (y + 39 < 36 || y >= 234) continue;
+        if (y + 39 < 36 || y >= 36 + dl_view()) continue;
         Job *j = dl_rows[i].job;
         App *ap = j ? j->app : NULL;
         glass(6, y, 308, 39, 8, a);
@@ -439,7 +442,7 @@ static void downloads_bottom(float a) {
         bool running=j?j->state==JOB_RUNNING:package_busy();
         float right_width=running?22:chip_width(label,"check");
         float right_x=307-right_width;
-        scissor(320,42,fmaxf(36,y),fmaxf(0,right_x-49),fminf(234,y+39)-fmaxf(36,y));
+        scissor(320,42,fmaxf(36,y),fmaxf(0,right_x-49),fmaxf(0,fminf(36+dl_view(),y+39)-fmaxf(36,y)));
         text_fit_style(ap?ap->title:T("media.package"),42,y+5,11,600,fmaxf(0,right_x-49),C(TH.ink,a));
         char sub[256];
         if (j) {
@@ -452,7 +455,7 @@ static void downloads_bottom(float a) {
             else snprintf(sub,sizeof sub,"%s · %s · %s",j->tag,j->cia?"CIA":"3DSX",release_channel_label(j->release,j->experimental));
         }else package_detail(sub,sizeof sub);
         text_fit_style(sub,42,y+20,10,500,fmaxf(0,right_x-49),C(TH.ink_soft,a));
-        scissor(320, 0, 36, 320, 198);
+        scissor(320, 0, 36, 320, dl_view());
         bool queued=j?j->state==JOB_QUEUED:PKG.state==MEDIA_QUEUED;
         bool good = j ? j->state == JOB_DONE && !j->warnings : PKG.state == MEDIA_COMPLETED;
         bool warn = j ? j->state == JOB_DONE && j->warnings : PKG.state == MEDIA_CLEARED;
@@ -460,6 +463,7 @@ static void downloads_bottom(float a) {
         else chip(right_x,y+11.5f,label,queued?"clock":good?"check":warn?"warn":"close",C(good?(S.dark?0x8fdcc0:0x2f7a63):warn?(S.dark?0xffcc5c:0xa86f00):queued?TH.ink_soft:DANGER,1),good?C(S.dark?TH.mint:0xdcefe7,S.dark?.16f:1):warn?C(S.dark?AMBER:0xfff4d6,S.dark?.18f:1):queued?C(TH.surface2,1):C(S.dark?DANGER:0xfde7e7,S.dark?.18f:1),a);
     }
     scissor_off();
+    if (dl_view() < 198) dlmode_hint(6, 207, 308, a);
 }
 
 // SD directory I/O stays off the render thread, including counting/deletion. The list is

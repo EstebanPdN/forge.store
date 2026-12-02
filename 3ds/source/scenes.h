@@ -27,6 +27,10 @@ float scenes_exit_fade(void);
 /** An installation or the store's resource package is downloading (status bar icon). */
 bool scenes_downloading(void);
 bool scenes_reader_active(void);
+/** Download mode (Y during downloads): a light view drawn ~15 times a second. */
+bool scenes_download_mode(void);
+bool scenes_download_mode_frame_due(void);
+void scenes_download_mode_open(void);
 /** Shutdown: ask the scenes' workers to stop (no waiting), before scenes_exit collects them. */
 void scenes_stop(void);
 
