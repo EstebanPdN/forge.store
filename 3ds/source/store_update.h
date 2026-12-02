@@ -14,8 +14,14 @@ typedef enum {
 // Main thread starts/polls; one worker owns transport and staged files.
 void store_update_start(const char *executable);
 StoreUpdateState store_update_state(void);
-// Main-thread deadline also bounds checks when the platform resolver is blocked.
+// Kept for callers; the check has no startup deadline any more (it runs in the background).
 void store_update_poll(void);
+// Settings → Check for updates. Ignored while a check, an offer or an update is in progress.
+void store_update_check(void);
+// Increases with every check: an offer the user closed is shown again only by a new check.
+int store_update_serial(void);
+// The personal edition never updates itself (the public CIA would replace it).
+bool store_update_personal(void);
 float store_update_progress(void);
 // Bytes of the current transfer, for speed and remaining time on the main thread.
 void store_update_bytes(uint32_t *received, uint32_t *total);

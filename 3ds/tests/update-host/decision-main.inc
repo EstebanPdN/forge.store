@@ -21,8 +21,8 @@ int main(int argc,char **argv) {
     if(!strcmp(argv[1],"hb-missing"))strcpy(executable,"sdmc:/missing.3dsx");
     assert(!store_update_decide(true)); // A press before an offer is not consent.
     started_at=osGetTime();
-    if(!strcmp(argv[1],"deadline")){
-        started_at=osGetTime()-5001;store_update_poll();assert(store_update_state()==UPDATE_OFFLINE);
+    if(!strcmp(argv[1],"deadline")){  // no startup deadline any more: a late answer still counts
+        started_at=osGetTime()-5001;store_update_poll();assert(store_update_state()==UPDATE_CHECKING);
     }
     if(!strcmp(argv[1],"cancelled"))cancelled=true;
     pthread_t job;assert(!pthread_create(&job,NULL,test_worker,NULL));

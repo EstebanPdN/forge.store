@@ -563,8 +563,10 @@ static void save_shot(const char *name, const u8 *top, const u8 *bot) {
     free(buf);
 }
 
-// Startup UI owns the screens until checking, confirmation or installation ends.
-static bool update_gate=true, preload_gate;
+// The store opens at once; the update check runs in the background (scenes: the notice and
+// Settings → Check for updates). This screen only takes over once an update was accepted:
+// downloading, installing, restarting, or a failure that returns to the store.
+static bool update_gate=false, preload_gate=true, update_midsession;
 static u64 preload_started;
 static float update_settled=-1, update_changed, update_gate_started, intro_epoch;
 static int update_focus=1, update_fixture=-1;
@@ -704,8 +706,17 @@ static void update_boot(void){
     if(update_settled<0)update_settled=NOW;
     if(NOW<update_settled+1.5f)return;
     if(state==UPDATE_DONE){if(update_fixture<0)store_update_restart();quit_req=true;return;}
+    if(update_midsession){update_gate=false;update_midsession=false;return;}  // back to the store
     update_gate=false;preload_gate=true;preload_started=osGetTime();
     catalog_request_banners();
+}
+// An accepted update takes the screens: its download, installation and restart.
+static void update_follow(void){
+    if(update_gate||update_fixture>=0)return;
+    StoreUpdateState state=store_update_state();
+    if(state!=UPDATE_DOWNLOADING&&state!=UPDATE_INSTALLING)return;
+    update_gate=update_midsession=true;update_gate_started=NOW-1;update_seen=(StoreUpdateState)-1;
+    update_settled=-1;update_progress_from=update_progress_to=0;update_animation.initialized=false;
 }
 static float update_cover(void){
     if(update_seen==UPDATE_DECLINED)return ease_inout(span(NOW,update_changed,.4f));
@@ -802,7 +813,9 @@ int main(int argc, char **argv) {
     install_init();
     forge_mode_init();
     scenes_init(BOOT_FADE);
-    store_update_start(argc>0?argv[0]:NULL);
+    store_update_start(argc>0?argv[0]:NULL);  // in the background: the store does not wait for it
+    preload_started=osGetTime();
+    catalog_request_banners();
     // Home art warms after the update gate, before the logo/intro.
     status_refresh();
     hidSetRepeatParameters(20, 5);
@@ -859,6 +872,7 @@ int main(int argc, char **argv) {
 #else
         media_set_paused(install_active()!=NULL||scenes_reader_active()||forge_mode_state()==FORGE_CHECKING);
 #endif
+        update_follow();
         if(update_gate)update_boot();
         else if(preload_gate){
             forge_mode_pump();

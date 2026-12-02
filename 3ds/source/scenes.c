@@ -1,4 +1,5 @@
 #include "store_version.h"
+#include "store_update.h"
 #include "background.h"
 #include "install_rules.h"
 // All store screens. Layout numbers match the HTML prototype (native 3DS pixels).
@@ -858,6 +859,7 @@ static void open_detail(void);
 static void sd_pump(void);
 static void open_downloads(void);
 static void dlmode_enter(void);
+static void update_check_now(void);
 static void dlmode_hint(float x, float y, float w, float a);
 static void open_sd(void);
 static void open_github(const char *name, bool user);
@@ -2717,7 +2719,7 @@ static void install_bottom(float sa) {
 // ======================================================================================================
 // SETTINGS
 // ======================================================================================================
-enum { SET_CONSOLE, SET_THEME, SET_LANG, SET_MUSIC, SET_SFX, SET_VOLUME, SET_FORMAT, SET_CHANNEL, SET_UNIVERSAL, SET_DSP, SET_CACHE, SET_RESET, NSET };
+enum { SET_CONSOLE, SET_THEME, SET_LANG, SET_MUSIC, SET_SFX, SET_VOLUME, SET_FORMAT, SET_CHANNEL, SET_UNIVERSAL, SET_DSP, SET_CACHE, SET_RESET, SET_UPDATE, NSET };
 static int sfocus;
 static float sscroll, sscroll_target, svelocity;
 static bool lang_open;
@@ -2727,11 +2729,12 @@ static const int lang_order[8] = {1, 0, 2, 3, 4, 5, 6, 7};
 static float lang_t;
 static const char *SET_KEYS[NSET] = {"settings.console", "settings.theme",   "settings.lang",   "settings.music",
                                      "settings.sfx",     "settings.volume",  "settings.format", "settings.channel",
-                                     "settings.sources", "settings.dumpDsp", "settings.videoCache", "settings.reset"};
+                                     "settings.sources", "settings.dumpDsp", "settings.videoCache", "settings.reset",
+                                     "settings.updates"};
 static const char *SET_ICONS[NSET] = {"cpu", "moon",   "language", "music",  "sparkle", "volume",
-                                      "cia", "shield", "globe",    "volume", "trash", "refresh"};
+                                      "cia", "shield", "globe",    "volume", "trash", "refresh", "download"};
 static const u32 SET_COLORS[NSET] = {0x59606a, 0xf2a100, 0x2f8fe0, 0x7c6fd6, 0x9b6fd6, 0xff8a1f,
-                                     0x4f9e86, 0x7c6fd6, 0x2f8fe0, 0x2f8fe0, 0x59606a, 0xe5484d};
+                                     0x4f9e86, 0x7c6fd6, 0x2f8fe0, 0x2f8fe0, 0x59606a, 0xe5484d, 0xff8a1f};
 
 // Top screen while moving through the options: what is shown leaves quickly, then the
 // newly focused option arrives. set_shown is the option currently drawn up there.
@@ -2826,6 +2829,9 @@ static void set_change(int dir) {
     case SET_CACHE:
         video_stop(); cache_clear_wait_video=true;
         return;
+    case SET_UPDATE:
+        update_check_now();
+        return;
     case SET_RESET:
         S.dark = false, S.music = true, S.sfx = true, S.volume = .8f, S.cia = true, S.experimental = false;
         catalog_universal(false);
@@ -2910,7 +2916,7 @@ static void settings_update(void) {
     }
     if (IN.down & KEY_A)
         set_change(0);
-    if (IN.repeat & (KEY_LEFT | KEY_RIGHT) && sfocus != SET_RESET && sfocus != SET_CACHE && sfocus != SET_LANG)
+    if (IN.repeat & (KEY_LEFT | KEY_RIGHT) && sfocus != SET_RESET && sfocus != SET_CACHE && sfocus != SET_LANG && sfocus != SET_UPDATE)
         set_change(IN.repeat & KEY_RIGHT ? 1 : -1);
     for (int i = 0; i < NSET; i++) {
         float y = 36 + i * 38 - sscroll;
@@ -3202,6 +3208,10 @@ static void settings_bottom(float sa) {
         case SET_RESET:
             snprintf(v, sizeof v, "%s", T("settings.run"));
             break;
+        case SET_UPDATE:
+            if (store_update_state() == UPDATE_CHECKING && !store_update_personal()) snprintf(v, sizeof v, "…");
+            else snprintf(v, sizeof v, "v%s", STORE_VERSION);
+            break;
         default:
             break;
         }
@@ -3271,6 +3281,7 @@ static void settings_bottom(float sa) {
 // ======================================================================================================
 #include "panels.inc"
 #include "download_mode.inc"
+#include "update_prompt.inc"
 
 static void job_done(Job *j) {
     file_view_refresh();rom_find_refresh();
@@ -3433,6 +3444,7 @@ void scenes_update(void) {
         sys_refresh();
     if (trans_phase || launch_t >= 0)  // nothing reacts while the store fades out for a launch
         return;
+    if (update_prompt_update()) return;  // the update notice has the buttons while it is open
     dlmode_auto();
     if (dlm_on) { dlmode_update(); return; }
     switch (scene) {
@@ -3553,6 +3565,7 @@ void scenes_draw_bottom(void) {
         DRAW_Y = 0;
     } else
         draw_scene_bottom(scene);
+    update_prompt_draw();
 }
 
 const char *scenes_section(void) {
@@ -3630,12 +3643,14 @@ void scenes_test_view(const char *name) {
         scene=SC_HOME;home_list();for(int i=0;i<nlist;i++)if(!strcmp(list[i]->id,name+6)){home_select(i,i>=sel?1:-1,false);return;}return;
     }
     if(!strcmp(name,"search")||!strncmp(name,"search:",7)){open_search();if(name[6]==':'){snprintf(query,sizeof query,"%s",name+7);search_refresh();}scene=SC_SEARCH;trans_phase=0;return;}
+    if(!strcmp(name,"update-prompt")){scenes_test_view("home");up_fixture=true;up_seen=-1;return;}
     if(!strcmp(name,"download-mode-idle")){scenes_test_view("downloads-empty");dlmode_enter();dlm_t=NOW-1;return;}
     if(!strcmp(name,"download-mode")){  // fake queue, a minute of speeds, then the mode
         scenes_test_view("downloads-active");
         dlmode_enter();dlm_track();
         for(int i=0;i<60;i++)dlm_hist[i]=(470+70*sinf(i*.3f)+25*sinf(i*1.3f))*1024;
         dlm_hist_n=60;dlm_t=NOW-1;dlm_rate=dlm_hist[59];dlm_win_t=NOW+3600;
+        Job *dj=dl_active();if(dj){dj->phase=PHASE_STEPS;dj->speed=dlm_rate;}
         return;
     }
     if(!strcmp(name,"downloads")||!strncmp(name,"downloads-",10)){

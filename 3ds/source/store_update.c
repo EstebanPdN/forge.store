@@ -39,13 +39,20 @@ void store_update_bytes(uint32_t *got, uint32_t *all) {
     *all = __atomic_load_n(&total, __ATOMIC_RELAXED);
 }
 static bool stopped(void) { return __atomic_load_n(&cancelled, __ATOMIC_ACQUIRE); }
-void store_update_poll(void) {
-    int expected = UPDATE_CHECKING;
-    if (osGetTime() - started_at >= 5000 &&
-        __atomic_compare_exchange_n(&state, &expected, UPDATE_OFFLINE, false, __ATOMIC_ACQ_REL,
-                                    __ATOMIC_ACQUIRE))
-        __atomic_store_n(&cancelled, true, __ATOMIC_RELEASE);
-}
+// The check runs in the background while the store is in use: nothing waits for it, so it
+// gets the time a slow connection needs (an Old 3DS spends ~2 s on the TLS handshake alone,
+// and Wi-Fi may still be connecting when the store opens). Until 1.6 it had 4.5 s in total
+// and 2.5 s to connect, and a slow answer was dropped: the update was never offered.
+#define CHECK_CONNECT_MS 20000L
+#define CHECK_TOTAL_MS 30000L
+#define CHECK_TRIES 3
+#ifndef CHECK_RETRY_MS
+#define CHECK_RETRY_MS 10000  // host tests shorten the pause between attempts
+#endif
+static int serial;  // one per check, so a prompt the user closed is not shown again until the next
+void store_update_poll(void) {}
+int store_update_serial(void) { return __atomic_load_n(&serial, __ATOMIC_ACQUIRE); }
+bool store_update_personal(void) { return FORGE_FACTORY_ACTIVATION || access("romfs:/personal-assets.fme", F_OK) == 0; }
 static int progress(void *p, curl_off_t a, curl_off_t b, curl_off_t c, curl_off_t d) {
     bg_wait();
     return stopped();
@@ -92,7 +99,7 @@ static CURL *request(const char *url) {
     curl_easy_setopt(c, CURLOPT_URL, url);
     curl_easy_setopt(c, CURLOPT_NOPROGRESS, 0L);
     curl_easy_setopt(c, CURLOPT_XFERINFOFUNCTION, progress);
-    curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT_MS, 2500L);
+    curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT_MS, CHECK_CONNECT_MS);
     curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
     return c;
 }
@@ -206,12 +213,12 @@ static void tidy_homebrew(void) {
     closedir(d);
 }
 static json_t *release_metadata(const char *url, long *status) {
-    u64 elapsed = osGetTime() - started_at;
-    if (elapsed >= 4500 || stopped()) return NULL;
+    *status = 0;
+    if (stopped()) return NULL;
     CURL *c = request(url);
     if (!c) return NULL;
     metadata_size = 0;
-    curl_easy_setopt(c, CURLOPT_TIMEOUT_MS, (long)(4500 - elapsed));
+    curl_easy_setopt(c, CURLOPT_TIMEOUT_MS, CHECK_TOTAL_MS);
     curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, receive_metadata);
     CURLcode rc = curl_easy_perform(c);
     curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, status);
@@ -222,7 +229,8 @@ static json_t *release_metadata(const char *url, long *status) {
 }
 static void run(void *unused) {
     tidy_homebrew();
-    if (FORGE_FACTORY_ACTIVATION || access("romfs:/personal-assets.fme", F_OK) == 0) {
+    // The personal edition must never be replaced by the public CIA.
+    if (store_update_personal()) {
         publish(UPDATE_CURRENT);
         return;
     }
@@ -230,13 +238,24 @@ static void run(void *unused) {
     uint64_t bytes = 0;
     uint16_t version, current;
     long status = 0;
-    json_t *root = release_metadata(UPDATE_API, &status);
-    bool valid = store_update_release(root, homebrew, tag, &version, &bytes, expected);
-    json_decref(root);
-    if (!valid && (status == 403 || status == 429) && !stopped()) {
-        root = release_metadata(UPDATE_RELEASE "latest/download/update.json", &status);
-        valid = store_update_release_manifest(root, homebrew, tag, &version, &bytes, expected);
+    bool valid = false;
+    // GitHub's API first; the manifest attached to the latest release when the API gives no
+    // usable answer (rate limit, timeout, no connection). Then again after a pause, a few
+    // times. A release the API does describe but that is not valid (pre-release, bad tag)
+    // is never replaced by the manifest.
+    for (int attempt = 0; attempt < CHECK_TRIES && !valid && !stopped(); attempt++) {
+        for (int waited = 0; attempt && waited < CHECK_RETRY_MS && !stopped(); waited += 100) svcSleepThread(100000000);
+        bg_wait();
+        json_t *root = release_metadata(UPDATE_API, &status);
+        bool answered = root != NULL;  // GitHub replied: an invalid release is final, not a network problem
+        valid = store_update_release(root, homebrew, tag, &version, &bytes, expected);
         json_decref(root);
+        if (answered && !valid) break;
+        if (!valid && !stopped()) {
+            root = release_metadata(UPDATE_RELEASE "latest/download/update.json", &status);
+            valid = store_update_release_manifest(root, homebrew, tag, &version, &bytes, expected);
+            json_decref(root);
+        }
     }
     valid = valid && store_update_version_code(STORE_VERSION, &current);
     if (!valid) {
@@ -311,16 +330,30 @@ static void run(void *unused) {
     unlink(staged);
     publish(ok ? UPDATE_DONE : UPDATE_FAILED);
 }
-void store_update_start(const char *path) {
+static void begin(void) {
     started_at = osGetTime();
-    homebrew = envIsHomebrew();
-    if (path)
-        snprintf(executable, sizeof executable, "%s", path);
+    __atomic_store_n(&decision, 0, __ATOMIC_RELEASE);
+    __atomic_add_fetch(&serial, 1, __ATOMIC_ACQ_REL);
+    publish(UPDATE_CHECKING);
     s32 priority = 0x30;
     svcGetThreadPriority(&priority, CUR_THREAD_HANDLE);
     worker = threadCreate(run, NULL, 64 * 1024, priority + 1, -2, false);
     if (!worker)
         publish(UPDATE_OFFLINE);
+}
+void store_update_start(const char *path) {
+    homebrew = envIsHomebrew();
+    if (path)
+        snprintf(executable, sizeof executable, "%s", path);
+    begin();
+}
+// Settings → Check for updates: a new check unless one is running or an offer is waiting.
+void store_update_check(void) {
+    StoreUpdateState s = store_update_state();
+    if (s == UPDATE_CHECKING || s == UPDATE_AVAILABLE || s == UPDATE_DOWNLOADING || s == UPDATE_INSTALLING || s == UPDATE_DONE)
+        return;
+    if (stopped() || !thread_done(&worker)) return;
+    begin();
 }
 void store_update_stop(void) { __atomic_store_n(&cancelled, true, __ATOMIC_RELEASE); }
 void store_update_exit(void) {

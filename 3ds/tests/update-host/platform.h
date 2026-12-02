@@ -45,6 +45,7 @@ static inline u64 osGetTime(void) {
 static inline void svcGetThreadPriority(s32 *p, int h) { *p = 48; }
 static inline Thread threadCreate(void (*f)(void *), void *a, size_t n, int p, int c, bool d) { return NULL; }
 static inline void thread_reap(Thread *t) {}
+static inline bool thread_done(Thread *t) { return true; }
 static void network_options(CURL *c) {}
 static CURLcode local_perform(CURL *c) {
     char *url = NULL;

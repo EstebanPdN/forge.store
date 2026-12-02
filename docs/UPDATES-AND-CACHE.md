@@ -1,24 +1,30 @@
 # Store updates and GitHub cache
 
-## Startup updates
+## Store updates
 
-The native store checks for its own updates on every launch, before the usual introduction.
-This check is always enabled. It is separate from game releases and the Store resources package.
+The store opens at once. It checks for its own updates in the background on every launch;
+nothing waits for the answer. It is separate from game releases and the Store resources package.
 
 Both launchers check GitHub’s latest stable release and select the versioned CIA or
-3DSX for that exact tag. If the GitHub API rate-limits the request, the store checks
-the compact update manifest attached to the latest release.
-A confirmed current build shows a success message; an unavailable or invalid response
-continues to the introduction without claiming that the installation is up to date.
+3DSX for that exact tag. When the GitHub API gives no usable answer (rate limit, timeout, no
+connection), the store reads the compact update manifest attached to the latest release. A
+release the API does describe but that is not valid (pre-release, malformed tag) is final.
 
-- Metadata is limited to 16 KiB. The network request has a 2.5-second connection timeout and
-  4.5-second total timeout. A separate main-thread deadline ends the check after five seconds,
-  even if the platform resolver has not returned. A late response cannot start an update.
+- When a newer store exists, a notice covers the lower part of the bottom screen: **There is
+  a new update**, with **Update** (A) and **Not now** (B). Not now closes it until the next
+  launch, which checks and asks again.
+- **Settings → Check for updates** (the last option) runs the same check by hand and reports
+  that the store is current, that it could not check, or shows the notice.
+- Metadata is limited to 16 KiB. Each request has 20 seconds to connect and 30 in total; the
+  check tries three times, ten seconds apart. Until 1.6 it had 2.5 and 4.5 seconds and gave
+  up after five, which a slow connection or an Old 3DS could not meet: the update was never offered.
+- The personal edition never updates itself: the public CIA would replace it.
 - Release tags use numeric versions compatible with the CIA title-version format.
   Both the asset size and SHA-256 are checked.
 - Updates require a newer version. The touch screen shows the version from the release.
-  No binary request, staging file or installation starts before **Yes**. **No** fades both screens to black and
-  closes the store. This decision has no timeout; HOME/exit can cancel the waiting worker.
+  No binary request, staging file or installation starts before **Update**. This decision has
+  no timeout; HOME/exit can cancel the waiting worker. Once accepted, the update screen shows the
+  download and installation; a failure returns to the store.
 - After confirmation, the complete file is staged on SD, flushed,
   and checked against its declared size and hash before installation. Failed downloads leave
   the running application available; the next launch checks again.

@@ -40,7 +40,16 @@
     "dlmode.lid": "Cierra la tapa: la descarga sigue y la luz de notificación te avisará cuando termine.",
     "dlmode.backHint": "Pulsa B para volver a la tienda",
     "dlmode.queue": "Cola de descargas",
-    "dlmode.hint": "Modo descarga: +{pct} % de velocidad"
+    "dlmode.hint": "Modo descarga: +{pct} % de velocidad",
+    "settings.updates": "Buscar actualizaciones",
+    "settings.desc.updates": "Busca una versión nueva de forge.store en GitHub y la instala si aceptas.",
+    "update.newTitle": "Hay una nueva actualización",
+    "update.newBody": "forge.store {v} está lista para instalarse.",
+    "update.newLater": "También puedes actualizar luego en Ajustes.",
+    "update.yes": "Actualizar",
+    "update.no": "Ahora no",
+    "update.offlineShort": "No se pudo comprobar. Revisa el Wi-Fi e inténtalo de nuevo.",
+    "update.personal": "Esta edición se actualiza a mano."
   },
   "en": {
     "native.checkFiles": "Check files",
@@ -83,7 +92,16 @@
     "dlmode.lid": "Close the lid: the download keeps going and the notification light will tell you when it's done.",
     "dlmode.backHint": "Press B to go back to the store",
     "dlmode.queue": "Download queue",
-    "dlmode.hint": "Download mode: +{pct} % speed"
+    "dlmode.hint": "Download mode: +{pct} % speed",
+    "settings.updates": "Check for updates",
+    "settings.desc.updates": "Looks for a newer forge.store on GitHub and installs it if you accept.",
+    "update.newTitle": "There is a new update",
+    "update.newBody": "forge.store {v} is ready to install.",
+    "update.newLater": "You can also update later from Settings.",
+    "update.yes": "Update",
+    "update.no": "Not now",
+    "update.offlineShort": "Could not check. Check Wi-Fi and try again.",
+    "update.personal": "This edition is updated by hand."
   },
   "pt": {
     "native.checkFiles": "Verificar arquivos",
@@ -126,7 +144,16 @@
     "dlmode.lid": "Feche a tampa: o download continua e a luz de notificação avisa quando terminar.",
     "dlmode.backHint": "Pressione B para voltar à loja",
     "dlmode.queue": "Fila de downloads",
-    "dlmode.hint": "Modo download: +{pct} % de velocidade"
+    "dlmode.hint": "Modo download: +{pct} % de velocidade",
+    "settings.updates": "Procurar atualizações",
+    "settings.desc.updates": "Procura uma versão nova do forge.store no GitHub e instala se você aceitar.",
+    "update.newTitle": "Há uma nova atualização",
+    "update.newBody": "forge.store {v} está pronta para instalar.",
+    "update.newLater": "Você também pode atualizar depois em Configurações.",
+    "update.yes": "Atualizar",
+    "update.no": "Agora não",
+    "update.offlineShort": "Não foi possível verificar. Confira o Wi-Fi e tente de novo.",
+    "update.personal": "Esta edição é atualizada manualmente."
   },
   "it": {
     "native.checkFiles": "Controlla i file",
@@ -169,7 +196,16 @@
     "dlmode.lid": "Chiudi il coperchio: il download continua e la spia di notifica ti avviserà quando finisce.",
     "dlmode.backHint": "Premi B per tornare al negozio",
     "dlmode.queue": "Coda dei download",
-    "dlmode.hint": "Modalità download: +{pct} % di velocità"
+    "dlmode.hint": "Modalità download: +{pct} % di velocità",
+    "settings.updates": "Cerca aggiornamenti",
+    "settings.desc.updates": "Cerca una nuova versione di forge.store su GitHub e la installa se accetti.",
+    "update.newTitle": "C'è un nuovo aggiornamento",
+    "update.newBody": "forge.store {v} è pronto da installare.",
+    "update.newLater": "Puoi aggiornare anche più tardi dalle Impostazioni.",
+    "update.yes": "Aggiorna",
+    "update.no": "Non ora",
+    "update.offlineShort": "Impossibile controllare. Verifica il Wi-Fi e riprova.",
+    "update.personal": "Questa edizione si aggiorna a mano."
   },
   "fr": {
     "native.checkFiles": "Vérifier les fichiers",
@@ -212,7 +248,16 @@
     "dlmode.lid": "Fermez la console : le téléchargement continue et le témoin de notification vous préviendra à la fin.",
     "dlmode.backHint": "Appuyez sur B pour revenir à la boutique",
     "dlmode.queue": "File de téléchargements",
-    "dlmode.hint": "Mode téléchargement : +{pct} % de vitesse"
+    "dlmode.hint": "Mode téléchargement : +{pct} % de vitesse",
+    "settings.updates": "Rechercher des mises à jour",
+    "settings.desc.updates": "Cherche une nouvelle version de forge.store sur GitHub et l'installe si vous acceptez.",
+    "update.newTitle": "Une nouvelle mise à jour est disponible",
+    "update.newBody": "forge.store {v} est prêt à être installé.",
+    "update.newLater": "Vous pouvez aussi mettre à jour plus tard dans les Réglages.",
+    "update.yes": "Mettre à jour",
+    "update.no": "Plus tard",
+    "update.offlineShort": "Vérification impossible. Vérifiez le Wi-Fi et réessayez.",
+    "update.personal": "Cette édition se met à jour à la main."
   },
   "de": {
     "native.checkFiles": "Dateien prüfen",
@@ -255,7 +300,16 @@
     "dlmode.lid": "Klappe zu: Der Download läuft weiter und die Benachrichtigungs-LED zeigt an, wenn er fertig ist.",
     "dlmode.backHint": "Drücke B, um zum Store zurückzukehren",
     "dlmode.queue": "Download-Warteschlange",
-    "dlmode.hint": "Download-Modus: +{pct} % Tempo"
+    "dlmode.hint": "Download-Modus: +{pct} % Tempo",
+    "settings.updates": "Nach Updates suchen",
+    "settings.desc.updates": "Sucht auf GitHub nach einer neueren Version von forge.store und installiert sie, wenn du zustimmst.",
+    "update.newTitle": "Es gibt ein neues Update",
+    "update.newBody": "forge.store {v} ist bereit zur Installation.",
+    "update.newLater": "Du kannst auch später in den Einstellungen aktualisieren.",
+    "update.yes": "Aktualisieren",
+    "update.no": "Nicht jetzt",
+    "update.offlineShort": "Prüfung nicht möglich. Prüfe das WLAN und versuche es erneut.",
+    "update.personal": "Diese Edition wird von Hand aktualisiert."
   },
   "ru": {
     "native.checkFiles": "Проверить файлы",
@@ -298,7 +352,16 @@
     "dlmode.lid": "Закройте крышку: загрузка продолжится, а индикатор уведомлений сообщит, когда она завершится.",
     "dlmode.backHint": "Нажмите B, чтобы вернуться в магазин",
     "dlmode.queue": "Очередь загрузок",
-    "dlmode.hint": "Режим загрузки: +{pct} % скорости"
+    "dlmode.hint": "Режим загрузки: +{pct} % скорости",
+    "settings.updates": "Проверить обновления",
+    "settings.desc.updates": "Ищет новую версию forge.store на GitHub и устанавливает её, если вы согласны.",
+    "update.newTitle": "Доступно новое обновление",
+    "update.newBody": "forge.store {v} готов к установке.",
+    "update.newLater": "Обновить можно и позже в настройках.",
+    "update.yes": "Обновить",
+    "update.no": "Не сейчас",
+    "update.offlineShort": "Не удалось проверить. Проверьте Wi-Fi и попробуйте снова.",
+    "update.personal": "Эта версия обновляется вручную."
   },
   "ja": {
     "native.checkFiles": "ファイルを確認",
@@ -341,6 +404,15 @@
     "dlmode.lid": "本体を閉じてもダウンロードは続き、終わると通知ランプでお知らせします。",
     "dlmode.backHint": "Bでストアに戻ります",
     "dlmode.queue": "ダウンロードキュー",
-    "dlmode.hint": "ダウンロードモード：速度+{pct}%"
+    "dlmode.hint": "ダウンロードモード：速度+{pct}%",
+    "settings.updates": "アップデートを確認",
+    "settings.desc.updates": "GitHubで新しいforge.storeを探し、同意するとインストールします。",
+    "update.newTitle": "新しいアップデートがあります",
+    "update.newBody": "forge.store {v} をインストールできます。",
+    "update.newLater": "あとで設定からアップデートすることもできます。",
+    "update.yes": "アップデート",
+    "update.no": "あとで",
+    "update.offlineShort": "確認できませんでした。Wi-Fiを確認してもう一度お試しください。",
+    "update.personal": "このエディションは手動で更新します。"
   }
 }
