@@ -4113,24 +4113,24 @@
       },
       "releases": {
         "stable": {
-          "tag": "v1.5",
-          "date": "2026-11-30",
+          "tag": "v1.5.1",
+          "date": "2026-12-02",
           "assets": {
             "3dsx": {
               "name": "Celeste3DS.3dsx",
-              "size": 1108368,
-              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5/Celeste3DS.3dsx",
-              "sha256": "c0111e3834b53be9841194e2e09b06a3364f46fa93321482a1b006e80a82acd9"
+              "size": 1118532,
+              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.1/Celeste3DS.3dsx",
+              "sha256": "918d16b0741c617258fcae8e9052d263904c1070fe4f5ece0af0fb1b4194c40b"
             },
             "cia": {
               "name": "Celeste3DS.cia",
-              "size": 876992,
-              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5/Celeste3DS.cia",
-              "sha256": "e0a4dce9290922918bf42b249744b0962ef21e8b43e64417280d07d813e2dc64"
+              "size": 884672,
+              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.1/Celeste3DS.cia",
+              "sha256": "c0d42aa6df774628cee832aae1a0f091458de345154d844e82252ab59f6a07dd"
             }
           },
-          "publishedAt": "2026-11-30T16:31:29Z",
-          "assetUpdated": "2026-11-30T17:19:07Z",
+          "publishedAt": "2026-12-02T21:18:23Z",
+          "assetUpdated": "2026-12-02T21:18:22Z",
           "notes": {
             "es": [
               "Consulta el historial completo en GitHub."
@@ -7668,6 +7668,9 @@
         "ids": [
           6686
         ],
+        "files": [
+          "%3DSX%/mgba.3dsx"
+        ],
         "uu": "mGBA"
       }
     },
@@ -8508,6 +8511,7 @@
           868562
         ],
         "files": [
+          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
