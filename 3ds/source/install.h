@@ -68,6 +68,8 @@ void install_exit(void);
 Job *install_start(App *a, bool cia, bool experimental);
 Job *install_job(App *a);
 Job *install_active(void);
+/** At start the worker first settles an installation interrupted last time (power, reset). */
+bool install_recovering(void);
 bool install_busy(App *a);
 void install_cancel(Job *j);
 /** Called by the main thread once per frame: finishes jobs (sounds, records). */

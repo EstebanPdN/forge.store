@@ -870,7 +870,8 @@ int main(int argc, char **argv) {
 #ifdef FT_RUN
         media_set_paused(true);  // bench: as during an installation
 #else
-        media_set_paused(install_active()!=NULL||scenes_reader_active()||forge_mode_state()==FORGE_CHECKING);
+        {Job *busy=install_active();  // a job that only waits in the queue takes nothing from it
+        media_set_paused((busy&&busy->state==JOB_RUNNING)||scenes_reader_active()||forge_mode_state()==FORGE_CHECKING);}
 #endif
         update_follow();
         if(update_gate)update_boot();

@@ -10,11 +10,13 @@
 // interface drawn 332-454 KB/s (about 400), download mode 466-540, lid closed 480-521.
 #define DLMODE_GAIN_PCT "30"
 #endif
-#define DLM_WINDOW 5  // seconds per speed average (the big number and each bar)
+#define DLM_WINDOW 1    // seconds per speed average (the big number and each bar)
+#define DLM_ETA_EVERY 5 // seconds between updates of the time left
+#define DLM_HIST 60     // bars: the last minute
 static bool dlm_on;
 static float dlm_t, dlm_scroll;
 static int dlm_frame;
-static float dlm_hist[64];  // one average per DLM_WINDOW seconds, newest last
+static float dlm_hist[DLM_HIST];  // one average per DLM_WINDOW seconds, newest last
 static int dlm_hist_n;
 static float dlm_last_input;
 static float dlm_bar;       // progress as drawn: eases toward the real value
@@ -57,10 +59,11 @@ static float dlm_idle_t, dlm_busy_t = -1;
 
 // Speed bookkeeping for the running download, also while the mode is closed:
 //  - the big number and each bar: the average of DLM_WINDOW seconds (calm, no jitter);
-//  - the time left: the average since the download started (it settles as time passes).
+//  - the time left: the average since the download started (it settles as time passes),
+//    worked out again every DLM_ETA_EVERY seconds.
 static Job *dlm_tracked;
 static u64 dlm_tracked_serial, dlm_track_b0, dlm_win_b;
-static float dlm_track_t0, dlm_win_t, dlm_rate = -1;
+static float dlm_track_t0, dlm_win_t, dlm_rate = -1, dlm_eta = -1, dlm_eta_t = -1;
 static void dlm_track(void) {
     Job *j = dlm_job();
     if (!j || j->state != JOB_RUNNING || j->uninstall) { dlm_tracked = NULL; return; }
@@ -70,13 +73,15 @@ static void dlm_track(void) {
         dlm_tracked_serial = j->serial;
         dlm_track_t0 = dlm_win_t = NOW;
         dlm_track_b0 = dlm_win_b = b;
-        dlm_rate = -1;
+        dlm_rate = dlm_eta = dlm_eta_t = -1;
         dlm_hist_n = 0;
         return;
     }
+    // Connecting (DNS, TLS) is not part of the speed: the clocks start with the first byte.
+    if (b == dlm_track_b0) { dlm_track_t0 = dlm_win_t = NOW; return; }
     if (NOW - dlm_win_t < DLM_WINDOW) return;
     dlm_rate = (b - dlm_win_b) / (NOW - dlm_win_t);
-    if (dlm_hist_n == 64) { memmove(dlm_hist, dlm_hist + 1, sizeof dlm_hist - sizeof *dlm_hist); dlm_hist_n--; }
+    if (dlm_hist_n == DLM_HIST) { memmove(dlm_hist, dlm_hist + 1, sizeof dlm_hist - sizeof *dlm_hist); dlm_hist_n--; }
     dlm_hist[dlm_hist_n++] = dlm_rate;
     dlm_win_t = NOW;
     dlm_win_b = b;
@@ -88,6 +93,20 @@ static float dlm_avg_speed(Job *j) {
     float secs = NOW - dlm_track_t0;
     if (dlm_tracked != j || secs < DLM_WINDOW || j->done_bytes <= dlm_track_b0) return dlm_shown_speed(j);
     return (j->done_bytes - dlm_track_b0) / secs;
+}
+/** Seconds left, held for DLM_ETA_EVERY seconds at a time; negative while unknown. */
+static float dlm_eta_secs(Job *j) {
+    if (j->unknown_size || j->total_bytes <= j->done_bytes) return -1;
+    if (dlm_tracked != j) {  // not tracked (no running download): the store's own speed
+        return j->speed > 1 ? (j->total_bytes - j->done_bytes) / j->speed : -1;
+    }
+    if (NOW - dlm_track_t0 < DLM_WINDOW || j->done_bytes <= dlm_track_b0) return -1;  // no average yet
+    if (dlm_eta < 0 || NOW - dlm_eta_t >= DLM_ETA_EVERY) {
+        float avg = dlm_avg_speed(j);
+        dlm_eta = avg > 1 ? (j->total_bytes - j->done_bytes) / avg : -1;
+        dlm_eta_t = NOW;
+    }
+    return dlm_eta;
 }
 
 static void dlmode_auto(void) {
@@ -159,12 +178,12 @@ static void dlmode_top(void) {
         return;
     }
     App *ap = j->app;
-    // Speed of the last minute: soft columns behind the numbers.
+    // Speed of the last minute, one column per second, behind the numbers.
     float peak = 1;
     for (int i = 0; i < dlm_hist_n; i++) peak = fmaxf(peak, dlm_hist[i]);
     for (int i = 0; i < dlm_hist_n; i++) {
         float h = roundf(56 * dlm_hist[i] / peak), x = 382 - (dlm_hist_n - i) * 6;
-        if (h >= 1) rrect(x, 148 - h, 4, h, 2, C(FORGE, (.10f + .22f * i / 64.0f) * a));
+        if (h >= 1) rrect(x, 148 - h, 4, h, 2, C(FORGE, (.10f + .22f * i / (float)DLM_HIST) * a));
     }
     // Icon, name and what is happening now.
     rrect(18, 34, 44, 44, 11, C(0xffffff, .95f * a));
@@ -198,8 +217,8 @@ static void dlmode_top(void) {
     if (j->unknown_size) snprintf(bytes, sizeof bytes, "%s", done);
     else snprintf(bytes, sizeof bytes, "%s / %s", done, total);
     text_style(bytes, 18, 174, 10, 800, 0, C(0xffffff, .7f * a), AL_LEFT);
-    float avg = dlm_avg_speed(j);
-    if (moving && avg > 1 && !j->unknown_size && j->total_bytes > j->done_bytes) fmt_eta(left, sizeof left, (j->total_bytes - j->done_bytes) / avg);
+    float eta = moving ? dlm_eta_secs(j) : -1;
+    if (eta > 0) fmt_eta(left, sizeof left, eta);
     if (left[0]) text_style(left, 382, 174, 10, 800, 0, C(0xffffff, .7f * a), AL_RIGHT);
     // The lid tip, centred in the band under the divider.
     const float band = 192, lid_h = text_wrap_h_style(T("dlmode.lid"), 10, 800, 344);

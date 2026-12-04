@@ -573,6 +573,48 @@ static void leftovers(void) {
     put(TX_DIR "/0007.new", "stale");
     assert(child(S_3DSX_UPDATE, -1, NULL) == 0 && !path_exists(TX_DIR));
     puts("  leftovers: 1.0 inventory, staged-only, unreadable inventory, foreign paths, next install");
+    // Each start that begins settling counts; a transaction whose settling began
+    // TX_RECOVER_TRIES times without ending (a reset during a CIA restore) is set aside, so
+    // it cannot hold the queue of every later start. Earlier attempts still settle it.
+    fixture(S_3DSX_FRESH);
+    mkdir(TX_DIR, 0777);
+    put(TX_DIR "/0000.new", "partial");
+    put(TX_TRIES, "2\n");
+    tx_recover();
+    assert(!path_exists(TX_DIR) && !kept_aside());
+    fixture(S_3DSX_FRESH);
+    mkdir(TX_DIR, 0777);
+    put(TX_DIR "/0000.new", "partial");
+    put(TX_TRIES, "3\n");
+    tx_recover();
+    assert(!path_exists(TX_DIR) && kept_aside());
+    // Closing the store never sets a transaction aside: the next start settles it.
+    fixture(S_3DSX_FRESH);
+    mkdir(TX_DIR, 0777);
+    put(TX_JOURNAL, "{\"format\":2,\"fil");
+    put(TX_DIR "/0000.old", "someone's file");
+    quit = true;
+    tx_recover();
+    quit = false;
+    assert(path_exists(TX_DIR "/0000.old") && !kept_aside());
+    FILE *tries = fopen(TX_TRIES, "r");
+    int counted = 0;
+    assert(tries && fscanf(tries, "%d", &counted) == 1 && counted == 1);
+    fclose(tries);
+    puts("  recovery attempts: counted per start, set aside after three, kept when the store closes");
+    // A queued job is cancelled at once, without waiting for the worker; one the worker
+    // has taken only gets its cancel flag.
+    fixture(S_3DSX_FRESH);
+    Job *queued = start(S_3DSX_FRESH);
+    queued->state = JOB_QUEUED;
+    install_cancel(queued);
+    assert(queued->state == JOB_CANCELLED && queued->cancel);
+    queued->state = JOB_RUNNING;
+    queued->cancel = false;
+    install_cancel(queued);
+    assert(queued->state == JOB_RUNNING && queued->cancel);
+    clear_job(queued);
+    puts("  cancel: a queued job ends at once, a running one is asked to stop");
 }
 
 int main(void) {

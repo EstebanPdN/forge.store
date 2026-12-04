@@ -5242,51 +5242,51 @@
       "folder": "/3ds/DuskLight/",
       "releases": {
         "experimental": {
-          "tag": "beta-01",
-          "date": "2026-11-25",
+          "tag": "beta-02",
+          "date": "2026-12-03",
           "o3ds": false,
           "assets": {
             "cia": {
-              "name": "DuskLight-Public-Beta-01.cia",
-              "size": 16517056,
-              "sha256": "b9e0115c9c43c18a6788988f81702d8f11512a8a0bbbc43719575af5e6e84b47"
+              "name": "DuskLight-Public-Beta-02.cia",
+              "size": 17586112,
+              "sha256": "295cdf14a6c04c485ef2a73683b185e9ae27af55f1a9e6e67352a9427580ba8b"
             },
             "sums": {
               "name": "SHA256SUMS.txt",
-              "size": 183,
-              "sha256": "235fa65e36d8599aa527bd8e56780bebca585442f0b3e822253a1c0a4ce26a40"
+              "size": 95,
+              "sha256": "341890b6864f3cb36502b4b5121ee58a36c76c2834d7f2a9ce09e0ef0d5d87be"
             }
           },
           "notes": {
             "es": [
-              "En esta beta de Twilight Princess todavía hay bajadas de rendimiento y fallos gráficos ocasionales."
+              "Mucho más rápida que la Beta 01. Las zonas grandes del mundo aún bajan a 16-20 FPS y quedan fallos gráficos ocasionales."
             ],
             "en": [
-              "This Twilight Princess beta still has frame rate drops and occasional graphical glitches."
+              "Much faster than Beta 01. Large overworld areas still drop to 16-20 FPS and occasional graphical glitches remain."
             ],
             "pt": [
-              "Esta beta de Twilight Princess ainda apresenta quedas na taxa de quadros e falhas gráficas ocasionais."
+              "Muito mais rápida que a Beta 01. As áreas grandes do mundo ainda caem para 16-20 FPS e restam falhas gráficas ocasionais."
             ],
             "it": [
-              "Questa beta di Twilight Princess presenta ancora cali di frame rate e occasionali difetti grafici."
+              "Molto più veloce della Beta 01. Le grandi aree del mondo scendono ancora a 16-20 FPS e restano occasionali difetti grafici."
             ],
             "fr": [
-              "Cette bêta de Twilight Princess présente encore des baisses de fréquence d’images et quelques défauts graphiques."
+              "Bien plus rapide que la Bêta 01. Les grandes zones du monde descendent encore à 16-20 FPS et quelques défauts graphiques subsistent."
             ],
             "de": [
-              "In dieser Beta von Twilight Princess treten noch Bildrateneinbrüche und gelegentliche Grafikfehler auf."
+              "Viel schneller als Beta 01. Große Gebiete der Oberwelt fallen noch auf 16-20 FPS, gelegentliche Grafikfehler bleiben."
             ],
             "ru": [
-              "В этой бета-версии Twilight Princess ещё встречаются падения частоты кадров и графические ошибки."
+              "Намного быстрее Beta 01. В больших областях мира частота ещё падает до 16-20 FPS, иногда встречаются графические ошибки."
             ],
             "ja": [
-              "このベータ版のTwilight Princessでは、フレームレートの低下や描画の乱れが起きることがあります。"
+              "Beta 01より大幅に高速になりました。広いフィールドではまだ16〜20 FPSまで下がることがあり、描画の乱れも時々残っています。"
             ]
           },
+          "assetUpdated": "2026-12-03T20:53:51Z",
+          "publishedAt": "2026-12-03T20:53:52Z",
           "ciaTitle": "000400000d051000",
-          "ciaVersion": 5,
-          "assetUpdated": "2026-11-25T04:03:41Z",
-          "publishedAt": "2026-11-25T01:46:37Z"
+          "ciaVersion": 6
         }
       },
       "requires": [

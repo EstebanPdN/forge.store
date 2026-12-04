@@ -1,5 +1,13 @@
 # Changelog
 
+## forge.store 1.6.1
+
+- Download mode updates the speed and its graph every second. The time left is the average of the whole download and changes every 5 seconds.
+- You can cancel a queued download right away, even while another one is still running.
+- If an installation was interrupted, the store finishes it at startup and says so instead of leaving the queue stuck. After three failed tries it sets it aside and the queue goes on.
+- Store resources no longer stop while a download only waits in the queue.
+- DuskLight (Twilight Princess) installs the new beta-02: much faster than beta-01.
+
 ## forge.store 1.6
 
 - Downloads are much faster, especially on Old 3DS: big files come over several connections at once and the console does less work per byte.

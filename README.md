@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/EstebanPdN/forge.store/releases/tag/v1.6"><img src="docs/badges/status.svg" alt="Release v1.6" height="22"></a>
+  <a href="https://github.com/EstebanPdN/forge.store/releases/tag/v1.6.1"><img src="docs/badges/status.svg" alt="Release v1.6.1" height="22"></a>
   <a href="docs/INSTALLING.md"><img src="docs/badges/platform.svg" alt="Old and New Nintendo 3DS" height="22"></a>
   <a href="docs/MEDIA.md"><img src="docs/badges/resources.svg" alt="Store resources: 16.04 MB" height="22"></a>
   <a href="#license-and-legal-notice"><img src="docs/badges/license.svg" alt="Component-specific licenses" height="22"></a>
@@ -61,11 +61,11 @@ files tell you exactly which file to place on the SD card.
 ## Download and installation
 
 <p>
-  <a href="https://github.com/EstebanPdN/forge.store/releases/download/v1.6/forge-store-v1.6.cia"><img src="docs/images/download-cia.svg" alt="Download forge.store CIA" width="210" height="46"></a>
-  <a href="https://github.com/EstebanPdN/forge.store/releases/download/v1.6/forge-store-v1.6.3dsx"><img src="docs/images/download-3dsx.svg" alt="Download Homebrew Launcher 3DSX" width="210" height="46"></a>
+  <a href="https://github.com/EstebanPdN/forge.store/releases/download/v1.6.1/forge-store-v1.6.1.cia"><img src="docs/images/download-cia.svg" alt="Download forge.store CIA" width="210" height="46"></a>
+  <a href="https://github.com/EstebanPdN/forge.store/releases/download/v1.6.1/forge-store-v1.6.1.3dsx"><img src="docs/images/download-3dsx.svg" alt="Download Homebrew Launcher 3DSX" width="210" height="46"></a>
 </p>
 
-**[Download v1.6](https://github.com/EstebanPdN/forge.store/releases/tag/v1.6)** · [Changelog](CHANGELOG.md#forgestore-16)
+**[Download v1.6.1](https://github.com/EstebanPdN/forge.store/releases/tag/v1.6.1)** · [Changelog](CHANGELOG.md#forgestore-161)
 
 <img align="right" src="docs/images/forge-store-qr.png" alt="QR code for the forge.store CIA" width="160">
 
@@ -78,12 +78,13 @@ files tell you exactly which file to place on the SD card.
    background. You can browse and install while it finishes.
 
 Keep at least 100 MB free for the store and its resources; each game needs its own space.
-Compare your download with [SHA256SUMS.txt](https://github.com/EstebanPdN/forge.store/releases/download/v1.6/SHA256SUMS.txt) before installing.
-The buttons and QR code above install v1.6. Each
+Compare your download with [SHA256SUMS.txt](https://github.com/EstebanPdN/forge.store/releases/download/v1.6.1/SHA256SUMS.txt) before installing.
+The buttons and QR code above install v1.6.1. Each
 [GitHub release](https://github.com/EstebanPdN/forge.store/releases) keeps its own CIA, 3DSX and QR code.
 
-**Updates are built in.** Every launch checks for a newer store build. Choose **Yes** to
-download and install it, or **No** to close the store. See [Updates and cache](docs/UPDATES-AND-CACHE.md).
+**Updates are built in.** Every launch checks for a newer store build in the background. When
+one is out, a notice offers **Update** or **Not now**; **Settings → Check for updates** checks
+again. See [Updates and cache](docs/UPDATES-AND-CACHE.md).
 
 Enter your Forge Mode code in **Settings → Console**. See the [installation guide](docs/INSTALLING.md#forge-mode).
 

@@ -37,6 +37,8 @@ static LightLock lock;
 static LightEvent wake;
 static Thread worker;
 static volatile bool quit;
+static bool recovering;      // the worker is settling an interrupted installation (atomic)
+static Job *restoring;       // the CIA restore of that settlement, while it runs (atomic)
 static u32 *soc_buf;
 static bool net_ok;
 static char sums[8192]; // SHA256SUMS of the release being installed
@@ -80,6 +82,8 @@ void tvars(char *out, size_t n, const char *tmpl, const char *k1, const char *v1
 #define TX_CIA_STARTED TX_DIR "/cia-started"    // AM may have replaced the title from here on
 #define TX_CIA_FINISHED TX_DIR "/cia-finished"  // AM committed the new title
 #define TX_KEPT DATA_DIR "/install-transaction-kept-"
+#define TX_TRIES TX_DIR "/recover-attempts"      // starts that began settling this transaction
+#define TX_RECOVER_TRIES 3
 #define PATH_CAP 512
 #define FILE_LIMIT 0x7fffffffULL // stdio/newlib signed offsets on this target
 #define TX_LIMIT 4096
@@ -1777,7 +1781,10 @@ static bool tx_settle(json_t *journal, bool *completed) {
             if (reinstall) {
                 Job restore = {0};
                 JobStep step = {0};
+                __atomic_store_n(&restoring, &restore, __ATOMIC_RELEASE);
+                if (quit) restore.cancel = true;
                 ok = install_cia(&restore, &step, package, true);
+                __atomic_store_n(&restoring, NULL, __ATOMIC_RELEASE);
                 if (!ok) printf("Recovery: CIA restore failed: %s\n", restore.error);
             }
         }
@@ -1792,6 +1799,16 @@ static void tx_recover(void) {
     struct stat st;
     if (stat(TX_DIR, &st)) return;
     bool ok = S_ISDIR(st.st_mode), completed = false;
+    // Each start that begins settling counts. One that never ends (the console was switched
+    // off or reset while a CIA was being restored) must not hold every later start's queue:
+    // after TX_RECOVER_TRIES the transaction is set aside like one that cannot be settled.
+    if (ok) {
+        int tries = 0;
+        FILE *f = fopen(TX_TRIES, "r");
+        if (f) { if (fscanf(f, "%d", &tries) != 1) tries = 0; fclose(f); }
+        if (tries >= TX_RECOVER_TRIES) ok = false;
+        else if ((f = fopen(TX_TRIES, "w"))) { fprintf(f, "%d\n", tries + 1); durable_close(f); }
+    }
     if (ok) {
         json_t *journal = json_load_file(TX_JOURNAL, JSON_REJECT_DUPLICATES, NULL);
         // Without a readable inventory nothing was published (it is durable before the first
@@ -1802,6 +1819,7 @@ static void tx_recover(void) {
         if (ok) ok = tx_clear(!completed);
     }
     if (ok) return;  // silent: the next installation simply starts fresh
+    if (quit) return;  // the store is closing: the next start settles it
     // Keep what could not be settled for inspection, out of the next installation's way.
     char kept[96];
     for (int n = 1; n < 100; n++) {
@@ -2627,9 +2645,15 @@ const char *install_bench_result(void) { return bench_text; }
 static void worker_main(void *arg) {
     (void)arg;
     tx_recover();  // an installation interrupted last time (power, crash) is settled first
+    __atomic_store_n(&recovering, false, __ATOMIC_RELEASE);
     while (!quit) {
         LightEvent_Wait(&wake);
         for (;;) {
+#ifdef FT_RUN
+            if (bench_state == 1) { run_bench(); continue; }
+#endif
+            // The job is taken under the lock: from here on install_cancel() leaves it to
+            // the job's own cancel flag, before that it cancels the queued job at once.
             Job *next = NULL;
             LightLock_Lock(&lock);
             for (int i = 0; i < njobs; i++)
@@ -2637,16 +2661,11 @@ static void worker_main(void *arg) {
                     next = &jobs[i];
                     break;
                 }
+            if (next && !quit) next->state = next->cancel ? JOB_CANCELLED : JOB_RUNNING;
             LightLock_Unlock(&lock);
-#ifdef FT_RUN
-            if (bench_state == 1) { run_bench(); continue; }
-#endif
             if (!next || quit)
                 break;
-            if (next->cancel) {
-                next->state = JOB_CANCELLED;
-                continue;
-            }
+            if (next->state == JOB_CANCELLED) continue;
             if (next->uninstall) run_uninstall(next);
             else run(next);
             hash_cache_save();
@@ -2665,6 +2684,7 @@ void install_init(void) {
     curl_global_init(CURL_GLOBAL_DEFAULT);
     LightLock_Init(&lock);
     LightEvent_Init(&wake, RESET_ONESHOT);
+    __atomic_store_n(&recovering, true, __ATOMIC_RELEASE);
     s32 prio = 0x30;
     svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
     // New 3DS: the installer gets its own core. On the application core it only runs
@@ -2686,6 +2706,8 @@ void install_stop(void) {
     for (int i = 0; i < njobs; i++)
         jobs[i].cancel = true;
     quit = true;
+    Job *restore = __atomic_load_n(&restoring, __ATOMIC_ACQUIRE);
+    if (restore) restore->cancel = true;  // AM is cancelled cleanly; the next start retries
     LightEvent_Signal(&wake);
 #ifndef FORGE_INSTALL_HOST_TEST
     reader_stop();
@@ -2938,9 +2960,9 @@ int job_percent(Job *j) {
 }
 
 const char *job_activity(Job *j) {
-    if(j->state==JOB_QUEUED)return T("install.queued");
+    if(j->state==JOB_QUEUED)return T(install_recovering()?"install.recovering":"install.queued");
     if(j->waiting_connection)return T("install.waitConnection");
-    if(j->phase==PHASE_CHECK)return T("install.checkSD");
+    if(j->phase==PHASE_CHECK)return T(j->state==JOB_CANCELLED?"install.cancelled":"install.checkSD");
     if(j->phase==PHASE_FINISH)return T("install.finalizing");
     if(j->phase==PHASE_WRITE || j->streaming)return T("install.title");
     JobStep *st=j->cur>=0 && j->cur<j->nsteps?&j->steps[j->cur]:NULL;
@@ -2953,9 +2975,15 @@ const char *job_activity(Job *j) {
 }
 
 void install_cancel(Job *j) {
-    if (j && !j->no_cancel && !__atomic_load_n(&j->commit_pending, __ATOMIC_ACQUIRE))
-        j->cancel = true; // publication/record boundary cannot be interrupted after acknowledgment
+    if (!j || j->no_cancel || __atomic_load_n(&j->commit_pending, __ATOMIC_ACQUIRE)) return;
+    LightLock_Lock(&lock);
+    j->cancel = true; // publication/record boundary cannot be interrupted after acknowledgment
+    // Not taken by the worker yet: nothing of it ran, so it ends now. Waiting for the
+    // worker would leave it in the queue for as long as the worker is busy elsewhere.
+    if (j->state == JOB_QUEUED) j->state = JOB_CANCELLED;
+    LightLock_Unlock(&lock);
 }
+bool install_recovering(void) { return __atomic_load_n(&recovering, __ATOMIC_ACQUIRE); }
 
 void install_poll(void (*on_done)(Job *)) {
     for (int i = 0; i < njobs; i++) {
