@@ -9611,20 +9611,20 @@
       "icon": "assets/community/recorder/icon.webp",
       "releases": {
         "stable": {
-          "tag": "v2.0.2",
-          "date": "2026-12-07",
+          "tag": "v2.0.3",
+          "date": "2026-12-08",
           "assets": {
             "cia": {
               "name": "3ds-recorder.cia",
               "size": 8852416,
-              "url": "https://github.com/BolgarMaxym97/3ds-recorder/releases/download/v2.0.2/3ds-recorder.cia",
-              "sha256": "bae313a16fb66ba0056b99ce62668a73481aebe6507c2e58d8b22b0a053b46bb"
+              "url": "https://github.com/BolgarMaxym97/3ds-recorder/releases/download/v2.0.3/3ds-recorder.cia",
+              "sha256": "5a4801be8db0101f140e7541942fbe7a22d4bfa6c75eb298fe26fa5804a091a1"
             },
             "3dsx": {
               "name": "3ds-recorder.3dsx",
-              "size": 8851516,
-              "url": "https://github.com/BolgarMaxym97/3ds-recorder/releases/download/v2.0.2/3ds-recorder.3dsx",
-              "sha256": "818318f0cea53b031d14db5686529a6507d143ef7daf1bc7593ed7efc857ce49"
+              "size": 8857204,
+              "url": "https://github.com/BolgarMaxym97/3ds-recorder/releases/download/v2.0.3/3ds-recorder.3dsx",
+              "sha256": "50a3939514e24be79c6c109e5323076836fae1587a058154c4de0a563950e84c"
             }
           },
           "notes": {
@@ -9653,10 +9653,10 @@
               "変更履歴の全文は GitHub をご覧ください。"
             ]
           },
-          "assetUpdated": "2026-12-07T19:49:34Z",
-          "publishedAt": "2026-12-07T19:49:34Z",
+          "assetUpdated": "2026-12-08T16:21:39Z",
+          "publishedAt": "2026-12-08T16:19:13Z",
           "ciaTitle": "000400000b3da300",
-          "ciaVersion": 2050
+          "ciaVersion": 2051
         }
       },
       "install": {
