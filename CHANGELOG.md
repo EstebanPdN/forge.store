@@ -2,7 +2,7 @@
 
 ## forge.store 1.6.2
 
-- Super Mario 64 DS installs v1.0, the first stable release. The game data is now one file, `data.sm64ds`, made with Forge 3DS Converter 1.6 or later.
+- Super Mario 64 DS is now Super Mario 64 3DS, with its new logo, and installs v1.0, the first stable release. The game data is now one file, `data.sm64ds`, made with Forge 3DS Converter 1.6 or later.
 - Ports with many files, like Celeste, no longer fail with "Out of memory" while they unpack.
 - If the console runs out of RAM during an installation, the message now says it is RAM and not SD space.
 - The free space check no longer blocks an installation when the console doesn't answer how much space is left.

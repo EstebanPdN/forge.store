@@ -254,7 +254,7 @@ Native RomFS contains generated versions of these visual/audio inputs plus a Uni
 | `assets/ports/rvc/shots/04-top.webp` | https://github.com/EstebanPdN/red-viper-color-3ds | `07d87db8423849ef1599e1df5432eafc94b7a0701c9d95dbb680618d2996ac60` |
 | `assets/ports/sm64ds/art.webp` | https://github.com/EstebanPdN/sm64ds-3ds | `6eb33fbaba554d1511cb59beee1f922e39a71ba3c0618ec0add4f1fe0b5827bf` |
 | `assets/ports/sm64ds/icon.webp` | https://github.com/EstebanPdN/sm64ds-3ds | `78e54871af8ef6ba6031c500c02c11836e73827761adbe40495c2ae22cad59c7` |
-| `assets/ports/sm64ds/logo.webp` | https://github.com/EstebanPdN/sm64ds-3ds | `24bd734f0cfca0b39acaa428168fe92a95f7392194bcf6bec7a4b242dfa0adce` |
+| `assets/ports/sm64ds/logo.webp` | https://github.com/EstebanPdN/sm64ds-3ds | `47c46c66110b4ff9ab7c1992dc5a3c0aa740053892c884216384105ff0b62fa7` |
 | `assets/ports/sm64ds/shots/01-bottom.webp` | https://github.com/EstebanPdN/sm64ds-3ds | `a2b4b253e29ef5782e8ec366bb5877564611c68c301f32bc317dd1118dc09046` |
 | `assets/ports/sm64ds/shots/01-top.webp` | https://github.com/EstebanPdN/sm64ds-3ds | `80c39bfa54a745aae8bafc8d9b2b2cd501659e5e7b75bf7591616eeeb5673634` |
 | `assets/ports/starwing/art.webp` | https://github.com/EstebanPdN/starwing-3ds | `6915c23cdee6e32a851b6e0fb2948a706d0e0b98151db438b3264868ca680757` |

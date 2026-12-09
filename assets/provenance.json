@@ -1724,8 +1724,8 @@
     },
     {
       "path": "assets/ports/sm64ds/logo.webp",
-      "bytes": 72728,
-      "sha256": "24bd734f0cfca0b39acaa428168fe92a95f7392194bcf6bec7a4b242dfa0adce",
+      "bytes": 71406,
+      "sha256": "47c46c66110b4ff9ab7c1992dc5a3c0aa740053892c884216384105ff0b62fa7",
       "source_context": "https://github.com/EstebanPdN/sm64ds-3ds",
       "rights": "No blanket reuse license; see LICENSE.md."
     },

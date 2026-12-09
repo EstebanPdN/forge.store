@@ -3570,8 +3570,8 @@
     },
     {
       "id": "sm64ds",
-      "title": "Super Mario 64 DS",
-      "fullTitle": "Super Mario 64 DS Native",
+      "title": "Super Mario 64 3DS",
+      "fullTitle": "Super Mario 64 3DS",
       "category": "forge",
       "author": "EstebanPdN",
       "credits": "sm64ds-3ds (Sébastien Breton), decompilación de Tango, libsm64",
