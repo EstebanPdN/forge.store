@@ -3619,14 +3619,14 @@
         "ja": "アナログ操作、Cスティックカメラ、3D表示のネイティブ版Super Mario 64 DS。"
       },
       "description": {
-        "es": "Adaptación nativa de Super Mario 64 DS con control analógico, cámara con C-Stick, 3D estereoscópico y menús táctiles. La beta pública usa el renderizador del BUILD 142.",
-        "en": "A native adaptation of Super Mario 64 DS with analog control, a C-Stick camera, stereoscopic 3D and touch menus. The public beta uses the BUILD 142 renderer.",
-        "pt": "Uma adaptação nativa de Super Mario 64 DS com controle analógico, câmera no C-Stick, 3D estereoscópico e menus de toque. A beta pública usa o renderizador da BUILD 142.",
-        "it": "Un adattamento nativo di Super Mario 64 DS con controllo analogico, telecamera con C-Stick, 3D stereoscopico e menu touch. La beta pubblica usa il renderer della BUILD 142.",
-        "fr": "Une adaptation native de Super Mario 64 DS avec contrôle analogique, caméra au C-Stick, 3D stéréoscopique et menus tactiles. La bêta publique utilise le moteur de rendu du BUILD 142.",
-        "de": "Eine native Umsetzung von Super Mario 64 DS mit Analogsteuerung, C-Stick-Kamera, stereoskopischem 3D und Touch-Menüs. Die öffentliche Beta nutzt den Renderer aus BUILD 142.",
-        "ru": "Нативная адаптация Super Mario 64 DS с аналоговым управлением, камерой на C-Stick, стереоскопическим 3D и сенсорными меню. В публичной бета-версии используется рендерер из BUILD 142.",
-        "ja": "アナログ操作、Cスティックカメラ、立体視3D、タッチメニューに対応したSuper Mario 64 DSのネイティブ移植です。公開ベータ版ではBUILD 142のレンダラーを使用します。"
+        "es": "Adaptación nativa de Super Mario 64 DS con control analógico, cámara con C-Stick, 3D estereoscópico y menús táctiles. Va a 30 FPS en Old 3DS y a 60 FPS en New 3DS.",
+        "en": "A native adaptation of Super Mario 64 DS with analog control, a C-Stick camera, stereoscopic 3D and touch menus. Runs at 30 FPS on Old 3DS and 60 FPS on New 3DS.",
+        "pt": "Uma adaptação nativa de Super Mario 64 DS com controle analógico, câmera no C-Stick, 3D estereoscópico e menus de toque. Roda a 30 FPS no Old 3DS e a 60 FPS no New 3DS.",
+        "it": "Un adattamento nativo di Super Mario 64 DS con controllo analogico, telecamera con C-Stick, 3D stereoscopico e menu touch. Gira a 30 FPS su Old 3DS e a 60 FPS su New 3DS.",
+        "fr": "Une adaptation native de Super Mario 64 DS avec contrôle analogique, caméra au C-Stick, 3D stéréoscopique et menus tactiles. Tourne à 30 FPS sur Old 3DS et à 60 FPS sur New 3DS.",
+        "de": "Eine native Umsetzung von Super Mario 64 DS mit Analogsteuerung, C-Stick-Kamera, stereoskopischem 3D und Touch-Menüs. Läuft mit 30 FPS auf dem Old 3DS und 60 FPS auf dem New 3DS.",
+        "ru": "Нативная адаптация Super Mario 64 DS с аналоговым управлением, камерой на C-Stick, стереоскопическим 3D и сенсорными меню. Работает с частотой 30 FPS на Old 3DS и 60 FPS на New 3DS.",
+        "ja": "アナログ操作、Cスティックカメラ、立体視3D、タッチメニューに対応したSuper Mario 64 DSのネイティブ移植です。Old 3DSでは30 FPS、New 3DSでは60 FPSで動作します。"
       },
       "features": {
         "es": [
@@ -3685,278 +3685,127 @@
       },
       "folder": "/3ds/sm64ds/",
       "releases": {
-        "experimental": {
-          "tag": "beta-01",
-          "date": "2026-11-25",
+        "stable": {
+          "tag": "v1.0",
+          "date": "2026-12-09",
           "o3ds": true,
           "assets": {
+            "cia": {
+              "name": "Super-Mario-64-3DS-v1.0.cia",
+              "size": 4840896,
+              "sha256": "4d73413ffa106899871eb81f580c9f5d0bfb68bd6ed0a0bf9ad2009a720e2d2f"
+            },
             "sums": {
               "name": "SHA256SUMS.txt",
-              "size": 178,
-              "sha256": "5e552aeb798e574e2c2ad8c87e38b9f8719a438a67d7f3c1a83f7c17c9921c8c"
-            },
-            "3dsx": {
-              "name": "SM64DS-Public-Beta-01.3dsx",
-              "size": 8069416,
-              "sha256": "8cc7b519e550e77f857ca408617e351a7a26f9dee588a8ffff6f5750c00f0a38"
-            },
-            "cia": {
-              "name": "SM64DS-Public-Beta-01.cia",
-              "size": 53187520,
-              "sha256": "384091b55068ede25594a649084e76a5de147a3f17c6430a92224f6675005a38",
-              "sumsName": "SM64DS-Beta-01.cia"
+              "size": 94,
+              "sha256": "5859b37ee34e3100cabc4d8c1f25af49bd66ece773896021c92fae611a9d010d"
             }
           },
           "notes": {
             "es": [
-              "Beta pública para Nintendo 3DS."
+              "Primera versión estable: 30 FPS en Old 3DS y 60 FPS en New 3DS.",
+              "Los datos del juego son un solo archivo, data.sm64ds, hecho con Forge 3DS Converter 1.6 o posterior.",
+              "Si vienes de una beta, crea data.sm64ds de nuevo. Tus partidas y ajustes se conservan."
             ],
             "en": [
-              "Public beta for Nintendo 3DS."
+              "First stable release: 30 FPS on Old 3DS and 60 FPS on New 3DS.",
+              "The game data is one file, data.sm64ds, made with Forge 3DS Converter 1.6 or later.",
+              "Coming from a beta? Make data.sm64ds again. Your saves and settings carry over."
             ],
             "pt": [
-              "Beta pública para Nintendo 3DS."
+              "Primeira versão estável: 30 FPS no Old 3DS e 60 FPS no New 3DS.",
+              "Os dados do jogo são um único arquivo, data.sm64ds, feito com o Forge 3DS Converter 1.6 ou posterior.",
+              "Vindo de uma beta? Crie data.sm64ds de novo. Seus saves e ajustes são mantidos."
             ],
             "it": [
-              "Beta pubblica per Nintendo 3DS."
+              "Prima versione stabile: 30 FPS su Old 3DS e 60 FPS su New 3DS.",
+              "I dati del gioco sono un unico file, data.sm64ds, creato con Forge 3DS Converter 1.6 o successivo.",
+              "Arrivi da una beta? Crea di nuovo data.sm64ds. Salvataggi e impostazioni restano."
             ],
             "fr": [
-              "Bêta publique pour Nintendo 3DS."
+              "Première version stable : 30 FPS sur Old 3DS et 60 FPS sur New 3DS.",
+              "Les données du jeu tiennent en un seul fichier, data.sm64ds, créé avec Forge 3DS Converter 1.6 ou plus récent.",
+              "Tu viens d’une bêta ? Recrée data.sm64ds. Tes sauvegardes et réglages sont conservés."
             ],
             "de": [
-              "Öffentliche Beta für Nintendo 3DS."
+              "Erste stabile Version: 30 FPS auf dem Old 3DS und 60 FPS auf dem New 3DS.",
+              "Die Spieldaten sind eine einzige Datei, data.sm64ds, erstellt mit Forge 3DS Converter 1.6 oder neuer.",
+              "Von einer Beta? Erstelle data.sm64ds neu. Spielstände und Einstellungen bleiben erhalten."
             ],
             "ru": [
-              "Публичная бета-версия для Nintendo 3DS."
+              "Первая стабильная версия: 30 FPS на Old 3DS и 60 FPS на New 3DS.",
+              "Данные игры — один файл data.sm64ds, созданный в Forge 3DS Converter 1.6 или новее.",
+              "Переходите с беты? Создайте data.sm64ds заново. Сохранения и настройки сохранятся."
             ],
             "ja": [
-              "ニンテンドー3DS向け公開ベータ版。"
+              "初の安定版：Old 3DSで30 FPS、New 3DSで60 FPS。",
+              "ゲームデータはForge 3DS Converter 1.6以降で作成する1つのファイル、data.sm64dsになりました。",
+              "ベータ版から更新する場合はdata.sm64dsを作り直してください。セーブと設定は引き継がれます。"
             ]
           },
           "ciaTitle": "000400000f536500",
           "ciaVersion": 0,
-          "assetUpdated": "2026-11-25T06:17:44Z",
-          "publishedAt": "2026-11-25T04:12:59Z"
+          "assetUpdated": "2026-12-09T08:55:09Z",
+          "publishedAt": "2026-12-09T08:55:10Z"
         }
       },
       "requires": [
         {
-          "id": "prepared",
+          "id": "data",
+          "path": "/3ds/sm64ds/data.sm64ds",
           "label": {
-            "es": "prepared.sm64ds",
-            "en": "prepared.sm64ds",
-            "pt": "prepared.sm64ds",
-            "it": "prepared.sm64ds",
-            "fr": "prepared.sm64ds",
-            "de": "prepared.sm64ds",
-            "ru": "prepared.sm64ds",
-            "ja": "prepared.sm64ds"
+            "es": "data.sm64ds (ASMP rev. 0)",
+            "en": "data.sm64ds (ASMP rev. 0)",
+            "pt": "data.sm64ds (ASMP rev. 0)",
+            "it": "data.sm64ds (ASMP rev. 0)",
+            "fr": "data.sm64ds (ASMP rev. 0)",
+            "de": "data.sm64ds (ASMP rev. 0)",
+            "ru": "data.sm64ds (ASMP rev. 0)",
+            "ja": "data.sm64ds (ASMP rev. 0)"
           },
-          "path": "/3ds/sm64ds/prepared.sm64ds",
-          "size": 15686873,
-          "accept": "prepared.sm64ds",
           "help": {
-            "es": "En el PC, convierte tu ROM europea ASMP rev. 0 con el conversor beta-01 del repositorio. Copia prepared.sm64ds, build142-data.bin y native/ a /3ds/sm64ds/.",
-            "en": "On a computer, run the beta-01 converter from the repository with your European ASMP rev. 0 ROM. Copy prepared.sm64ds, build142-data.bin and native/ to /3ds/sm64ds/.",
-            "pt": "No computador, use o conversor beta-01 do repositório com sua ROM europeia ASMP rev. 0. Copie prepared.sm64ds, build142-data.bin e native/ para /3ds/sm64ds/.",
-            "it": "Sul computer, usa il convertitore beta-01 del repository con la tua ROM europea ASMP rev. 0. Copia prepared.sm64ds, build142-data.bin e native/ in /3ds/sm64ds/.",
-            "fr": "Sur ordinateur, utilise le convertisseur beta-01 du dépôt avec ta ROM européenne ASMP rév. 0. Copie prepared.sm64ds, build142-data.bin et native/ dans /3ds/sm64ds/.",
-            "de": "Konvertiere deine europäische ASMP-ROM (Rev. 0) am Computer mit dem beta-01-Konverter aus dem Repository. Kopiere prepared.sm64ds, build142-data.bin und native/ nach /3ds/sm64ds/.",
-            "ru": "На компьютере запустите конвертер beta-01 из репозитория для своей европейской ROM ASMP рев. 0. Скопируйте prepared.sm64ds, build142-data.bin и native/ в /3ds/sm64ds/.",
-            "ja": "PCでリポジトリのbeta-01コンバーターを使い、欧州版ASMP rev. 0のROMを変換してください。prepared.sm64ds、build142-data.bin、native/を/3ds/sm64ds/にコピーします。"
+            "es": "En el PC, crea data.sm64ds con Forge 3DS Converter 1.6 o posterior a partir de tu ROM europea ASMP rev. 0 y cópialo a /3ds/sm64ds/.",
+            "en": "On a computer, make data.sm64ds from your European ASMP rev. 0 ROM with Forge 3DS Converter 1.6 or later, then copy it to /3ds/sm64ds/.",
+            "pt": "No computador, crie data.sm64ds a partir da sua ROM europeia ASMP rev. 0 com o Forge 3DS Converter 1.6 ou posterior e copie-o para /3ds/sm64ds/.",
+            "it": "Sul computer, crea data.sm64ds dalla tua ROM europea ASMP rev. 0 con Forge 3DS Converter 1.6 o successivo, poi copialo in /3ds/sm64ds/.",
+            "fr": "Sur ordinateur, crée data.sm64ds à partir de ta ROM européenne ASMP rév. 0 avec Forge 3DS Converter 1.6 ou plus récent, puis copie-le dans /3ds/sm64ds/.",
+            "de": "Erstelle am Computer data.sm64ds aus deiner europäischen ASMP-ROM (Rev. 0) mit Forge 3DS Converter 1.6 oder neuer und kopiere sie nach /3ds/sm64ds/.",
+            "ru": "На компьютере создайте data.sm64ds из своей европейской ROM ASMP рев. 0 с помощью Forge 3DS Converter 1.6 или новее и скопируйте его в /3ds/sm64ds/.",
+            "ja": "PCでForge 3DS Converter 1.6以降を使い、欧州版ASMP rev. 0のROMからdata.sm64dsを作成して、/3ds/sm64ds/にコピーしてください。"
           },
           "detect": [
             {
               "dir": "/3ds/sm64ds/",
               "names": [
-                "prepared.sm64ds"
+                "data.sm64ds"
               ],
-              "sizes": [
-                15686873
-              ],
-              "crc32": {
-                "any": [
-                  "a33c61d0"
-                ],
-                "tail": 65536
-              }
-            }
-          ],
-          "format": "3dsx"
-        },
-        {
-          "id": "build142",
-          "label": {
-            "es": "build142-data.bin",
-            "en": "build142-data.bin",
-            "pt": "build142-data.bin",
-            "it": "build142-data.bin",
-            "fr": "build142-data.bin",
-            "de": "build142-data.bin",
-            "ru": "build142-data.bin",
-            "ja": "build142-data.bin"
-          },
-          "path": "/3ds/sm64ds/build142-data.bin",
-          "size": 2506009,
-          "accept": "build142-data.bin",
-          "help": {
-            "es": "En el PC, convierte tu ROM europea ASMP rev. 0 con el conversor beta-01 del repositorio. Copia prepared.sm64ds, build142-data.bin y native/ a /3ds/sm64ds/.",
-            "en": "On a computer, run the beta-01 converter from the repository with your European ASMP rev. 0 ROM. Copy prepared.sm64ds, build142-data.bin and native/ to /3ds/sm64ds/.",
-            "pt": "No computador, use o conversor beta-01 do repositório com sua ROM europeia ASMP rev. 0. Copie prepared.sm64ds, build142-data.bin e native/ para /3ds/sm64ds/.",
-            "it": "Sul computer, usa il convertitore beta-01 del repository con la tua ROM europea ASMP rev. 0. Copia prepared.sm64ds, build142-data.bin e native/ in /3ds/sm64ds/.",
-            "fr": "Sur ordinateur, utilise le convertisseur beta-01 du dépôt avec ta ROM européenne ASMP rév. 0. Copie prepared.sm64ds, build142-data.bin et native/ dans /3ds/sm64ds/.",
-            "de": "Konvertiere deine europäische ASMP-ROM (Rev. 0) am Computer mit dem beta-01-Konverter aus dem Repository. Kopiere prepared.sm64ds, build142-data.bin und native/ nach /3ds/sm64ds/.",
-            "ru": "На компьютере запустите конвертер beta-01 из репозитория для своей европейской ROM ASMP рев. 0. Скопируйте prepared.sm64ds, build142-data.bin и native/ в /3ds/sm64ds/.",
-            "ja": "PCでリポジトリのbeta-01コンバーターを使い、欧州版ASMP rev. 0のROMを変換してください。prepared.sm64ds、build142-data.bin、native/を/3ds/sm64ds/にコピーします。"
-          },
-          "detect": [
-            {
-              "dir": "/3ds/sm64ds/",
-              "names": [
-                "build142-data.bin"
-              ],
-              "sizes": [
-                2506009
-              ],
-              "crc32": {
-                "any": [
-                  "12bd4537"
-                ],
-                "tail": 65536
-              }
-            }
-          ],
-          "format": "3dsx"
-        },
-        {
-          "id": "native",
-          "label": {
-            "es": "native/ (542)",
-            "en": "native/ (542)",
-            "pt": "native/ (542)",
-            "it": "native/ (542)",
-            "fr": "native/ (542)",
-            "de": "native/ (542)",
-            "ru": "native/ (542)",
-            "ja": "native/ (542)"
-          },
-          "path": "/3ds/sm64ds/native/00000.nim",
-          "size": 91776,
-          "accept": "00000.nim",
-          "help": {
-            "es": "En el PC, convierte tu ROM europea ASMP rev. 0 con el conversor beta-01 del repositorio. Copia prepared.sm64ds, build142-data.bin y native/ a /3ds/sm64ds/.",
-            "en": "On a computer, run the beta-01 converter from the repository with your European ASMP rev. 0 ROM. Copy prepared.sm64ds, build142-data.bin and native/ to /3ds/sm64ds/.",
-            "pt": "No computador, use o conversor beta-01 do repositório com sua ROM europeia ASMP rev. 0. Copie prepared.sm64ds, build142-data.bin e native/ para /3ds/sm64ds/.",
-            "it": "Sul computer, usa il convertitore beta-01 del repository con la tua ROM europea ASMP rev. 0. Copia prepared.sm64ds, build142-data.bin e native/ in /3ds/sm64ds/.",
-            "fr": "Sur ordinateur, utilise le convertisseur beta-01 du dépôt avec ta ROM européenne ASMP rév. 0. Copie prepared.sm64ds, build142-data.bin et native/ dans /3ds/sm64ds/.",
-            "de": "Konvertiere deine europäische ASMP-ROM (Rev. 0) am Computer mit dem beta-01-Konverter aus dem Repository. Kopiere prepared.sm64ds, build142-data.bin und native/ nach /3ds/sm64ds/.",
-            "ru": "На компьютере запустите конвертер beta-01 из репозитория для своей европейской ROM ASMP рев. 0. Скопируйте prepared.sm64ds, build142-data.bin и native/ в /3ds/sm64ds/.",
-            "ja": "PCでリポジトリのbeta-01コンバーターを使い、欧州版ASMP rev. 0のROMを変換してください。prepared.sm64ds、build142-data.bin、native/を/3ds/sm64ds/にコピーします。"
-          },
-          "detect": [
-            {
-              "dir": "/3ds/sm64ds/native/",
-              "names": [
-                "00000.nim"
-              ],
-              "sizes": [
-                91776
-              ],
-              "crc32": {
-                "any": [
-                  "caac4ead"
-                ],
-                "tail": 65536
-              }
-            }
-          ],
-          "format": "3dsx"
-        },
-        {
-          "id": "rom",
-          "format": "cia",
-          "label": {
-            "es": "Super Mario 64 DS (ASMP rev. 0)",
-            "en": "Super Mario 64 DS (ASMP rev. 0)",
-            "pt": "Super Mario 64 DS (ASMP rev. 0)",
-            "it": "Super Mario 64 DS (ASMP rev. 0)",
-            "fr": "Super Mario 64 DS (ASMP rev. 0)",
-            "de": "Super Mario 64 DS (ASMP rev. 0)",
-            "ru": "Super Mario 64 DS (ASMP rev. 0)",
-            "ja": "Super Mario 64 DS (ASMP rev. 0)"
-          },
-          "path": "/3ds/sm64ds/sm64ds.nds",
-          "size": 16777216,
-          "accept": "*.nds",
-          "help": {
-            "es": "Copia tu ROM europea ASMP, revisión 0, a /3ds/sm64ds/. El CIA prepara los datos al arrancar.",
-            "en": "Copy your European ASMP revision 0 ROM to /3ds/sm64ds/. The CIA prepares the data on first launch.",
-            "pt": "Copie sua ROM europeia ASMP revisão 0 para /3ds/sm64ds/. O CIA prepara os dados ao iniciar.",
-            "it": "Copia la ROM europea ASMP revisione 0 in /3ds/sm64ds/. Il CIA prepara i dati al primo avvio.",
-            "fr": "Copiez votre ROM européenne ASMP révision 0 dans /3ds/sm64ds/. Le CIA prépare les données au premier lancement.",
-            "de": "Kopiere deine europäische ASMP-ROM, Revision 0, nach /3ds/sm64ds/. Das CIA bereitet die Daten beim ersten Start vor.",
-            "ru": "Скопируйте европейский ROM ASMP ревизии 0 в /3ds/sm64ds/. CIA подготовит данные при первом запуске.",
-            "ja": "欧州版 ASMP Rev.0 の ROM を /3ds/sm64ds/ にコピーしてください。CIA は初回起動時にデータを準備します。"
-          },
-          "detect": [
-            {
-              "dir": "/3ds/sm64ds/",
-              "ext": [
-                "nds"
-              ],
-              "sizes": [
-                16777216
-              ],
+              "minSize": 1048576,
               "magic": [
                 {
-                  "at": 12,
+                  "at": 0,
                   "any": [
-                    "ASMP"
-                  ]
-                },
-                {
-                  "at": 30,
-                  "hex": [
-                    "00"
+                    "SM64DSP3"
                   ]
                 }
               ]
             }
-          ]
+          ],
+          "tool": {
+            "label": {
+              "es": "Forge 3DS Converter",
+              "en": "Forge 3DS Converter",
+              "pt": "Forge 3DS Converter",
+              "it": "Forge 3DS Converter",
+              "fr": "Forge 3DS Converter",
+              "de": "Forge 3DS Converter",
+              "ru": "Forge 3DS Converter",
+              "ja": "Forge 3DS Converter"
+            },
+            "url": "https://github.com/EstebanPdN/forge-3ds-converter/releases/latest"
+          }
         }
       ],
       "install": {
-        "3dsx": [
-          {
-            "type": "mkdir",
-            "directory": "/3ds/sm64ds/"
-          },
-          {
-            "type": "downloadRelease",
-            "asset": "3dsx",
-            "output": "/3ds/sm64ds/sm64ds.3dsx"
-          },
-          {
-            "type": "verifySha256",
-            "file": "/3ds/sm64ds/sm64ds.3dsx",
-            "sums": "sums"
-          },
-          {
-            "type": "requireFile",
-            "ref": "prepared"
-          },
-          {
-            "type": "requireFile",
-            "ref": "build142"
-          },
-          {
-            "type": "requireFile",
-            "ref": "native"
-          },
-          {
-            "type": "dumpDsp"
-          }
-        ],
         "cia": [
           {
             "type": "mkdir",
@@ -3965,24 +3814,24 @@
           {
             "type": "downloadRelease",
             "asset": "cia",
-            "output": "%TMP%/SM64DS-Public-Beta-01.cia"
+            "output": "%TMP%/Super-Mario-64-3DS-v1.0.cia"
           },
           {
             "type": "verifySha256",
-            "file": "%TMP%/SM64DS-Public-Beta-01.cia",
+            "file": "%TMP%/Super-Mario-64-3DS-v1.0.cia",
             "sums": "sums"
           },
           {
             "type": "installCia",
-            "file": "%TMP%/SM64DS-Public-Beta-01.cia"
+            "file": "%TMP%/Super-Mario-64-3DS-v1.0.cia"
           },
           {
             "type": "deleteFile",
-            "file": "%TMP%/SM64DS-Public-Beta-01.cia"
+            "file": "%TMP%/Super-Mario-64-3DS-v1.0.cia"
           },
           {
             "type": "requireFile",
-            "ref": "rom"
+            "ref": "data"
           },
           {
             "type": "dumpDsp"
