@@ -617,6 +617,54 @@ static void leftovers(void) {
     puts("  cancel: a queued job ends at once, a running one is asked to stop");
 }
 
+// ---- an archive with more files than Celeste's (1216) --------------------------------
+// The staged-file list grows in blocks of 64; this crosses 21 of them. Every file must
+// reach its place with its bytes, the record must list them all, nothing stays staged.
+static void many_files(void) {
+    enum { N = 1300 };
+    static char names[N][32], data[N][32];
+    static const char *pn[N], *pd[N];
+    for (int i = 0; i < N; i++) {
+        snprintf(names[i], sizeof names[i], "Many/d%02d/f%04d.bin", i / 100, i);
+        snprintf(data[i], sizeof data[i], "bytes-of-%04d", i);
+        pn[i] = names[i]; pd[i] = data[i];
+    }
+    fixture(S_3DSX_FRESH);
+    tar("sdmc:/source.tar", pn, pd, N);
+    fflush(NULL);
+    pid_t pid = fork();
+    assert(pid >= 0);
+    if (!pid) {
+        host_am_file = true;
+        host_auto_ack = true;  // the main thread's record commit, as in run_child
+        Job *j = start(S_3DSX_FRESH);
+        json_decref(j->script);
+        j->script = json_pack("[{s:s,s:s},{s:s,s:s,s:s}]", "type", "mkdir", "directory", "/3ds/Many/",
+                              "type", "extractFile", "file", "/source.tar", "output", "/3ds/");
+        j->nsteps = 0;
+        size_t i; json_t *s;
+        json_array_foreach(j->script, i, s) j->steps[j->nsteps++].raw = s;
+        run(j);
+        if (j->state != JOB_DONE) { fprintf(stderr, "many files: job ended %d: %s\n", (int)j->state, j->error); _exit(1); }
+        if (json_array_size(j->files) != N) { fprintf(stderr, "many files: record lists %zu files\n", json_array_size(j->files)); _exit(1); }
+        _exit(0);
+    }
+    int status = 0;
+    assert(waitpid(pid, &status, 0) == pid);
+    if (!WIFEXITED(status) || WEXITSTATUS(status)) { fprintf(stderr, "many files: install failed\n"); exit(1); }
+    char path[96], got[64];
+    for (int i = 0; i < N; i++) {
+        snprintf(path, sizeof path, "sdmc:/3ds/%s", names[i]);
+        FILE *f = fopen(path, "rb");
+        size_t n = f ? fread(got, 1, sizeof got - 1, f) : 0;
+        if (f) fclose(f);
+        got[n] = 0;
+        if (strcmp(got, data[i])) { fprintf(stderr, "many files: %s holds \"%s\"\n", path, got); exit(1); }
+    }
+    if (path_exists(TX_DIR)) { fprintf(stderr, "many files: transaction left behind\n"); exit(1); }
+    puts("  1300 files from one archive (21 blocks of the staged list): all in place, all recorded");
+}
+
 int main(void) {
     int failed = 0;
     host_am_file = true;  // AM state lives on the fixture SD, shared with the crashing children
@@ -630,6 +678,7 @@ int main(void) {
     in_session();
     retry_same_session();
     leftovers();
+    many_files();
     if (failed) return 1;
     puts("PASS: every crash point ends at the previous or the new version (a CIA cut after AM: new title, previous files); the next install succeeds");
     return 0;

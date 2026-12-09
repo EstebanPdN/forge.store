@@ -94,9 +94,14 @@ typedef struct {
     char replace_hash[65]; // Only replace the exact personal resource inspected before download.
     char digest[65];       // SHA-256 of the staged bytes, computed while this job wrote them
 } TxFile;
+// Staged files live in fixed blocks, never in one growing array: an archive with a thousand
+// files (Celeste: 1216) needed one contiguous 1.7 MB block, which a console with fragmented
+// memory could not give ("Out of memory" with gigabytes free on the SD). Blocks also keep
+// every TxFile where it is, so a pointer stays valid while the list grows.
+#define TX_BLOCK 64
 typedef struct {
-    TxFile *files;
-    int count, cap;
+    TxFile *blocks[TX_LIMIT / TX_BLOCK];
+    int count;
     json_t *dirs;
     char cia_path[PATH_CAP];
     JobStep *cia_step;
@@ -212,9 +217,14 @@ static bool mkdirs(const char *path, bool is_file) {
     return true;
 }
 
+static TxFile *tx_at(int i) { return &tx.blocks[i / TX_BLOCK][i % TX_BLOCK]; }
+static void tx_free_blocks(void) {
+    for (int i = 0; i < TX_LIMIT / TX_BLOCK; ++i) free(tx.blocks[i]);
+}
+
 static TxFile *tx_find(const char *path) {
     for (int i = 0; i < tx.count; ++i)
-        if (!strcasecmp(tx.files[i].path, path)) return &tx.files[i]; // FAT is case insensitive
+        if (!strcasecmp(tx_at(i)->path, path)) return tx_at(i); // FAT is case insensitive
     return NULL;
 }
 
@@ -226,13 +236,9 @@ static TxFile *tx_file(Job *j, const char *path) {
     TxFile *e = tx_find(path);
     if (e) return e;
     if (tx.count == TX_LIMIT) { fail(j, "Archive file limit exceeded"); return NULL; }
-    if (tx.count == tx.cap) {
-        int cap = tx.cap ? tx.cap * 2 : 32;
-        TxFile *files = realloc(tx.files, cap * sizeof *files);
-        if (!files) { fail(j, "Out of memory"); return NULL; }
-        tx.files = files; tx.cap = cap;
-    }
-    e = &tx.files[tx.count];
+    TxFile **block = &tx.blocks[tx.count / TX_BLOCK];
+    if (!*block && !(*block = malloc(TX_BLOCK * sizeof **block))) { fail(j, "%s", T("install.outOfRam")); return NULL; }
+    e = tx_at(tx.count);
     memset(e, 0, sizeof *e);
     strcpy(e->path, path);
     snprintf(e->stage, sizeof e->stage, TX_DIR "/%04d.new", tx.count);
@@ -257,8 +263,16 @@ static u64 sd_free_bytes(void) {
     host_space_queries++;
     return host_free_space;
 #else
-    FS_ArchiveResource r;
-    return R_SUCCEEDED(FSUSER_GetArchiveResource(&r, SYSTEM_MEDIATYPE_SD)) ? (u64)r.freeClusters * r.clusterSize : 0;
+    // A failed query is not an empty SD: reading it as 0 refused installations with
+    // gigabytes free. Ask again; if the console still cannot tell, the check steps aside
+    // and a full SD stops the installation at its first failed write instead.
+    for (int tries = 0; tries < 3; ++tries) {
+        FS_ArchiveResource r;
+        if (R_SUCCEEDED(FSUSER_GetArchiveResource(&r, SYSTEM_MEDIATYPE_SD)) && r.clusterSize)
+            return (u64)r.freeClusters * r.clusterSize;
+        svcSleepThread(100 * 1000 * 1000);
+    }
+    return UINT64_MAX;
 #endif
 }
 static bool free_space(u64 need) {
@@ -307,7 +321,7 @@ static bool tx_finish(Job *j, bool success) {
     if (tx.cia_stream_pending) AM_CancelCIAInstall(tx.cia_stream_handle);
     bool ok = true;
     for (int i = tx.count - 1; i >= 0; --i) {
-        TxFile *e = &tx.files[i];
+        TxFile *e = tx_at(i);
         if (success) {
             if (e->had_old && remove(e->backup) && errno != ENOENT) ok = false;
             if (remove(e->stage) && errno != ENOENT) ok = false;
@@ -331,7 +345,7 @@ static bool tx_finish(Job *j, bool success) {
     if (ok) ok = tx_clear(!success);
     // Whatever is left is settled from the SD before the next installation (tx_recover).
     if (!ok) fail(j, "SD cleanup incomplete; it is retried before the next installation");
-    free(tx.files); json_decref(tx.dirs);
+    tx_free_blocks(); json_decref(tx.dirs);
     memset(&tx, 0, sizeof tx);
     return ok;
 }
@@ -348,7 +362,7 @@ static bool tx_publish(Job *j) {
     // recovery reads a missing staged file as one already moved into place.
     for (int i = 0; i < tx.count; ++i) {
         struct stat st;
-        if (tx_publishes(&tx.files[i]) && (stat(tx.files[i].stage, &st) || !S_ISREG(st.st_mode)))
+        if (tx_publishes(tx_at(i)) && (stat(tx_at(i)->stage, &st) || !S_ISREG(st.st_mode)))
             return fail(j, "Missing staged file");
     }
     // Keep a human-readable recovery inventory on SD before the first live rename.
@@ -367,7 +381,7 @@ static bool tx_publish(Job *j) {
                 !json_object_set_new(manifest, "newVersion", json_integer(tx.new_version));
     }
     for (int i = 0; built && i < tx.count; ++i) {
-        TxFile *e = &tx.files[i];
+        TxFile *e = tx_at(i);
         built = !json_array_append_new(files, json_pack("{s:s,s:s,s:s,s:b,s:b}", "path", e->path, "stage", e->stage,
                                                         "backup", e->backup, "publish", tx_publishes(e), "remove", e->remove_live));
     }
@@ -375,14 +389,14 @@ static bool tx_publish(Job *j) {
     if (built && j->uninstall && json_is_array(json_object_get(j->record, "dirs")))
         built = !json_object_set(manifest, "dirs", json_object_get(j->record, "dirs"));
     json_decref(files);
-    if (!built) { json_decref(manifest); return fail(j, "Out of memory"); }
+    if (!built) { json_decref(manifest); return fail(j, "%s", T("install.outOfRam")); }
     FILE *journal = fopen(TX_JOURNAL, "wb");
     bool saved = journal && json_dumpf(manifest, journal, JSON_INDENT(2)) == 0;
     if (journal && !durable_close(journal)) saved = false;
     json_decref(manifest);
     if (!saved) return fail(j, "Cannot write recovery inventory");
     for (int i = 0; i < tx.count; ++i) {
-        TxFile *e = &tx.files[i];
+        TxFile *e = tx_at(i);
         if (j->cancel) return false;
         // Deleted intermediate downloads never modify a pre-existing file of the same name.
         if (e->deleted && !e->remove_live) continue;
@@ -403,9 +417,9 @@ static bool tx_publish(Job *j) {
         if (rename(e->stage, e->path)) return fail(j, "Cannot publish staged file");
         e->published = true;
         if(e->personal)json_object_del(j->hashes,e->path);
-        else if (json_array_append_new(j->files, json_string(e->path))) return fail(j, "Out of memory");
+        else if (json_array_append_new(j->files, json_string(e->path))) return fail(j, "%s", T("install.outOfRam"));
     }
-    if (json_array_extend(j->dirs, tx.dirs)) return fail(j, "Out of memory");
+    if (json_array_extend(j->dirs, tx.dirs)) return fail(j, "%s", T("install.outOfRam"));
     return true;
 }
 
@@ -1153,7 +1167,7 @@ static void hash_cache_save(void) {
 // live name once published).
 static const char *tx_digest(const char *path) {
     for (int i = 0; i < tx.count; ++i) {
-        TxFile *e = &tx.files[i];
+        TxFile *e = tx_at(i);
         if (e->digest[0] && !e->deleted && !strcmp(e->published ? e->path : e->stage, path)) return e->digest;
     }
     return NULL;
@@ -1315,7 +1329,7 @@ static bool title_present(u64 id, bool *present) {
 
 static void tx_abandon(void) {
     // Preserve all on-disk recovery evidence while releasing the in-memory plan.
-    free(tx.files); json_decref(tx.dirs); memset(&tx, 0, sizeof tx);
+    tx_free_blocks(); json_decref(tx.dirs); memset(&tx, 0, sizeof tx);
 }
 
 static bool title_known(Job *j, u64 id) {
@@ -1869,7 +1883,7 @@ static bool pattern_match(const char *re, const char *s) {
 static bool extract(Job *j, JobStep *st, const char *archive_path, const char *input, const char *out, bool personal) {
     if (!archive_path || !safe_path(out)) return fail(j, "Invalid archive path");
     struct archive *a = archive_read_new();
-    if (!a) return fail(j, "Out of memory");
+    if (!a) return fail(j, "%s", T("install.outOfRam"));
     archive_read_support_format_all(a);
     archive_read_support_filter_all(a);
     bool ok = archive_read_open_filename(a, archive_path, 64 * 1024) == ARCHIVE_OK;
@@ -2170,6 +2184,7 @@ static bool run_step(Job *j, JobStep *st) {
             tvars(label,sizeof label,T("install.step.extract"),"name",str(s,"name")?str(s,"name"):"",NULL,NULL);
             memcpy(st->label,label,sizeof label);
             st->parts=0; st->progress=0; j->speed=0;
+            pool_close();  // the 8 MB of download buffers are not needed while unpacking
             return extract(j,st,tx_read(path),NULL,path2,true);
         }
         if(personal){TxFile *e=tx_find(path);if(!e)return fail(j,"Missing personal-resource transaction");e->personal=true;strcpy(e->replace_hash,prior);}
@@ -2248,6 +2263,7 @@ static bool run_step(Job *j, JobStep *st) {
         if (!sd_path(path, sizeof path, str(s, "file"))) return fail(j, "Invalid or oversized catalog path");
         if (!sd_path(path2, sizeof path2, str(s, "output"))) return fail(j, "Invalid or oversized catalog path");
         int before=tx.count;
+        pool_close();  // no download runs while unpacking: give its buffers back first
         if(!extract(j, st, tx_read(path), str(s, "input"), path2,false))return false;
         int first=j->cur-1;
         if(first>=0 && !strcmp(str(j->steps[first].raw,"type"),"verifySha256"))first--;
@@ -2257,8 +2273,8 @@ static bool run_step(Job *j, JobStep *st) {
             bool ok=files!=NULL;
             for(int k=before;ok && k<tx.count;k++){
                 char hash[65];
-                ok=tx_publishes(&tx.files[k]) && sha256_file(tx.files[k].stage,hash,st,&j->cancel) &&
-                   !json_object_set_new(files,tx.files[k].path,json_string(hash));
+                ok=tx_publishes(tx_at(k)) && sha256_file(tx_at(k)->stage,hash,st,&j->cancel) &&
+                   !json_object_set_new(files,tx_at(k)->path,json_string(hash));
             }
             if(ok)json_object_set(j->hashes,receipt,files);
             json_decref(files);
@@ -2290,7 +2306,7 @@ static bool run_step(Job *j, JobStep *st) {
         char title[32];
         snprintf(title, sizeof title, "title:%016llx", (unsigned long long)tx.title_id);
         if (json_array_append_new(j->files, json_string(title)) || json_object_set_new(j->hashes, title, json_string(digest)))
-            return fail(j, "Out of memory");
+            return fail(j, "%s", T("install.outOfRam"));
         return true;
     }
     if (!strcmp(type, "deleteFile")) {
@@ -2411,7 +2427,7 @@ static void finish_record(Job *j) {
 static bool hash_published(Job *j) {
     JobStep step = {0};
     for (int i = 0; i < tx.count; ++i) {
-        TxFile *e = &tx.files[i];
+        TxFile *e = tx_at(i);
         if (!e->published) continue;
         if (e->personal) { hash_cache_put(e->path, e->digest); continue; }
         char hash[65];
@@ -2668,6 +2684,9 @@ static void worker_main(void *arg) {
             if (next->state == JOB_CANCELLED) continue;
             if (next->uninstall) run_uninstall(next);
             else run(next);
+            // Download buffers (8 x 1 MB) and their connections are held only while a job
+            // runs; kept for the whole session they left the rest of the store short of memory.
+            pool_close();
             hash_cache_save();
         }
     }
