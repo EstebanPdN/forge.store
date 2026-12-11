@@ -7517,6 +7517,9 @@
         "ids": [
           6686
         ],
+        "files": [
+          "%3DSX%/mgba.3dsx"
+        ],
         "uu": "mGBA"
       }
     },
@@ -8357,6 +8360,7 @@
           868562
         ],
         "files": [
+          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -9456,20 +9460,20 @@
       "icon": "assets/community/recorder/icon.webp",
       "releases": {
         "stable": {
-          "tag": "v2.0.3",
-          "date": "2026-12-08",
+          "tag": "v2.1.0",
+          "date": "2026-12-11",
           "assets": {
             "cia": {
               "name": "3ds-recorder.cia",
               "size": 8852416,
-              "url": "https://github.com/BolgarMaxym97/3ds-recorder/releases/download/v2.0.3/3ds-recorder.cia",
-              "sha256": "5a4801be8db0101f140e7541942fbe7a22d4bfa6c75eb298fe26fa5804a091a1"
+              "url": "https://github.com/BolgarMaxym97/3ds-recorder/releases/download/v2.1.0/3ds-recorder.cia",
+              "sha256": "5fa5d6a93fb17b6989516ec55fe173e5937cbc8e9cd9a06ad268e8be867f943d"
             },
             "3dsx": {
               "name": "3ds-recorder.3dsx",
-              "size": 8857204,
-              "url": "https://github.com/BolgarMaxym97/3ds-recorder/releases/download/v2.0.3/3ds-recorder.3dsx",
-              "sha256": "50a3939514e24be79c6c109e5323076836fae1587a058154c4de0a563950e84c"
+              "size": 8847392,
+              "url": "https://github.com/BolgarMaxym97/3ds-recorder/releases/download/v2.1.0/3ds-recorder.3dsx",
+              "sha256": "f4ea54ba9660bf451290a81be517acde130f496fb5fbdf09c451c37002640a6a"
             }
           },
           "notes": {
@@ -9498,10 +9502,10 @@
               "変更履歴の全文は GitHub をご覧ください。"
             ]
           },
-          "assetUpdated": "2026-12-08T16:21:39Z",
-          "publishedAt": "2026-12-08T16:19:13Z",
+          "assetUpdated": "2026-12-11T10:31:45Z",
+          "publishedAt": "2026-12-11T10:29:23Z",
           "ciaTitle": "000400000b3da300",
-          "ciaVersion": 2051
+          "ciaVersion": 2064
         }
       },
       "install": {
