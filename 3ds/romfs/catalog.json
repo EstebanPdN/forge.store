@@ -5907,19 +5907,19 @@
       "releases": {
         "stable": {
           "tag": "rolling",
-          "date": "2026-11-25",
+          "date": "2026-12-12",
           "assets": {
             "cia": {
               "name": "DK64Recompiled3D-3ds.cia",
-              "size": 5862336,
+              "size": 5891008,
               "url": "https://github.com/oneup03/Donkey-Kong-64-3D/releases/download/rolling/DK64Recompiled3D-3ds.cia",
-              "sha256": "f447832dfe12fd1102515a4194703292185419ce808f78f6bdc4dbf2ad931af7"
+              "sha256": "df3e26a02d869331886cdc8a8beebd86a9a4d8c34f63c88d50930d14325d2499"
             },
             "3dsx": {
-              "name": "DK64Recompiled3D-3ds-8ea3af7.zip",
-              "size": 4187596,
-              "url": "https://github.com/oneup03/Donkey-Kong-64-3D/releases/download/rolling/DK64Recompiled3D-3ds-8ea3af7.zip",
-              "sha256": "b7d42bdbd1e03a0cad5f3f93cce13a279fc500fdf71f294b29e118a07414e6e3"
+              "name": "DK64Recompiled3D-3ds-639afd0.zip",
+              "size": 4212059,
+              "url": "https://github.com/oneup03/Donkey-Kong-64-3D/releases/download/rolling/DK64Recompiled3D-3ds-639afd0.zip",
+              "sha256": "0b65d7ff4d1cf2c7de5bec9845869f8e6d3bdbda73329942fb527d67c0f910d6"
             }
           },
           "notes": {
@@ -5977,21 +5977,21 @@
         "3dsx": [
           {
             "type": "downloadUrl",
-            "name": "DK64Recompiled3D-3ds-8ea3af7.zip",
-            "url": "https://github.com/oneup03/Donkey-Kong-64-3D/releases/download/rolling/DK64Recompiled3D-3ds-8ea3af7.zip",
-            "output": "%TMP%/DK64Recompiled3D-3ds-8ea3af7.zip",
-            "size": 4187596,
-            "sha256": "b7d42bdbd1e03a0cad5f3f93cce13a279fc500fdf71f294b29e118a07414e6e3"
+            "name": "DK64Recompiled3D-3ds-639afd0.zip",
+            "url": "https://github.com/oneup03/Donkey-Kong-64-3D/releases/download/rolling/DK64Recompiled3D-3ds-639afd0.zip",
+            "output": "%TMP%/DK64Recompiled3D-3ds-639afd0.zip",
+            "size": 4212059,
+            "sha256": "0b65d7ff4d1cf2c7de5bec9845869f8e6d3bdbda73329942fb527d67c0f910d6"
           },
           {
             "type": "extractFile",
-            "file": "%TMP%/DK64Recompiled3D-3ds-8ea3af7.zip",
+            "file": "%TMP%/DK64Recompiled3D-3ds-639afd0.zip",
             "input": "^3ds/DK64",
             "output": "/3ds/DK64"
           },
           {
             "type": "deleteFile",
-            "file": "%TMP%/DK64Recompiled3D-3ds-8ea3af7.zip"
+            "file": "%TMP%/DK64Recompiled3D-3ds-639afd0.zip"
           },
           {
             "type": "requireFile",
