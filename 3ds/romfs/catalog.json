@@ -5091,51 +5091,51 @@
       "folder": "/3ds/DuskLight/",
       "releases": {
         "experimental": {
-          "tag": "beta-03",
-          "date": "2026-12-13",
+          "tag": "beta-02",
+          "date": "2026-12-03",
           "o3ds": false,
           "assets": {
             "cia": {
-              "name": "DuskLight-Public-Beta-03.cia",
-              "size": 15992768,
-              "sha256": "8d0268c8ea587eb8769dd27f583527935d9585617649f19e756fdf5701460a66"
+              "name": "DuskLight-Public-Beta-02.cia",
+              "size": 17586112,
+              "sha256": "295cdf14a6c04c485ef2a73683b185e9ae27af55f1a9e6e67352a9427580ba8b"
             },
             "sums": {
               "name": "SHA256SUMS.txt",
               "size": 95,
-              "sha256": "af3c648fff8b4f6784101849493a46ccd55dd08958e42d929f9369b3b8e87f09"
+              "sha256": "341890b6864f3cb36502b4b5121ee58a36c76c2834d7f2a9ce09e0ef0d5d87be"
             }
           },
           "notes": {
             "es": [
-              "Consulta el historial completo en GitHub."
+              "Mucho más rápida que la Beta 01. Las zonas grandes del mundo aún bajan a 16-20 FPS y quedan fallos gráficos ocasionales."
             ],
             "en": [
-              "Read the full changelog on GitHub."
+              "Much faster than Beta 01. Large overworld areas still drop to 16-20 FPS and occasional graphical glitches remain."
             ],
             "pt": [
-              "Veja o histórico completo no GitHub."
+              "Muito mais rápida que a Beta 01. As áreas grandes do mundo ainda caem para 16-20 FPS e restam falhas gráficas ocasionais."
             ],
             "it": [
-              "Leggi il changelog completo su GitHub."
+              "Molto più veloce della Beta 01. Le grandi aree del mondo scendono ancora a 16-20 FPS e restano occasionali difetti grafici."
             ],
             "fr": [
-              "Consultez l’historique complet sur GitHub."
+              "Bien plus rapide que la Bêta 01. Les grandes zones du monde descendent encore à 16-20 FPS et quelques défauts graphiques subsistent."
             ],
             "de": [
-              "Den vollständigen Changelog gibt es auf GitHub."
+              "Viel schneller als Beta 01. Große Gebiete der Oberwelt fallen noch auf 16-20 FPS, gelegentliche Grafikfehler bleiben."
             ],
             "ru": [
-              "Полный список изменений — на GitHub."
+              "Намного быстрее Beta 01. В больших областях мира частота ещё падает до 16-20 FPS, иногда встречаются графические ошибки."
             ],
             "ja": [
-              "変更履歴の全文は GitHub をご覧ください。"
+              "Beta 01より大幅に高速になりました。広いフィールドではまだ16〜20 FPSまで下がることがあり、描画の乱れも時々残っています。"
             ]
           },
-          "assetUpdated": "2026-12-13T18:41:36Z",
-          "publishedAt": "2026-12-13T18:41:37Z",
+          "assetUpdated": "2026-12-03T20:53:51Z",
+          "publishedAt": "2026-12-03T20:53:52Z",
           "ciaTitle": "000400000d051000",
-          "ciaVersion": 1000
+          "ciaVersion": 6
         }
       },
       "requires": [
