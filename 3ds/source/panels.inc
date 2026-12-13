@@ -337,6 +337,7 @@ static void package_detail(char *out, size_t n) {
     else snprintf(out, n, "%s · %s", package_label(), total);
 }
 static const char *job_label(Job *j) {
+    if(j->repair_mask && j->state==JOB_DONE)return T("native.dataReady");
     if(j->uninstall&&j->state==JOB_RUNNING)return T("native.uninstalling");
     if(j->uninstall&&j->state==JOB_DONE)return T("native.uninstalled");
     return T(j->state == JOB_RUNNING ? "status.downloading" : j->state == JOB_QUEUED ? "status.queued" :
@@ -451,6 +452,7 @@ static void downloads_bottom(float a) {
                 if(percent<0)snprintf(sub,sizeof sub,"%s",job_activity(j));
                 else snprintf(sub,sizeof sub,"%d %% · %s",percent,job_activity(j));
             }
+            else if (j->repair_mask) fmt_size(sub, sizeof sub, j->total_bytes);
             else if(j->state==JOB_QUEUED){char total[24];fmt_size(total,sizeof total,j->total_bytes);snprintf(sub,sizeof sub,"%s · %s · %s",j->tag,j->cia?"CIA":"3DSX",total);}
             else snprintf(sub,sizeof sub,"%s · %s · %s",j->tag,j->cia?"CIA":"3DSX",release_channel_label(j->release,j->experimental));
         }else package_detail(sub,sizeof sub);
@@ -734,9 +736,11 @@ static void sd_top(float a) {
     SdEntry *e = sd_n ? &sd_entries[sd_focus] : NULL;
     if(!e){char path[800];snprintf(path,sizeof path,"%s",sd_dir);size_t n=strlen(path);if(n>6&&path[n-1]=='/')path[n-1]=0;rrect(12,67,44,44,12,C(TH.surface2,a));draw_icon("folder",34,89,24,C(TH.ink_soft,a));text_style(path,66,74,12,900,0,C(TH.ink,a),AL_LEFT);text_style(T("sd.empty"),66,90,10,600,0,C(TH.ink_faint,a),AL_LEFT);capacity(a);return;}
     glass(12,67,376,66,12,a);
-    rrect(21,78,44,44,12,C(TH.surface2,a));
-    if(e&&e->owner)draw_app_icon(e->owner,43,100,32,a);
-    else draw_icon(e&&!e->dir?"file":"folder",43,100,24,C(e&&e->dir?AMBER:TH.ink_faint,a));
+    if(e->owner) framed_icon(e->owner,43,100,32,1,6,C(TH.surface2,a),a);
+    else {
+        rrect(21,78,44,44,12,C(TH.surface2,a));
+        draw_icon(!e->dir?"file":"folder",43,100,24,C(!e->dir?AMBER:TH.ink_faint,a));
+    }
     scissor(400,75,74,304,53);
     text_style(e?e->name:T("sd.empty"),75,75,12,900,0,C(TH.ink,a),AL_LEFT);
     char path[1100], brief[256], b[96];

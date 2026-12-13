@@ -151,6 +151,37 @@ static void test_forge_parts(void) {
     assert(!forge_zip_member(bad,NULL));json_decref(bad);
     bad=json_deep_copy(zip);json_object_set_new(bad,"parts",json_array());
     assert(!forge_zip_member(bad,NULL));json_decref(bad);
+    // Open -> repair: select only the missing data, not an optional sibling,
+    // the other format, the title or any steps from the public install plan.
+    App app = {.id="repair", .old_ok=true, .j=json_pack("{s:{s:{s:s}}}","releases","stable","tag","v2")};
+    json_t *req = json_pack("{s:s}","path","/3ds/demo/fixture.bin");
+    assert(!install_repair_mask(&app,true,req));
+    json_t *data = json_pack("{s:s,s:b,s:s,s:s,s:s,s:O,s:O,s:O,s:s}",
+        "type","downloadUrl","personal",1,"name","fixture.bin","output","/3ds/demo/fixture.bin",
+        "url","https://fixture/0","size",json_object_get(fixture,"size"),
+        "sha256",json_object_get(fixture,"sha256"),"zipMember",zip,"format","cia");
+    host_forge_data=json_pack("[{s:s},O,{s:s,s:{s:s}}]","output","/3ds/demo/optional",data,
+                              "unpackTo","/3ds/demo/","members","nested/test.bin","hash");
+    assert(install_repair_mask(&app,true,req)==2 && !install_repair_mask(&app,false,req));
+    json_t *bundled=json_pack("{s:s}","path","/3ds/demo/nested/test.bin");
+    assert(install_repair_mask(&app,true,bundled)==4);
+    json_decref(bundled);
+    worker=(Thread)1;net_ok=true;
+    assert(!install_repair(&app,false,false,2) && !install_repair(&app,true,false,8));
+    for(int attempt=0;attempt<3;attempt++) {
+        if(attempt==2)assert(!remove("sdmc:/3ds/demo/fixture.bin"));
+        Job *job=install_repair(&app,true,false,2);
+        assert(job && job->repair_mask==2 && job->nsteps==1 && job->steps[0].bytes);
+        run(job);
+        assert(job->state==JOB_DONE && job->steps[0].reuse==(attempt==1));
+        assert(!job->commit_pending && !job->commit_ack && !path_exists(HOST_RECORDS));
+        assert(matches_file(job,&job->steps[0],"sdmc:/3ds/demo/fixture.bin",str(data,"sha256")));
+        clear_job(job);json_decref(job->release);json_decref(job->script);
+        memset(job,0,sizeof *job);njobs=0;
+    }
+    worker=NULL;net_ok=false;
+    json_decref(req);json_decref(data);json_decref(app.j);json_decref(host_forge_data);host_forge_data=NULL;
+    puts("PASS: data-only repair, reuse, deletion and re-download without title or record changes");
     json_decref(zip);json_decref(fixture);fixture=NULL;
 }
 static Job progress_job;
@@ -356,7 +387,7 @@ static void test_parallel(const char *url, const char *digest, u64 size) {
 int main(int argc, char **argv) {
  if (argc == 4) { test_parallel(argv[1], argv[2], strtoull(argv[3], NULL, 10)); return 0; }
  if (argc == 3) { test_restart(argv[1], argv[2]); return 0; }
- test_forge_zip();test_forge_parts();test_progress();
+ test_forge_zip();test_progress();
  Job offline = {.state = JOB_RUNNING};
  cancel_waiting = &offline;
  assert(!wait_connection(&offline) && offline.cancel);
@@ -370,6 +401,7 @@ int main(int argc, char **argv) {
  assert(rate_job.done_bytes==90 && rate_step.progress>.89f && rate_step.progress<.91f);
  assert(rate_job.speed>0 && rate_job.speed<21);
  assert(!mkdir("sdmc:",0777));assert(!mkdir("sdmc:/3ds",0777));assert(!mkdir(DATA_DIR,0777));
+ test_forge_parts();
  test_cia_head();
  test_cia_stream();
  test_stream_commit_after_files();
@@ -477,5 +509,5 @@ int main(int argc, char **argv) {
  j=make_job();assert(tx_begin(&j));stage(&j,personal,"replacement");tx_find(personal)->personal=true;
  assert(!tx_publish(&j));assert(tx_finish(&j,false));equal(personal,"personal");clear_job(&j);
  remove(personal);j=make_job();assert(tx_begin(&j));stage(&j,personal,"new");tx_find(personal)->personal=true;assert(tx_publish(&j));assert(tx_finish(&j,false));assert(!path_exists(personal));clear_job(&j);
- puts("install integrity: 28 scenario groups passed (isolated host fixture; AM mocked)");return 0;
+ puts("install integrity: 29 scenario groups passed (isolated host fixture; AM mocked)");return 0;
 }

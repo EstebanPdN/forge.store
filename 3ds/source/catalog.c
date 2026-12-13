@@ -1957,7 +1957,7 @@ bool catalog_apply_universal(json_t *apps){
 }
 void catalog_request_icon(App *app){
     if(!app||!app->universal)return;
-    if(app->icon<BUILTIN_APPS){remote_image_request(json_string_value(json_object_get(app->j,"icon")));return;}
+    if(app->icon<BUILTIN_APPS){remote_image_request_tile(json_string_value(json_object_get(app->j,"icon")));return;}
     int index=(app->icon-BUILTIN_APPS)/UNIVERSAL_ICONS_PER_SHEET;
     if(index<0||index>=UNIVERSAL_ICON_SHEETS)return;
     universal_needed[index]=true;
@@ -1971,7 +1971,7 @@ void catalog_icons_end(void){
 }
 bool catalog_icon_ready(App *app){
     if(!app||!app->universal)return app!=NULL;
-    if(app->icon<BUILTIN_APPS)return remote_image_ready(json_string_value(json_object_get(app->j,"icon")));
+    if(app->icon<BUILTIN_APPS)return remote_image_tile_ready(json_string_value(json_object_get(app->j,"icon")));
     int index=(app->icon-BUILTIN_APPS)/UNIVERSAL_ICONS_PER_SHEET;
     return index>=0&&index<UNIVERSAL_ICON_SHEETS&&sheet_ok(&universal_icons[index]);
 }

@@ -103,9 +103,9 @@ static char *snapshot_state(const char *app) {
 }
 
 // ---- scenarios -----------------------------------------------------------------------
-typedef enum { S_3DSX_UPDATE, S_3DSX_FRESH, S_CIA_FRESH, S_CIA_UPDATE, S_CIA_EXTERNAL, S_UNINSTALL, S_COUNT } Kind;
+typedef enum { S_3DSX_UPDATE, S_3DSX_FRESH, S_CIA_FRESH, S_CIA_UPDATE, S_CIA_EXTERNAL, S_UNINSTALL, S_REPAIR, S_COUNT } Kind;
 static const char *NAMES[] = {"3DSX update", "3DSX first install", "CIA first install", "CIA update (own package)",
-                              "CIA update over an FBI install", "uninstall (3DSX + CIA)"};
+                              "CIA update over an FBI install", "uninstall (3DSX + CIA)", "repair data, keep title and record"};
 #define TITLE 0x000400000ABCD000ULL
 #define CACHE DATA_DIR "/cia-cache/000400000abcd000.cia"
 static App app = {.id = "demo", .repo = "example/demo"};
@@ -159,6 +159,9 @@ static json_t *installed_fixture(void) {
 
 static json_t *script(Kind k) {
     switch (k) {
+    case S_REPAIR:
+        return json_pack("[{s:s,s:s,s:s,s:s}]", "type", "extractFile", "file", "/source.tar",
+                         "input", "^Demo/data\\.bin", "output", "/3ds/Demo/data.bin");
     case S_3DSX_UPDATE:
     case S_3DSX_FRESH:
         return json_pack("[{s:s,s:s},{s:s,s:s},{s:s,s:s,s:s}]", "type", "mkdir", "directory", "/3ds/Demo/", "type", "mkdir",
@@ -197,7 +200,7 @@ static void fixture(Kind k) {
         records(r);
         json_decref(r);
     }
-    if (k == S_CIA_UPDATE) {
+    if (k == S_CIA_UPDATE || k == S_REPAIR) {
         mkdir_p("sdmc:/3ds/Demo");
         mkdir_p(DATA_DIR "/cia-cache");
         put("sdmc:/3ds/Demo/data.bin", "old-data");
@@ -232,6 +235,7 @@ static Job *start(Kind k) {
         json_decref(all);
         return j;
     }
+    if (k == S_REPAIR) j->repair_mask = 1;
     j->script = script(k);
     size_t i;
     json_t *s;
@@ -367,6 +371,9 @@ static int scenario(Kind k, Mode m) {
     assert(child(k, -1, NULL) == 0);
     char *after = snapshot_state("demo");
     assert(strcmp(before, after));
+    if (k == S_REPAIR) {
+        assert(strstr(after, "data.bin = new-data") && strstr(after, "T 000400000abcd000 v1") && strstr(after, "R v1"));
+    }
     // An update over an FBI install that AM completed may end unrecorded (see the top).
     char *before_record_line = strstr(before, "\nR ") + 1;
     char line[64];

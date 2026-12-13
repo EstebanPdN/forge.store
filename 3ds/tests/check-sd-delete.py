@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess,tempfile
 root=Path(__file__).resolve().parents[2]
-s=(root/'3ds/source/panels.inc').read_text();code=s[s.index('static bool sd_protected('):s.index('static void sd_read(')]
+s=(root/'3ds/source/panels.inc').read_text();code=s[s.index('static bool sd_protected('):s.index('#define SD_BATCH ')]
 with tempfile.TemporaryDirectory(prefix='forge-sd-delete-') as temp:
  p=Path(temp);src=p/'test.c';exe=p/'test'
  src.write_text('''#include <stdbool.h>

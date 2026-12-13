@@ -125,6 +125,15 @@ through the normal status (`Update to …`), and every installed app also offers
 switch between stable and experimental. A failed download asks GitHub again for that app,
 then retries after a 10-second countdown, up to five times.
 
+## Checking game data before launch
+
+Both **Open** buttons wait for new SD checks, including alternate filenames the port accepts.
+If a required file is missing, the store shows its path. Forge Mode can restore matching
+downloads from its authenticated catalog, including a bundle that contains the missing file.
+A retry repeats only the selected data steps. A successful repair leaves the title and
+installed record alone. Its recovery marker is `data-finished` in the transaction folder.
+A restart before that marker rolls back the repair. A restart after it finishes cleanup.
+
 ## Interrupted installations
 
 Every installation stages its files in `sdmc:/3ds/forge-store/install-transaction/`. Before

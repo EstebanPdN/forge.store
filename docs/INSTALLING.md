@@ -11,17 +11,17 @@
 ## Install the CIA (recommended)
 
 1. Open **FBI → Remote Install → Scan QR Code**.
-2. Scan the QR code in the [README](../README.md#download-and-installation). It downloads the CIA from the v1.5 release.
+2. Scan the QR code in the [README](../README.md#download-and-installation). It downloads the CIA from the v1.6.3 release.
 3. Confirm the installation and return to the HOME Menu. **forge.store** appears with its
    own banner.
 
-You can also download [forge-store.cia](https://github.com/EstebanPdN/forge.store/releases/download/v1.5/forge-store-v1.5.cia),
-check it against [SHA256SUMS.txt](https://github.com/EstebanPdN/forge.store/releases/download/v1.5/SHA256SUMS.txt), copy it to the SD card and install it
+You can also download [forge-store.cia](https://github.com/EstebanPdN/forge.store/releases/download/v1.6.3/forge-store-v1.6.3.cia),
+check it against [SHA256SUMS.txt](https://github.com/EstebanPdN/forge.store/releases/download/v1.6.3/SHA256SUMS.txt), copy it to the SD card and install it
 from FBI. The CIA identity never changes: product `CTR-H-FRGS`, unique ID `0xF0F5E`.
 
 ## Install the 3DSX
 
-Copy [forge-store.3dsx](https://github.com/EstebanPdN/forge.store/releases/download/v1.5/forge-store-v1.5.3dsx)
+Copy [forge-store.3dsx](https://github.com/EstebanPdN/forge.store/releases/download/v1.6.3/forge-store-v1.6.3.3dsx)
 as `sdmc:/3ds/forge-store/forge-store.3dsx` and open it from the Homebrew Launcher.
 
 ## First start
@@ -71,7 +71,11 @@ Open the SD browser with its touch toolbar button.
 
 Some ports need a legally obtained file of your own. Each detail page lists the expected
 location and filename, and the store shows the file it found once it is accepted.
-The Store resources package contains previews only, never ROMs or game data.
+Press **Open** to check the SD card again. If a required file is missing, copy it
+to the path shown and choose **Check files**. When Forge Mode has a download for
+that file, choose **Download** to restore it or **Cancel** to go back. Restoring data
+keeps the installed game version and saves in place. The store checks again the next
+time you press **Open**.
 
 ## Freeing space
 

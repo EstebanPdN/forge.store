@@ -1,6 +1,7 @@
 // Native remote images. Only pump/exit touch GPU objects; only worker does IO.
 #include "remote_image.h"
 #include "image_round.h"
+#include "icon_geometry.h"
 #include <stdint.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -503,6 +504,17 @@ bool remote_image_draw_rounded(const char *url,float x,float y,int side,int radi
     return side>0&&side<=128&&radius>=0&&radius<=side/2&&ri_draw_variant(url,x,y,side,side,alpha,side,radius);
 }
 bool remote_image_ready(const char *url){int i=ri_find(url);return i>=0&&ri_entries[i].gpu>=0;}
+// One rounded variant per URL for all screens, even when the tile is animated.
+bool remote_image_request_tile(const char *url) {
+    return remote_image_request_rounded(url, ICON_TILE, ICON_CORNER);
+}
+bool remote_image_tile_ready(const char *url) {
+    int i = ri_find_variant(url, ICON_TILE, ICON_CORNER);
+    return i >= 0 && ri_entries[i].gpu >= 0;
+}
+bool remote_image_draw_tile(const char *url,float x,float y,float side,float alpha) {
+    return ri_draw_variant(url,x,y,side,side,alpha,ICON_TILE,ICON_CORNER);
+}
 void remote_image_stop(void) {
     ri_shutdown = true;
     __atomic_store_n(&ri_stop, true, __ATOMIC_RELEASE);

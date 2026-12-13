@@ -1,5 +1,8 @@
 {
   "es": {
+    "native.restoreData": "¿Quieres volver a descargar los datos que faltan?",
+    "native.dataReady": "Datos recuperados",
+    "native.recheck": "Comprobar",
     "native.checkFiles": "Comprobar archivos",
     "media.verifying": "Verificando vídeo",
     "media.ready": "Vídeo listo",
@@ -54,6 +57,9 @@
     "update.personal": "Esta edición se actualiza a mano."
   },
   "en": {
+    "native.restoreData": "Download the missing game data again?",
+    "native.dataReady": "Game data restored",
+    "native.recheck": "Check files",
     "native.checkFiles": "Check files",
     "media.verifying": "Checking video",
     "media.ready": "Video ready",
@@ -108,6 +114,9 @@
     "update.personal": "This edition is updated by hand."
   },
   "pt": {
+    "native.restoreData": "Quer baixar novamente os dados que faltam?",
+    "native.dataReady": "Dados restaurados",
+    "native.recheck": "Verificar",
     "native.checkFiles": "Verificar arquivos",
     "media.verifying": "A verificar vídeo",
     "media.ready": "Vídeo pronto",
@@ -162,6 +171,9 @@
     "update.personal": "Esta edição é atualizada manualmente."
   },
   "it": {
+    "native.restoreData": "Vuoi scaricare di nuovo i dati mancanti?",
+    "native.dataReady": "Dati ripristinati",
+    "native.recheck": "Verifica",
     "native.checkFiles": "Controlla i file",
     "media.verifying": "Verifica video",
     "media.ready": "Video pronto",
@@ -216,6 +228,9 @@
     "update.personal": "Questa edizione si aggiorna a mano."
   },
   "fr": {
+    "native.restoreData": "Télécharger à nouveau les données manquantes ?",
+    "native.dataReady": "Données restaurées",
+    "native.recheck": "Vérifier",
     "native.checkFiles": "Vérifier les fichiers",
     "media.verifying": "Vérification de la vidéo",
     "media.ready": "Vidéo prête",
@@ -270,6 +285,9 @@
     "update.personal": "Cette édition se met à jour à la main."
   },
   "de": {
+    "native.restoreData": "Fehlende Spieldaten erneut herunterladen?",
+    "native.dataReady": "Spieldaten wiederhergestellt",
+    "native.recheck": "Prüfen",
     "native.checkFiles": "Dateien prüfen",
     "media.verifying": "Video wird geprüft",
     "media.ready": "Video bereit",
@@ -324,6 +342,9 @@
     "update.personal": "Diese Edition wird von Hand aktualisiert."
   },
   "ru": {
+    "native.restoreData": "Скачать недостающие данные заново?",
+    "native.dataReady": "Данные восстановлены",
+    "native.recheck": "Проверить",
     "native.checkFiles": "Проверить файлы",
     "media.verifying": "Проверка видео",
     "media.ready": "Видео готово",
@@ -378,6 +399,9 @@
     "update.personal": "Эта версия обновляется вручную."
   },
   "ja": {
+    "native.restoreData": "不足しているデータをもう一度ダウンロードしますか？",
+    "native.dataReady": "データを復元しました",
+    "native.recheck": "再確認",
     "native.checkFiles": "ファイルを確認",
     "media.verifying": "動画を確認中",
     "media.ready": "動画の準備完了",

@@ -22,6 +22,7 @@
 #include "universal_sync.h"
 #include "catalog_remote.h"
 #include "remote_image.h"
+#include "icon_geometry.h"
 #include "github_prefetch.h"
 #include "sd_usage.h"
 #include "file_view.h"
@@ -225,8 +226,7 @@ int scenes_update_confirmation_input(int *focus){
     return -1;
 }
 
-// UI reads never touch the SD. Installer/launch validation retains its fresh,
-// synchronous checks; only presentation uses these worker-owned probe results.
+// UI reads never touch the SD. Open waits for fresh worker results before using them.
 static struct { json_t *requirement; FileView file; } requirement_views[256];
 static unsigned requirement_view_count;
 static FileView dsp_view;
@@ -308,14 +308,38 @@ static void status_icon(App *a, float cx, float cy, float al) {
     }
 }
 
-/** App icon with its top-left at (x, y), rendered at exactly `size` px (scaled only while animating). */
+static void icon_fill(IconBox b, u32 color) {
+    rrect(b.x, b.y, b.side, b.side, b.radius, color);
+}
+
+static void icon_tile(App *a, IconBox b, int size, float al) {
+    if (b.side < 1 || al <= 0) return;
+    if (a->universal && !catalog_icon_ready(a)) {
+        icon_fill(b, C(a->color, al));
+        draw_icon("box", b.x+b.side*.5f, b.y+b.side*.5f, b.side*.5f, C(0xffffff, al));
+        return;
+    }
+    if (a->universal && a->icon < BUILTIN_APPS) {
+        remote_image_draw_tile(json_string_value(json_object_get(a->j,"icon")), b.x, b.y, b.side, al);
+        return;
+    }
+    C2D_Image im = size == ICON_TILE && !a->universal && sheet_ok(&HOME_ICONS) && a->icon < HOME_ICONS.count
+                 ? sheet_img(&HOME_ICONS, a->icon) : app_icon_px(a, size);
+    if (!a->universal) icon_fill(b, C(TH.surface2, al));
+    float scale = (float)b.side / im.subtex->width;
+    draw_img(im, b.x, b.y, scale, scale, al);
+}
+
 static void icon_at(App *a, float x, float y, int size, float scale, float al) {
-    if(a->universal&&!catalog_icon_ready(a)){rrect(x,y,size*scale,size*scale,size*.23f,C(a->color,al));draw_icon("box",x+size*scale/2,y+size*scale/2,size*.5f*scale,C(0xffffff,al));return;}
-    if(a->universal&&a->icon<BUILTIN_APPS){const char *url=json_string_value(json_object_get(a->j,"icon"));if(remote_image_ready(url)){remote_image_draw(url,x,y,size*scale,size*scale,al);return;}}
-    C2D_Image im=size==44 && !a->universal && sheet_ok(&HOME_ICONS) && a->icon<HOME_ICONS.count?sheet_img(&HOME_ICONS,a->icon):app_icon_px(a,size);
-    float s = scale * size / im.subtex->width;
-    if (!a->universal) rrect(x,y,size*scale,size*scale,roundf(size*.21f)*scale,C(TH.surface2,al));
-    draw_img(im, x, y, s, s, al); // apps in development are rendered muted (the .dev filter)
+    icon_tile(a, icon_box(x, y, size*scale), size, al);
+}
+
+static void framed_icon(App *a, float cx, float cy, int size, float scale, int pad, u32 color, float al) {
+    int side = (int)floorf(size * scale + .5f);
+    IconBox b = icon_box(cx - side*.5f, cy - side*.5f, side);
+    if (side < 1) return;
+    icon_fill(icon_expand(b, (int)floorf(pad*scale + .5f)), color);
+    icon_tile(a, b, size, al);
 }
 
 static void draw_app_icon(App *a, float cx, float cy, int size, float al) { icon_at(a, cx - size / 2.0f, cy - size / 2.0f, size, 1, al); }
@@ -1140,7 +1164,7 @@ static void home_bottom(float sa) {
         App *ap = list[i];
         // Icons stay at their native 44 px; the selected one gets a soft shadow.
         if (on)
-            rrect(cx - 22, cy - 20 + dy, 44, 44, 10, C(0x000000, .18f * ia));
+            icon_fill(icon_box(cx-22, cy-20+dy, ICON_TILE), C(0x000000, .18f * ia));
         draw_app_icon(ap, cx, cy + dy, 44, ia);
         if (install_busy(ap)) {
             Job *j = install_job(ap);
@@ -1158,7 +1182,12 @@ static void home_bottom(float sa) {
     float reveal=bezier(span(NOW,grid_t,UI_TAB_SECONDS),.22f,1,.36f,1);
     cx+=grid_dir*12*(1-reveal); ca*=reveal;
     // 44px icon + 2px clear gap + 2px inward stroke on every side.
-    if (nlist) rrect_outline(roundf(cx)-26, roundf(cy)-26, 52, 52, 14, 2, C(S.dark ? 0xffe9c9 : 0xffffff, ca));
+    if (nlist) {
+        float lift;
+        arrive(.14f + (sel % PER_PAGE) * .035f, &lift);
+        IconBox cursor = icon_expand(icon_box(cx-22, cy+lift-22, ICON_TILE), 4);
+        rrect_outline(cursor.x, cursor.y, cursor.side, cursor.side, cursor.radius, 2, C(S.dark ? 0xffe9c9 : 0xffffff, ca));
+    }
     // All badges sit above the cursor, with the same motion as their icons.
     for (int i = (first > 0 ? first - PER_PAGE : 0); i < nlist && i < first + 2 * PER_PAGE; i++) {
         float bx, by;
@@ -1348,7 +1377,7 @@ static void launch_begin(void) {
     music_stop(.7f);
     video_stop();
 }
-static void launch_app(App *app) {
+static void launch_verified(App *app) {
     if(install_active()) { toast(T("status.downloading"),AMBER); return; }
     json_t *record=installed_record(app),*file; size_t i;
     json_array_foreach(json_object_get(record,"files"),i,file) {
@@ -1376,6 +1405,8 @@ static void launch_app(App *app) {
     }
     else toast(T("detail.homeMenu"),AMBER);
 }
+
+static void launch_request(App *app, bool repair_only);
 
 static void close_sheet(void) { sheet_on=false; sheet_cia=sheet_saved_cia; sheet_exp=sheet_saved_exp; }
 
@@ -1584,7 +1615,9 @@ static void detail_update(void) {
     bool installed_view=st==ST_INSTALLED||st==ST_NEEDS_FILE;
     bool tap_action=hit(5,205,installed_view?DETAIL_OPEN_W:removable?250:280,28);
     if(installed_view && hit(DETAIL_UPDATE_X,205,(removable?255:285)-DETAIL_UPDATE_X,28)) {
-        if(app_release(dapp,false)) open_sheet(); else sfx("error");
+        if (st == ST_NEEDS_FILE && install_repair_mask(dapp, app_installed_cia(dapp), app_missing_requirement_view(dapp)))
+            launch_request(dapp, true);
+        else if(app_release(dapp,false)) open_sheet(); else sfx("error");
         return;
     }
     if(removable && (IN.down&KEY_Y || hit(259,205,26,28))) { uninstall_on=true; return; }
@@ -1639,9 +1672,7 @@ static void detail_update(void) {
         }
     }
     if ((IN.down & KEY_A && !(dtab == 1 && shot_i < 0)) || tap_action) {
-        // Open always starts an installed game: if a file is really missing, the port itself
-        // says which one and where it goes.
-        if(st==ST_INSTALLED || st==ST_NEEDS_FILE) launch_app(dapp);
+        if(st==ST_INSTALLED || st==ST_NEEDS_FILE) launch_request(dapp, false);
         else if (st == ST_AVAILABLE || st == ST_UPDATE) {
             if (app_release(dapp, false))
                 open_sheet();
@@ -1695,7 +1726,7 @@ static void detail_top_overlay(float sa) {
     for(int i=0;i<nc;i++){float cw=chip_width(chips[i].label,chips[i].icon);if(xx&&xx+cw>324){row++;xx=0;}chips[i].x=xx;chips[i].y=row*19;xx+=cw+3;}
     float ch=nc?fminf(36,16+row*19):0,hy=230-(18+1+14+(nc?4+ch:0)),hx=10+EYE*2;
     float saved_draw_y=DRAW_Y;if(video_active())DRAW_Y+=8*(1-video_overlay_alpha);else DRAW_Y+=10*clean;
-    rrect(hx-2,182,50,50,12,C(0xffffff,.92f*sa));icon_at(dapp,hx,184,46,1,sa);
+    framed_icon(dapp,hx+23,207,46,1,2,C(0xffffff,.92f*sa),sa);
     text_fit(dapp->full,hx+56,hy,15,324,C(0xffffff,sa));
     char meta[160],by[96];tvars(by,sizeof by,T("home.by"),"author",dapp->author,NULL,NULL);
     if(dapp->platform&&dapp->year)snprintf(meta,sizeof meta,"%s · %s · %d → 3DS",by,dapp->platform,dapp->year);
@@ -2286,7 +2317,7 @@ static void detail_bottom(float sa) {
         button_round(5,205,removable?250:280,28,lbl,"update",dtab==1 && shot_i<0?NULL:"A",BTN_PRIMARY,a);
     } else if (st == ST_INSTALLED || st == ST_NEEDS_FILE) {
         // Installed: open it, or pick another build (stable or experimental) to switch to.
-        bool repair = st == ST_NEEDS_FILE && json_array_size(forge_mode_data(dapp->id));
+        bool repair = st == ST_NEEDS_FILE && install_repair_mask(dapp, app_installed_cia(dapp), app_missing_requirement_view(dapp));
         snprintf(lbl,sizeof lbl,"%s",T("action.open"));
         button_round(5,205,DETAIL_OPEN_W,28,lbl,"play",NULL,BTN_MINT,a);
         button_round(DETAIL_UPDATE_X,205,(removable?255:285)-DETAIL_UPDATE_X,28,
@@ -2413,7 +2444,7 @@ static float install_row_h(const JobStep *s) {
 static float install_tail(float y,float a,bool draw) {
     if(ij->state<=JOB_RUNNING) return 0;
     float start=y;
-    const char *message=ij->state==JOB_DONE && ij->uninstall?T(ij->warnings?"native.uninstallKept":"native.uninstalled"):ij->state==JOB_FAILED?ij->error:ij->state==JOB_CANCELLED?T("install.cancelled"):ij->missing?T("install.doneMissing"):T("install.done");
+    const char *message=ij->state==JOB_DONE && ij->uninstall?T(ij->warnings?"native.uninstallKept":"native.uninstalled"):ij->state==JOB_FAILED?ij->error:ij->state==JOB_CANCELLED?T("install.cancelled"):T(ij->missing?"install.doneMissing":ij->repair_mask?"native.dataReady":"install.done");
     float h=text_wrap_h(message,11,280);
     if(draw) text_wrap(message,20,y,11,C(ij->state==JOB_FAILED?DANGER:ij->warnings?AMBER:TH.mint,a),280);
     y+=h+8;
@@ -2434,7 +2465,7 @@ static void open_install(Job *j) {
     if (!j)
         return;
     ij = j;install_missing_req=j->warnings&&!j->uninstall?app_missing_requirement_view(j->app):NULL;
-    install_parent = scene;
+    if (scene != SC_INSTALL) install_parent = scene;
     done_t = -1;
     ij_state_seen = -1; ilog_scroll=ilog_target=0; ilog_manual=false;
     install_open_t = NOW; install_step_seen = j->cur; install_step_t = NOW - 1;
@@ -2444,10 +2475,14 @@ static void open_install(Job *j) {
     trans_t = NOW;
 }
 
+#include "launch_check.inc"
+
 static void install_retry(void) {
-    Job *n = install_start(ij->app, ij->cia, ij->experimental);
+    u64 serial = ij->serial;
+    Job *n = ij->repair_mask ? install_repair(ij->app, ij->cia, ij->experimental, ij->repair_mask)
+                             : install_start(ij->app, ij->cia, ij->experimental);
     retry_at = -1;
-    if (!n || n == ij) { retry_count = RETRY_MAX; sfx("error"); return; }
+    if (!n || n->serial == serial) { retry_count = RETRY_MAX; sfx("error"); return; }
     retry_count++;
     ij = n;
     done_t = -1; ij_state_seen = -1; ilog_scroll = ilog_target = 0; ilog_manual = false;
@@ -2499,7 +2534,7 @@ static void install_update(void) {
     }
     bool can_open = !running && ij->state == JOB_DONE && !ij->uninstall;
     if (can_open && ((IN.down & KEY_Y) || hit(5,207,64,28))) {
-        launch_app(ij->app);
+        launch_request(ij->app, false);
         return;
     }
     bool retry = retry_possible();
@@ -2526,20 +2561,22 @@ static void install_top(float sa) {
     fx_draw(0, sa);
     char title[96];
     bool done = ij->state == JOB_DONE, fail = ij->state == JOB_FAILED || ij->state == JOB_CANCELLED;
-    if(done) snprintf(title,sizeof title,"%s",ij->uninstall?T("native.uninstalled"):ij->missing?T("install.doneMissing"):T("install.done"));
+    if(done) snprintf(title,sizeof title,"%s",ij->uninstall?T("native.uninstalled"):T(ij->missing?"install.doneMissing":ij->repair_mask?"native.dataReady":"install.done"));
     else if (fail)
         snprintf(title, sizeof title, "%s", ij->state == JOB_CANCELLED ? T("install.cancelled") : T("install.failed"));
     else if (ij->state == JOB_QUEUED)
         snprintf(title, sizeof title, "%s", T("install.queued"));
+    else if(ij->repair_mask)snprintf(title,sizeof title,"%s · %s",T("status.downloading"),a->title);
     else if(ij->uninstall)snprintf(title,sizeof title,"%s",T("native.uninstalling"));
     else
         snprintf(title, sizeof title, "%s %s", T("install.title"), a->title);
     float chips_w=0;const char *chiplabels[]={ij->tag,ij->cia?"CIA":"3DSX",release_channel_label(ij->release,ij->experimental)};
-    for(int i=0;i<3;i++)chips_w+=chip_width(chiplabels[i],NULL);
+    int chip_count = ij->repair_mask ? 0 : 3;
+    for(int i=0;i<chip_count;i++)chips_w+=chip_width(chiplabels[i],NULL);
     // Title and chips sit under the card, on the same left/right lines as the status pills.
     float title_in = ease_out(span(NOW, install_open_t + .3f, .4f)), ty = 213 + roundf((1 - title_in) * 8);
     text_fit_style(title,11,ty,14,800,fmaxf(120,373-chips_w),C(0xffffff,sa*title_in));
-    float cxchips=392-chips_w-6;for(int i=0;i<3;i++)cxchips+=chip(cxchips,ty+1,chiplabels[i],NULL,C(0xffffff,1),C(0,.45f),sa*title_in)+3;
+    float cxchips=392-chips_w-6;for(int i=0;i<chip_count;i++)cxchips+=chip(cxchips,ty+1,chiplabels[i],NULL,C(0xffffff,1),C(0,.45f),sa*title_in)+3;
     // Progress card: ring and icon on the left, percentage, current step and speed on the right.
     enum { CARD_X=8, CARD_Y=36, CARD_W=384, CARD_H=168, CARD_SPLIT=150 };
     float enter = ease_out(span(NOW, install_open_t, .5f));
@@ -2584,8 +2621,7 @@ static void install_top(float sa) {
     float pop = done ? 1 + .14f * sinf(clampf(since_done / .7f, 0, 1) * M_PI) : 1;
     float icon_in = ease_back(span(NOW, install_open_t + .12f, .45f));
     if (!done) pop = icon_in < 1 ? fmaxf(.01f, icon_in) : 1;
-    rrect(cx - 36 * pop, cy - 36 * pop, 72 * pop, 72 * pop, 16 * pop, C(0xffffff, .94f * ca));
-    icon_at(a, cx - 32 * pop, cy - 32 * pop, 64, pop, ca);
+    framed_icon(a, cx, cy, 64, pop, 4, C(0xffffff, .94f * ca), ca);
     if (done) {
         float k = ease_back(span(NOW, done_t + .16f, .52f));
         circle(cx + 34, cy + 34, 11 * k, C(0xffffff, ca));
@@ -3295,6 +3331,7 @@ static void job_done(Job *j) {
     if (j->state == JOB_DONE) {
         if(j->uninstall&&j->warnings)snprintf(msg,sizeof msg,"%s",T("native.uninstallKept"));
         else if(j->uninstall)tvars(msg,sizeof msg,T("toast.uninstalled"),"title",j->app->title,NULL,NULL);
+        else if(j->repair_mask) snprintf(msg,sizeof msg,"%s · %s",j->app->title,T("native.dataReady"));
         else if(j->missing) snprintf(msg,sizeof msg,"%s · %s", j->app->title,T("status.needsFile"));
         else tvars(msg, sizeof msg, T("toast.installed"), "title", j->app->title, NULL, NULL);
         sfx(j->uninstall?"back":"complete");
@@ -3444,6 +3481,7 @@ void scenes_update(void) {
         sys_refresh();
     if (trans_phase || launch_t >= 0)  // nothing reacts while the store fades out for a launch
         return;
+    if (launch_check.app) { launch_check_update(); return; }
     if (update_prompt_update()) return;  // the update notice has the buttons while it is open
     dlmode_auto();
     if (dlm_on) { dlmode_update(); return; }
@@ -3565,7 +3603,8 @@ void scenes_draw_bottom(void) {
         DRAW_Y = 0;
     } else
         draw_scene_bottom(scene);
-    update_prompt_draw();
+    if (launch_check.app) launch_check_draw();
+    else update_prompt_draw();
 }
 
 const char *scenes_section(void) {

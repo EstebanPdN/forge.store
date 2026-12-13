@@ -186,9 +186,11 @@ static void dlmode_top(void) {
         if (h >= 1) rrect(x, 148 - h, 4, h, 2, C(FORGE, (.10f + .22f * i / (float)DLM_HIST) * a));
     }
     // Icon, name and what is happening now.
-    rrect(18, 34, 44, 44, 11, C(0xffffff, .95f * a));
-    if (ap) icon_at(ap, 20, 36, 40, 1, a);
-    else draw_icon("layers", 40, 56, 20, C(FORGE, a));
+    if (ap) framed_icon(ap, 40, 56, 40, 1, 2, C(0xffffff, .95f * a), a);
+    else {
+        rrect(18, 34, 44, 44, 11, C(0xffffff, .95f * a));
+        draw_icon("layers", 40, 56, 20, C(FORGE, a));
+    }
     const char *title = ap ? ap->title : j->steps[0].label;
     text_fit_style(title, 74, 38, 15, 800, 308, C(0xffffff, a));
     text_fit_style(job_activity(j), 74, 60, 10, 400, 308, C(0xffffff, .6f * a));

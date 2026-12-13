@@ -3,6 +3,9 @@
 #include <stdbool.h>
 
 bool remote_image_request(const char *url);
+bool remote_image_request_tile(const char *url);
+bool remote_image_tile_ready(const char *url);
+bool remote_image_draw_tile(const char *url,float x,float y,float side,float alpha);
 // Separate cached shape variant; decoding/cropping/masking runs on the worker.
 bool remote_image_request_rounded(const char *url, int side, int radius);
 bool remote_image_dimensions(const char *url, int *w, int *h);

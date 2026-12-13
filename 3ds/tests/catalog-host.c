@@ -59,8 +59,8 @@ json_t *forge_mode_data(const char *id) { return NULL; }
 #undef remove
 
 float NOW,DT; bool IS_NEW3DS;
-bool remote_image_request(const char *url){(void)url;return false;}
-bool remote_image_ready(const char *url){(void)url;return false;}
+bool remote_image_request_tile(const char *url){(void)url;return false;}
+bool remote_image_tile_ready(const char *url){(void)url;return false;}
 void LightLock_Lock(LightLock *l) { assert(!*l);*l=1; }
 void LightLock_Unlock(LightLock *l) { assert(*l);*l=0; }
 void CFGU_GetSystemLanguage(u8 *l) {*l=CFG_LANGUAGE_EN;}

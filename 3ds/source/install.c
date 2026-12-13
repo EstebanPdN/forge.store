@@ -80,6 +80,7 @@ void tvars(char *out, size_t n, const char *tmpl, const char *k1, const char *v1
 #define TX_JOURNAL TX_DIR "/recovery.json"
 #define TX_DIRS TX_DIR "/dirs.txt"              // folders this installation created
 #define TX_CIA_STARTED TX_DIR "/cia-started"    // AM may have replaced the title from here on
+#define TX_REPAIRED TX_DIR "/data-finished"
 #define TX_CIA_FINISHED TX_DIR "/cia-finished"  // AM committed the new title
 #define TX_KEPT DATA_DIR "/install-transaction-kept-"
 #define TX_TRIES TX_DIR "/recover-attempts"      // starts that began settling this transaction
@@ -367,7 +368,7 @@ static bool tx_publish(Job *j) {
     }
     // Keep a human-readable recovery inventory on SD before the first live rename.
     json_t *files = json_array();
-    json_t *manifest = files ? json_pack("{s:i,s:s,s:s,s:s,s:O}", "format", 2, "kind", j->uninstall ? "uninstall" : "install",
+    json_t *manifest = files ? json_pack("{s:i,s:s,s:s,s:s,s:O}", "format", 2, "kind", j->uninstall ? "uninstall" : j->repair_mask ? "repair" : "install",
                                          "app", j->app && j->app->id ? j->app->id : "", "transaction", j->transaction,
                                          "files", files) : NULL;
     bool built = manifest != NULL;
@@ -1662,7 +1663,7 @@ static void tx_drop_created_dirs(void) {
 // markers are part of the decision and always outlive the inventory.
 static int tx_clear_rank(const char *name, bool inventory_first) {
     bool inventory = !strcmp(name, "recovery.json");
-    bool marker = !strcmp(name, "cia-started") || !strcmp(name, "cia-finished");
+    bool marker = !strcmp(name, "cia-started") || !strcmp(name, "cia-finished") || !strcmp(name, "data-finished");
     if (inventory_first) return inventory ? 0 : 1;
     return inventory ? 1 : marker ? 2 : 0;
 }
@@ -1739,6 +1740,7 @@ static bool tx_settle(json_t *journal, bool *completed) {
         const char *committed_id = json_string_value(json_object_get(record, "transaction"));
         // An unreadable record never counts as committed: then nothing is deleted.
         forward = saved && app && *app && (uninstall ? !record : id && *id && committed_id && !strcmp(committed_id, id));
+        if (kind && !strcmp(kind, "repair") && !hex) forward = exists(TX_REPAIRED);
         char *end = NULL;
         title = hex && strlen(hex) == 16 ? strtoull(hex, &end, 16) : 0;
         if (title && (*end || (title >> 32) != 0x00040000)) title = 0;
@@ -2593,6 +2595,21 @@ static void run(Job *j) {
         j->state = restored && j->cancel ? JOB_CANCELLED : JOB_FAILED;
         return;
     }
+    if (j->repair_mask) {
+        // No executable changed. Keep the installed record (including an external
+        // installation's absence of a record) intact. Recovery follows this marker.
+        j->no_cancel = true;
+        if (j->cancel || !tx_mark(TX_DIR "/data-ready") || rename(TX_DIR "/data-ready", TX_REPAIRED)) {
+            if (!j->cancel) fail(j, "Cannot finish data repair");
+            bool restored = tx_finish(j, false);
+            j->state = restored && j->cancel ? JOB_CANCELLED : JOB_FAILED;
+            return;
+        }
+        if (!tx_finish(j, true)) j->warnings++;
+        j->progress = 1;
+        j->state = JOB_DONE;
+        return;
+    }
     finish_record(j);
 }
 
@@ -2787,14 +2804,14 @@ static const char *step_key(const char *type) {
     return NULL;
 }
 
-static Job *install_start_plan(App *a, bool cia, bool experimental, json_t *script) {
+static Job *install_start_plan(App *a, bool cia, bool experimental, json_t *script, u64 repair_mask) {
     if (!a || !worker) {
         toast("Installer unavailable", DANGER);
         return NULL;
     }
     if (install_busy(a))
         return install_job(a);
-    if(!app_has_format(a,cia)){toast("This format is unavailable on this console",AMBER);return NULL;}
+    if(!repair_mask && !app_has_format(a,cia)){toast("This format is unavailable on this console",AMBER);return NULL;}
     if (!json_array_size(script) || json_array_size(script) > INSTALL_MAX_STEPS || json_is_true(json_object_get(a->j, "nativeUnsupported"))) {
         toast(S.lang == 0 ? "Este instalador necesita opciones adicionales." : "This installer requires additional choices.", AMBER);
         return NULL;
@@ -2844,6 +2861,7 @@ static Job *install_start_plan(App *a, bool cia, bool experimental, json_t *scri
     Job *j = &jobs[slot];
     memset(j, 0, sizeof *j);
     j->serial = ++job_serial;
+    j->repair_mask = repair_mask;
     j->app = a;
     // Titles this app is known to use: an earlier installation's, then the catalog's.
     u64 recorded = record_title(installed_record(a));
@@ -2920,8 +2938,44 @@ static Job *install_start_plan(App *a, bool cia, bool experimental, json_t *scri
 
 Job *install_start(App *a,bool cia,bool experimental) {
     json_t *plan=a?forge_mode_plan(a->id,app_install_steps(a,cia)):NULL;
-    Job *j=install_start_plan(a,cia,experimental,plan);
+    Job *j=install_start_plan(a,cia,experimental,plan,0);
     json_decref(plan);return j;
+}
+
+// These bit positions refer only to the authenticated manifest (at most 56 steps).
+// A required file may be a member of a bundle or any accepted name in a directory.
+u64 install_repair_mask(App *a, bool cia, json_t *req) {
+    const char *path = str(req, "path");
+    if (!a || !path || !*path || !install_format_matches(req, cia)) return 0;
+    size_t len = strlen(path), i;
+    json_t *step;
+    u64 mask = 0;
+    json_array_foreach(forge_mode_data(a->id), i, step) {
+        if (i >= 64 || !install_format_matches(step, cia)) continue;
+        const char *dir = str(step, "unpackTo"), *out = str(step, "output");
+        bool match = dir ? !strncasecmp(path, dir, strlen(dir)) &&
+                           json_object_get(json_object_get(step, "members"), path + strlen(dir)) != NULL
+                         : out && (path[len-1] == '/' ? !strncasecmp(path, out, len) : !strcasecmp(path, out));
+        if (match) mask |= 1ULL << i;
+    }
+    return mask;
+}
+
+Job *install_repair(App *a, bool cia, bool experimental, u64 mask) {
+    if (!a || !mask) return NULL;
+    json_t *plan = json_array(), *step;
+    if (!plan) return NULL;
+    size_t i;
+    u64 remaining = mask;
+    json_array_foreach(forge_mode_data(a->id), i, step) {
+        if (i >= 64 || !(mask & (1ULL << i))) continue;
+        if (!install_format_matches(step, cia) || !json_is_true(json_object_get(step, "personal")) ||
+            !str(step, "type") || strcmp(str(step, "type"), "downloadUrl") || json_array_append(plan, step)) break;
+        remaining &= ~(1ULL << i);
+    }
+    Job *job = remaining ? NULL : install_start_plan(a, cia, experimental, plan, mask);
+    json_decref(plan);
+    return job;
 }
 
 Job *install_job(App *a) {

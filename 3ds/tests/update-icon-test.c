@@ -1,4 +1,5 @@
 #include "update_icon.h"
+#include "icon_geometry.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +28,17 @@ static void picture(const char *dir, const char *name, const UpdateIcon *icon, f
     fclose(f);
 }
 int main(int argc, char **argv) {
+    // Every game tile and every intermediate installation size. Adding
+    // a frame moves its outer edge but keeps all four arc centres fixed.
+    for (int side = 1; side <= 74; side++) for (int pad = 0; pad <= 6; pad++) {
+        IconBox b = icon_box(13.46f, 19.52f, side + .21f), edge = icon_expand(b, pad);
+        assert(b.x == 13 && b.y == 20 && b.side == side && b.radius <= side / 2);
+        assert(edge.side == side + 2*pad);
+        assert(edge.x + edge.radius == b.x + b.radius && edge.y + edge.radius == b.y + b.radius);
+        assert(edge.x + edge.side - edge.radius == b.x + side - b.radius);
+        assert(edge.y + edge.side - edge.radius == b.y + side - b.radius);
+    }
+    assert(icon_box(0,0,44).radius == 10 && icon_expand(icon_box(0,0,64),4).radius == 19);
     const char *dir = argc > 1 ? argv[1] : NULL;
     uint8_t before[40][40], after[40][40];
     // Every state can be interrupted without a discontinuity at the handoff.

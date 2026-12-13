@@ -29,6 +29,7 @@ typedef struct {
 typedef struct {
     App *app;
     bool cia, experimental, reported, uninstall;
+    u64 repair_mask; // authenticated data step indices only, never installs a title
     char tag[128];
     u64 serial;
     volatile bool commit_pending, commit_ack;
@@ -66,6 +67,8 @@ void install_init(void);
 void install_stop(void); // shutdown: cancel and wake the worker, without waiting
 void install_exit(void);
 Job *install_start(App *a, bool cia, bool experimental);
+u64 install_repair_mask(App *a, bool cia, json_t *requirement);
+Job *install_repair(App *a, bool cia, bool experimental, u64 mask);
 Job *install_job(App *a);
 Job *install_active(void);
 /** At start the worker first settles an installation interrupted last time (power, reset). */
