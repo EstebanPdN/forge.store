@@ -4931,7 +4931,7 @@
       "fullTitle": "DuskLight 3DS · Twilight Princess",
       "category": "forge",
       "author": "EstebanPdN",
-      "credits": "Dusklight (TwilitRealm), zeldaret/tp, Aurora, OpenDSP",
+      "credits": "Dusklight (TwilitRealm), Dusklight Dual-Screen (igawa6), zeldaret/tp, Aurora, OpenDSP",
       "origin": {
         "platform": "GameCube",
         "year": 2006
@@ -5108,28 +5108,36 @@
           },
           "notes": {
             "es": [
-              "Consulta el historial completo en GitHub."
+              "Nueva interfaz táctil en la pantalla inferior: corazones, A/B, Midna, objetos, mapa y colección. Basada en Dusklight Dual-Screen de igawa6.",
+              "Más rápida: 28 FPS de media frente a 25,3 en las mismas 80 salas. Sigue siendo una beta: las zonas grandes van a 22-25 FPS."
             ],
             "en": [
-              "Read the full changelog on GitHub."
+              "New touch interface on the lower screen: hearts, A/B, Midna, items, map and collection. Based on igawa6's Dusklight Dual-Screen.",
+              "Faster: 28 FPS on average against 25.3 in the same 80 rooms. Still a beta: large areas run at 22-25 FPS."
             ],
             "pt": [
-              "Veja o histórico completo no GitHub."
+              "Nova interface de toque na tela inferior: corações, A/B, Midna, itens, mapa e coleção. Baseada no Dusklight Dual-Screen de igawa6.",
+              "Mais rápida: 28 FPS em média contra 25,3 nas mesmas 80 salas. Ainda é uma beta: as áreas grandes rodam a 22-25 FPS."
             ],
             "it": [
-              "Leggi il changelog completo su GitHub."
+              "Nuova interfaccia touch sullo schermo inferiore: cuori, A/B, Midna, oggetti, mappa e collezione. Basata su Dusklight Dual-Screen di igawa6.",
+              "Più veloce: 28 FPS di media contro 25,3 nelle stesse 80 stanze. È ancora una beta: le aree grandi girano a 22-25 FPS."
             ],
             "fr": [
-              "Consultez l’historique complet sur GitHub."
+              "Nouvelle interface tactile sur l’écran inférieur : cœurs, A/B, Midna, objets, carte et collection. Basée sur Dusklight Dual-Screen d’igawa6.",
+              "Plus rapide : 28 FPS en moyenne contre 25,3 dans les mêmes 80 salles. C’est encore une bêta : les grandes zones tournent à 22-25 FPS."
             ],
             "de": [
-              "Den vollständigen Changelog gibt es auf GitHub."
+              "Neue Touch-Oberfläche auf dem unteren Bildschirm: Herzen, A/B, Midna, Items, Karte und Sammlung. Basiert auf Dusklight Dual-Screen von igawa6.",
+              "Schneller: im Schnitt 28 FPS statt 25,3 in denselben 80 Räumen. Weiterhin eine Beta: große Gebiete laufen mit 22-25 FPS."
             ],
             "ru": [
-              "Полный список изменений — на GitHub."
+              "Новый сенсорный интерфейс на нижнем экране: сердца, A/B, Мидна, предметы, карта и коллекция. Основан на Dusklight Dual-Screen от igawa6.",
+              "Быстрее: в среднем 28 FPS против 25,3 в тех же 80 комнатах. Это всё ещё бета: большие области идут на 22-25 FPS."
             ],
             "ja": [
-              "変更履歴の全文は GitHub をご覧ください。"
+              "下画面に新しいタッチ操作のインターフェース：ハート、A/B、ミドナ、アイテム、マップ、コレクション。igawa6氏のDusklight Dual-Screenがベースです。",
+              "高速化：同じ80部屋で平均25.3から28 FPSに。まだベータ版です：広いエリアは22〜25 FPSです。"
             ]
           },
           "assetUpdated": "2026-12-13T18:41:36Z",
