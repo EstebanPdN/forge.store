@@ -65,6 +65,7 @@ CommonCrypto, so the full queue suite is macOS-specific.
 ```sh
 python3 tools/check-repository.py
 python3 3ds/tests/catalog-host.py
+python3 3ds/tests/run-catalog-stars.py
 python3 3ds/tests/run-install-integrity.py
 python3 3ds/tests/run-install-recovery.py
 python3 3ds/tests/run-detect.py

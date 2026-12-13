@@ -52,7 +52,7 @@ files tell you exactly which file to place on the SD card.
   </tr>
   <tr>
     <td width="50%" valign="top"><strong>Made for two screens</strong><br>400×240 above, 320×240 touch below, crisp native type, light and dark themes and eight languages.</td>
-    <td width="50%" valign="top"><strong>Keep it current</strong><br>Built-in store updates on every launch, and update marks for apps you installed with FBI or Universal-Updater too.</td>
+    <td width="50%" valign="top"><strong>Keep it current</strong><br>Built-in updates and update marks for apps installed with FBI or Universal-Updater. GitHub stars refresh every 30 minutes and stay available offline.</td>
   </tr>
 </table>
 

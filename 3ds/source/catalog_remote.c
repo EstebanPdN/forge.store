@@ -5,6 +5,7 @@
 #include "reader_cache.h"
 #include <time.h>
 #include "site_progress.h"
+#include "catalog_stars.h"
 #include "store_version.h"
 // The repository's catalog is kept current by a scheduled GitHub Action that follows
 // every listed repository and my website's Progress page. The store reads that file from raw.githubusercontent.com
@@ -21,7 +22,7 @@ static json_t *result;
 static SiteProgress site[SITE_PROGRESS_MAX];  // worker writes before ready, main reads after
 static int site_count;
 static bool site_done;
-static char note[128] = "idle";  // last outcome, for the test log
+static char worker_note[128], note[128] = "idle";  // last outcome, for the test log
 static float next_at;
 typedef struct { char *data; size_t length, capacity; } Buffer;
 static bool stopped(void) { return __atomic_load_n(&stop, __ATOMIC_ACQUIRE); }
@@ -76,17 +77,106 @@ static char *fetch(const char *url, size_t *length) {
     curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &code);
     curl_easy_cleanup(c);
     if (rc != CURLE_OK || code != 200 || !b.data || stopped()) {
-        snprintf(note, sizeof note, "%.48s: curl %d http %ld", url + 8, (int)rc, code);
+        snprintf(worker_note, sizeof worker_note, "%.48s: curl %d http %ld", url + 8, (int)rc, code);
         free(b.data);
         return NULL;
     }
     *length = b.length;
     return b.data;
 }
+// The remote worker owns this snapshot until joined. Never pass a live App
+// or a borrowed catalog string to the worker.
+static json_t *stars;
+static unsigned star_hits;
+static float stars_at;
+enum RemoteTask { LOCAL_CATALOG, LIVE_CATALOG, LIVE_STARS };
+static enum RemoteTask task;
+
+static const char *stars_repo(json_t *app) {
+    const char *name = json_string_value(json_object_get(app, "starsRepo"));
+    return name ? name : json_string_value(json_object_get(app, "repo"));
+}
+static void stars_prepare(void) {
+    // Include hidden entries in the snapshot without making them visible.
+    stars = json_object();
+    size_t i;
+    json_t *app;
+    json_array_foreach(json_object_get(CATALOG, "apps"), i, app) {
+        const char *name = stars_repo(app);
+        json_t *n = json_object_get(app, "stars");
+        if (star_repo_valid(name))
+            json_object_set_new(stars, name, star_count_valid(n) ? json_integer(json_integer_value(n)) : json_null());
+    }
+}
+static void stars_sync(bool offline) {
+    char path[160];
+    snprintf(path, sizeof path, DATA_DIR "/stars-%lld.cache", STORE_BUILD);
+    size_t length = 0;
+    star_hits = 0;
+    if (offline) {
+        char *data = reader_cache_load(path, UINT64_MAX-1, UINT64_MAX, STAR_CACHE_LIMIT, &length);
+        json_t *cached = data ? json_loadb(data, length, JSON_REJECT_DUPLICATES, NULL) : NULL;
+        free(data);
+        const char *key; json_t *value;
+        json_object_foreach(cached, key, value)
+            if (json_object_get(stars, key) && star_count_valid(value)) json_object_set(stars, key, value);
+        json_decref(cached);
+        return;
+    }
+    const char *names[MAX_APPS], *name; json_t *value;
+    size_t count = 0;
+    json_object_foreach(stars, name, value) {
+        if (count < MAX_APPS) names[count++] = name;
+    }
+    for (size_t i = 0; i < count && !stopped();) {
+        char url[STAR_URL];
+        size_t batch = star_query(names+i, count-i, url);
+        if (!batch) break;
+        char *body = fetch(url, &length);
+        if (!body) break; // offline or rate limited: don't keep retrying
+        json_t *page = json_loadb(body, length, JSON_REJECT_DUPLICATES, NULL);
+        free(body);
+        star_hits += star_merge(stars, names+i, batch, page);
+        json_decref(page);
+        i += batch;
+    }
+    if (star_hits && !stopped()) {
+        char *data = json_dumps(stars, JSON_COMPACT);
+        if (data) reader_cache_save(path, (uint64_t)time(NULL), data, strlen(data), STAR_CACHE_LIMIT);
+        free(data);
+    }
+}
+static void stars_apply(void) {
+    size_t i;
+    json_t *entry;
+    json_array_foreach(json_object_get(CATALOG, "apps"), i, entry) {
+        const char *name = stars_repo(entry);
+        json_t *n = name ? json_object_get(stars, name) : NULL;
+        if (star_count_valid(n)) json_object_set(entry, "stars", n);
+    }
+    for (int i = 0; i < BUILTIN_APPS; i++) {
+        App *app = &APPS[i];
+        const char *name = stars_repo(app->j);
+        json_t *n = name ? json_object_get(stars, name) : NULL;
+        if (!star_count_valid(n)) continue;
+        app->stars = (int)json_integer_value(n);
+        app->has_stars = true;
+    }
+    // The cards read the fields on every draw. No list rebuild or SD rescan.
+    if (task == LIVE_STARS && (star_hits || !worker_note[0]))
+        snprintf(worker_note, sizeof worker_note, "stars=%u/%u", star_hits, (unsigned)json_object_size(stars));
+    json_decref(stars);
+    stars = NULL;
+}
+
 static void run(void *ctx) {
-    bool cache_only = ctx != NULL;
+    (void)ctx;
+    worker_note[0] = 0;
     size_t n = 0;
-    if (cache_only) {
+    if (task == LIVE_STARS) {
+        stars_sync(false);
+    } else if (task == LOCAL_CATALOG) {
+        stars_sync(true);
         char *cached = reader_cache_load(CACHE, (uint64_t)time(NULL), UINT64_MAX, LIMIT, &n);
         if (cached) { result = parse(cached, n); free(cached); }
     } else {
@@ -100,7 +190,7 @@ static void run(void *ctx) {
         if (!site_done && !stopped()) {
             char *page = fetch(SITE, &n);
             if (page) { site_count = site_progress_parse(page, n, site, SITE_PROGRESS_MAX); free(page);
-                snprintf(note, sizeof note, "catalog=%s site cards=%d", result ? "ok" : "failed", site_count); }
+                snprintf(worker_note, sizeof worker_note, "catalog=%s site cards=%d", result ? "ok" : "failed", site_count); }
             site_done = true;
         }
     }
@@ -174,17 +264,26 @@ static bool apply_progress(void) {
 }
 bool catalog_remote_pump(bool may_apply) {
     bool installing = install_active() != NULL;
-    if (!worker && !ready && NOW >= next_at && !installing) {
+    if (!worker && !ready && (NOW >= next_at || NOW >= stars_at) && !installing && !stopped()) {
         s32 priority = 0x30;
         svcGetThreadPriority(&priority, CUR_THREAD_HANDLE);
-        // First the copy saved from the last launch (works offline), then the network.
-        bool cache_first = !from_cache_done;
-        from_cache_done = true;
-        worker = threadCreate(run, cache_first ? (void *)1 : NULL, 32 * 1024, priority + 2, -2, false);
-        next_at = cache_first ? NOW : NOW + PERIOD;
+        // Separate passes let release updates reach the UI before the star queries.
+        task = !from_cache_done ? LOCAL_CATALOG : NOW >= next_at ? LIVE_CATALOG : LIVE_STARS;
+        if (task != LIVE_CATALOG) stars_prepare();
+        worker = threadCreate(run, NULL, 40 * 1024, priority + 2, -2, false);
+        if (!worker) {
+            json_decref(stars); stars = NULL;
+            next_at = stars_at = NOW + 5;
+            return false;
+        }
+        if (task == LOCAL_CATALOG) from_cache_done = true;
+        if (task == LIVE_CATALOG) next_at = NOW + PERIOD;
+        if (task == LIVE_STARS) stars_at = NOW + PERIOD;
     }
     if (!may_apply || installing || !__atomic_load_n(&ready, __ATOMIC_ACQUIRE)) return false;
     if (worker) { if (!thread_done(&worker)) return false; }
+    if (stars) stars_apply();
+    if (worker_note[0]) snprintf(note, sizeof note, "%s", worker_note);
     bool changed = result && apply(result);
     changed |= apply_progress();
     json_decref(result);
@@ -197,6 +296,7 @@ void catalog_remote_stop(void) { __atomic_store_n(&stop, true, __ATOMIC_RELEASE)
 void catalog_remote_exit(void) {
     catalog_remote_stop();
     if (!thread_reap(&worker)) return;
+    json_decref(stars); stars = NULL;
     json_decref(result);
     result = NULL;
 }

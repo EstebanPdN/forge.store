@@ -15,7 +15,7 @@ Universal-Updater; 3ds/source/detect.c): each release's CIA title and version, r
 the first bytes of its CIA, and the Universal-DB entry of the same repository (title IDs,
 installed files and the name Universal-Updater records it under).
 
-Usage: python3 tools/sync-releases.py [--check]
+Usage: python3 tools/sync-releases.py [--check] [--stars-only]
 Needs an authenticated `gh`. Writes catalog/forge-store.json and 3ds/romfs/catalog.json.
 """
 import json, pathlib, re, struct, subprocess, sys, urllib.request
@@ -349,9 +349,53 @@ def extracted_3dsx(app):
     return paths
 
 
+def sync_stars(data):
+    """Refresh the offline snapshot, including pinned repos and ports without releases."""
+    apps = [a for a in data['apps'] if re.fullmatch(r'[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+', a.get('repo') or '')]
+    fields = ['p%d:repository(owner:"%s",name:"%s"){nameWithOwner stargazerCount isPrivate}' %
+              (i, *a['repo'].split('/')) for i, a in enumerate(apps)]
+    if not fields:
+        return False
+    try:
+        response = subprocess.run(['gh', 'api', 'graphql', '-f', 'query={' + ' '.join(fields) + '}'],
+                                  capture_output=True, text=True, timeout=45)
+        # GraphQL can return the other repositories when a single repo goes away.
+        rows = json.loads(response.stdout).get('data') or {}
+    except (subprocess.TimeoutExpired, ValueError):
+        rows = {}
+    changed = False
+    for i, app in enumerate(apps):
+        row = rows.get(f'p{i}') or {}
+        count, name = row.get('stargazerCount'), row.get('nameWithOwner')
+        if row.get('isPrivate') is not False or type(count) is not int or not 0 <= count <= 2147483647 or not name:
+            print(app['id'], 'stars unavailable, keeping last count')
+            continue
+        # The offline reader keys its snapshots by the original repo URL.
+        if app.get('stars') != count or app.get('starsRepo', app['repo']) != name:
+            print(app['id'], f'stars: {app.get("stars")} -> {count}')
+            app['stars'] = count
+            if name != app['repo']:
+                app['starsRepo'] = name
+            else:
+                app.pop('starsRepo', None)
+            changed = True
+    return changed
+
+
 def main():
     check = '--check' in sys.argv
     data = json.loads(CATALOG.read_text())
+    changed = sync_stars(data)
+    if '--stars-only' not in sys.argv:
+        changed |= sync_catalog(data)
+    if check:
+        raise SystemExit(1 if changed else 0)
+    if changed:
+        CATALOG.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+        BUNDLED.write_bytes(CATALOG.read_bytes())
+
+
+def sync_catalog(data):
     changed = False
     for app in data['apps']:
         rels = app.get('releases')
@@ -394,11 +438,7 @@ def main():
         elif card and card not in progress:
             print(app['id'], f'progress card {card} not found on the website; kept {app.get("progress")}')
     changed |= sync_detection(data)
-    if check:
-        raise SystemExit(1 if changed else 0)
-    if changed:
-        CATALOG.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
-        BUNDLED.write_bytes(CATALOG.read_bytes())
+    return changed
 
 
 if __name__ == '__main__':

@@ -21,6 +21,7 @@
 #include "rom_find.h"
 #include "universal_sync.h"
 #include "catalog_remote.h"
+#include "catalog_stars.h"
 #include "remote_image.h"
 #include "icon_geometry.h"
 #include "github_prefetch.h"

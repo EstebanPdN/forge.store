@@ -932,7 +932,20 @@ static void gh_poll(void) {
                 else if(i==0) {
                     json_decref(gh_meta);gh_meta=j;j=NULL;
                     if(!gh_user) {snprintf(gh_branch,sizeof gh_branch,"%s",*jstr(gh_meta,"default_branch")?jstr(gh_meta,"default_branch"):"main");
-                        for(int a=0;a<NAPPS;a++)if(APPS[a].repo&&!strcmp(APPS[a].repo,gh_name)){APPS[a].stars=json_integer_value(json_object_get(gh_meta,"stargazers_count"));APPS[a].has_stars=true;}}
+                        // The reader can return an old bundled response. Curated counts
+                        // belong to the catalog worker, even after opening the README.
+                        for (int a = 0; a < NAPPS; a++) {
+                            App *app = &APPS[a];
+                            if (!app->repo || strcmp(app->repo, gh_name)) continue;
+                            json_t *n = json_object_get(gh_meta, "stargazers_count");
+                            if (a < BUILTIN_APPS && app->has_stars)
+                                json_object_set_new(gh_meta, "stargazers_count", json_integer(app->stars));
+                            else if (star_count_valid(n)) {
+                                app->stars = (int)json_integer_value(n);
+                                app->has_stars = true;
+                            }
+                        }
+                    }
                 } else if(gh_user&&i==1) {
                     gh_repos=json_array();size_t ri;json_t *r;json_array_foreach(j,ri,r) if(!json_is_true(json_object_get(r,"fork")))json_array_append(gh_repos,r);
                 } else if(i==2) {gh_releases=j;j=NULL;}

@@ -1,17 +1,17 @@
 {
-  "store_build": 2026121301,
+  "store_build": 2026121302,
   "version": "1.6.3",
   "kind": "public build",
   "debug_dumps": false,
   "dump_upload": false,
   "files": {
     "forge-store.cia": {
-      "bytes": 11011008,
-      "sha256": "c4e94d7878c78e1eb6f237a6cadac4d5abca02317359265006f06071291656c1"
+      "bytes": 11015104,
+      "sha256": "fb6a8459a6d736a2d2bd5b655f6e85ab3266d163490204fb9ec77f20d9a7a090"
     },
     "forge-store.3dsx": {
-      "bytes": 11682848,
-      "sha256": "5a235737b68a404b632f50976427f081875a2bb2c0eea1d7609163a3358aac98"
+      "bytes": 11686256,
+      "sha256": "2f3b6ac8e48c7a84c5b0dde3cd9613b4b17d2814aa00dc62814a0f70dde817fa"
     }
   },
   "source_sha256": {
@@ -29,8 +29,9 @@
     "3ds/source/bench.h": "e0c21c73ab86de97795e140614dfc9bac5827085581d65de264a6bf398878282",
     "3ds/source/catalog.c": "261230dc33a84fc43bcaf095901d774a129dc9c39dce05503174b36c053bd3c9",
     "3ds/source/catalog.h": "f1e58d229d4b7add6324ed1184c1ceb7c520b2a135f0216340332fe5aee452c0",
-    "3ds/source/catalog_remote.c": "976b14d6188914e3dbb6fb6d9f6b4359a3c3a9615e5237982799e92361fa046c",
+    "3ds/source/catalog_remote.c": "746302c4f73138a9caf3e79368f3e35cc0001e7096222ab3355f849fa1fb75c2",
     "3ds/source/catalog_remote.h": "d777fa46b4b1a56e7322057e5009db8b4be45ab1e7a31b3eb511f32cd930fa7f",
+    "3ds/source/catalog_stars.h": "32b0d098acaefa6ab6371fd66df808832fe2682f0610446f8b38cb4f7baca2a5",
     "3ds/source/catalog_sync.c": "6d39baf878dd3dadc4505d10bcef50fd4a9ff6b40ae34a85243a990b5bfccd6a",
     "3ds/source/catalog_sync.h": "f32648b568f0daca20285fe3a5c6402a47fe5ecaaec24a92fc8c241f7a9a92d6",
     "3ds/source/common.h": "7d1fc56522a129a8cb343d7e153cb608792263f2c8e21e53c8256c7ae862ac80",
@@ -87,7 +88,7 @@
     "3ds/source/music_stream.h": "1fd72b175a5447f93cb533b4df93c2a4b4501fe290eb972a26f6922b8aac7348",
     "3ds/source/network.c": "cce6cf673c873da5f0dc7bdeddde08e1405139318afe99c172938c33ffa9bf7f",
     "3ds/source/network.h": "0d2df051e04ebf5f72b817622d8dee2726c28291fd048c7f2068f772f1b384df",
-    "3ds/source/panels.inc": "facb921270ccc06190fb46151838cf6e8169ea816367ad029d6e2e1197b751f5",
+    "3ds/source/panels.inc": "43e650b18f3e2483f0a8d28aa95e01e2fad1ab28040015e860162f82501cef62",
     "3ds/source/reader_cache.c": "62b28b144bffc02a7704223a68f2bb887c5c2bc3f05642144851cb5ad7a2bfe3",
     "3ds/source/reader_cache.h": "3316979343cc71b1e6e94a40356319ce62984b9cb6e867cbb1fc313a84716e66",
     "3ds/source/reader_image.c": "126ce3d1f43ebd2a583933dedc91d91919cd91a3e2f3fabce2b9957789a112f9",
@@ -96,7 +97,7 @@
     "3ds/source/remote_image.h": "464d25ccd680e7e13978cf7a7d89f676fa40ad8215399fcf8b6d8f47178e5833",
     "3ds/source/rom_find.c": "a7c1ee89ef687db4422777ce66456731bb18df734f5efcd1fba572197dbeae29",
     "3ds/source/rom_find.h": "dea6ebc8f3394c0d96101be3dab66d8528f6f30155efc1504947c9a20600a720",
-    "3ds/source/scenes.c": "a56c6b6bc14dc8e92e6e67af15f9eb1b8e4b0aa15fe5d2573aceb2ebad1a4946",
+    "3ds/source/scenes.c": "839587b8671528f20903f17f8216ad4b764302757e9d450230a889def559a842",
     "3ds/source/scenes.h": "7459b120afce79791b4fd9068560275ddf177ca4693ee3846221f89c85d77b8f",
     "3ds/source/sd_usage.c": "546e020a18071bf5ea6e31fedea8c7267d96e62f2b64203158dad26d6e4dcb94",
     "3ds/source/sd_usage.h": "8757e3b3afbb761b13c046f4c82fa80816969d6117240f07451b580e045c76df",
@@ -104,7 +105,7 @@
     "3ds/source/store_update.c": "2b64cfc9251b08040686f958a16ead326f8883896918cf271eb352395386d100",
     "3ds/source/store_update.h": "b116d8a41b3679781acbd5282ecfa2ecdeced3734d6f8a3dd951213d8bfa3a1c",
     "3ds/source/store_update_policy.h": "b38a35d811ea7fc73a17c07faaf5d38102fa4bf064a4dce61a11659d9ab9cb63",
-    "3ds/source/store_version.h": "51ac3a178fbc1ae987c83c495b12cc44753cddc68449ce916a7bdb78cdf413a5",
+    "3ds/source/store_version.h": "b853de6c8bb8af14a957d6ffae1c2f9d98b0b3bf4bddef50cf314c2b46e39372",
     "3ds/source/texture_stream.inc": "541be5e59951f4f31aaf1a161910c9df0334d2d202082b483a090304101b91fc",
     "3ds/source/tls_clock.inc": "ab74a9d1ff79719a441dd40e5442850ee56211c87fa0886d9181b33650108e3e",
     "3ds/source/universal_convert.c": "32ab7b60d898505d2e3cd7d3c5d4b59652db79404d715a2922f1c60d23b3ecbe",

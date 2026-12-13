@@ -107,6 +107,20 @@ Three layers keep the catalog on the releases each repository publishes, with no
    lists every 30 minutes; GitHub answers unchanged lists with 304. A rate limit pauses it for
    ten minutes instead of stopping it.
 
+The catalog includes a GitHub star count for each curated repository. The Action
+updates the bundled counts, including pinned ports and projects without releases.
+Run `python3 tools/sync-releases.py --stars-only` for a snapshot without changing release data.
+A renamed repository can use `starsRepo` for its current GitHub name while its original
+URL still identifies the bundled README.
+
+On launch the store reads its last counts from the SD card. After refreshing releases
+it queries GitHub directly in batches of up to nine repositories. This runs again every
+30 minutes while the store is open. The worker waits for active installs before starting
+a pass. Only matches by full repository name can replace a count. Missing results and
+network errors leave the previous values intact. Zero is a valid count. The cache belongs
+to the current store build so an older snapshot cannot override a new installation.
+Universal-DB entries use their own catalog refresh.
+
 The Action also keeps what the store needs to recognize apps installed without it: each
 release's CIA title and version (read from the first bytes of its CIA), the Universal-DB entry
 of the same repository (title IDs, installed files and the name Universal-Updater records it

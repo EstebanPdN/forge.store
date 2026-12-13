@@ -2,6 +2,7 @@
 
 ## forge.store 1.6.3
 
+- GitHub stars refresh in the background when you open the store and every 30 minutes. The last counts stay on your SD card for offline use.
 - Open checks the SD card again before starting a game. If a required file is missing, the store shows where it goes. With Forge Mode enabled, you can download supported files again without reinstalling the game.
 - The white frames around game icons follow the corners at every size, including during installation.
 - DuskLight now installs beta-03, with a new touch interface on the lower screen and faster rendering. Your beta-02 files and saves still work.
