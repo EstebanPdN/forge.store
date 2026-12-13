@@ -3962,24 +3962,24 @@
       },
       "releases": {
         "stable": {
-          "tag": "v1.5.2",
-          "date": "2026-12-03",
+          "tag": "v1.5.4",
+          "date": "2026-12-12",
           "assets": {
             "3dsx": {
               "name": "Celeste3DS.3dsx",
-              "size": 2024828,
-              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.2/Celeste3DS.3dsx",
-              "sha256": "30d3bf1187a5a135c8934895bbd50b571a1f436e0dcab82bee5752380064ab7e"
+              "size": 2063388,
+              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.4/Celeste3DS.3dsx",
+              "sha256": "39681eb3189efa77b332fdcb1124abe68e609e1d74c90b87c8faaa70141519bf"
             },
             "cia": {
               "name": "Celeste3DS.cia",
-              "size": 1438656,
-              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.2/Celeste3DS.cia",
-              "sha256": "3cf1489f6a2d8d7f82a52ea64ada4d13fc4ddad4cc0e69dcac4430b9631e836e"
+              "size": 1463232,
+              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.4/Celeste3DS.cia",
+              "sha256": "dd35553a5f6463435db3ba73c1647f42f44adf9b1e7a926910a85315461944f1"
             }
           },
-          "publishedAt": "2026-12-03T23:52:29Z",
-          "assetUpdated": "2026-12-03T23:52:28Z",
+          "publishedAt": "2026-12-12T21:45:57Z",
+          "assetUpdated": "2026-12-12T21:45:56Z",
           "notes": {
             "es": [
               "Consulta el historial completo en GitHub."
@@ -6558,19 +6558,19 @@
       "releases": {
         "stable": {
           "tag": "rolling",
-          "date": "2026-11-14",
+          "date": "2026-12-12",
           "assets": {
             "cia": {
               "name": "Goemon64Recompiled3D-3ds.cia",
-              "size": 5422016,
+              "size": 5468608,
               "url": "https://github.com/oneup03/Goemon64Recomp3D/releases/download/rolling/Goemon64Recompiled3D-3ds.cia",
-              "sha256": "441982c9ad903ebcbb623ffcdc6476f010ca971fa0e0ffb9fd1067522b812733"
+              "sha256": "9665210017ef139e844a33158ea0fa1d5f8a831530e2f8bd66e0c6348b705092"
             },
             "3dsx": {
-              "name": "Goemon64Recompiled3D-3ds-3f1013a.zip",
-              "size": 3730693,
-              "url": "https://github.com/oneup03/Goemon64Recomp3D/releases/download/rolling/Goemon64Recompiled3D-3ds-3f1013a.zip",
-              "sha256": "40706133820361f6273e037ff6d991eed5e7b287f1b6055e601482674494e3ec"
+              "name": "Goemon64Recompiled3D-3ds-abb70c7.zip",
+              "size": 3772087,
+              "url": "https://github.com/oneup03/Goemon64Recomp3D/releases/download/rolling/Goemon64Recompiled3D-3ds-abb70c7.zip",
+              "sha256": "8f928c1fb2ace4789a19a1beb9fa978111bb6de0ecce1f4bdfe2eeb35ef31294"
             }
           },
           "notes": {
@@ -6626,21 +6626,21 @@
         "3dsx": [
           {
             "type": "downloadUrl",
-            "name": "Goemon64Recompiled3D-3ds-3f1013a.zip",
-            "url": "https://github.com/oneup03/Goemon64Recomp3D/releases/download/rolling/Goemon64Recompiled3D-3ds-3f1013a.zip",
-            "output": "%TMP%/Goemon64Recompiled3D-3ds-3f1013a.zip",
-            "size": 3730693,
-            "sha256": "40706133820361f6273e037ff6d991eed5e7b287f1b6055e601482674494e3ec"
+            "name": "Goemon64Recompiled3D-3ds-abb70c7.zip",
+            "url": "https://github.com/oneup03/Goemon64Recomp3D/releases/download/rolling/Goemon64Recompiled3D-3ds-abb70c7.zip",
+            "output": "%TMP%/Goemon64Recompiled3D-3ds-abb70c7.zip",
+            "size": 3772087,
+            "sha256": "8f928c1fb2ace4789a19a1beb9fa978111bb6de0ecce1f4bdfe2eeb35ef31294"
           },
           {
             "type": "extractFile",
-            "file": "%TMP%/Goemon64Recompiled3D-3ds-3f1013a.zip",
+            "file": "%TMP%/Goemon64Recompiled3D-3ds-abb70c7.zip",
             "input": "^3ds/Goemon64",
             "output": "/3ds/Goemon64"
           },
           {
             "type": "deleteFile",
-            "file": "%TMP%/Goemon64Recompiled3D-3ds-3f1013a.zip"
+            "file": "%TMP%/Goemon64Recompiled3D-3ds-abb70c7.zip"
           },
           {
             "type": "requireFile",
