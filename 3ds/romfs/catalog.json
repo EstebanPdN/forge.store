@@ -4028,7 +4028,7 @@
       "status": "released",
       "repo": "platonovns/sh-3ds",
       "sourceUrl": "https://github.com/platonovns/sh-3ds",
-      "stars": 8,
+      "stars": 9,
       "icon": "assets/community/silenthill/icon.webp",
       "banner": {
         "gradient": [
@@ -4042,29 +4042,29 @@
         "logo": "assets/community/silenthill/logo.webp"
       },
       "tagline": {
-        "es": "Silent Hill nativo para New Nintendo 3DS, con mapa en la pantalla táctil.",
-        "en": "Native Silent Hill for New Nintendo 3DS with a touchscreen map.",
-        "pt": "Silent Hill nativo para New Nintendo 3DS, com mapa na tela tátil.",
-        "it": "Silent Hill nativo per New Nintendo 3DS, con mappa sul touch screen.",
-        "fr": "Silent Hill natif sur New Nintendo 3DS avec carte tactile.",
-        "de": "Nativer Silent-Hill-Port für New Nintendo 3DS mit Touchscreen-Karte.",
-        "ru": "Нативный Silent Hill для New Nintendo 3DS с картой на сенсорном экране.",
-        "ja": "タッチ画面にマップを表示する New Nintendo 3DS 向け Silent Hill 移植。"
+        "es": "Silent Hill nativo para Old y New 3DS, con 3D estereoscópico y cámaras nuevas en New 3DS.",
+        "en": "Native Silent Hill for Old and New 3DS, with stereoscopic 3D and new cameras on New 3DS.",
+        "pt": "Silent Hill nativo para Old e New 3DS, com 3D estereoscópico e novas câmeras no New 3DS.",
+        "it": "Silent Hill nativo per Old e New 3DS, con 3D stereoscopico e nuove visuali su New 3DS.",
+        "fr": "Silent Hill natif sur Old et New 3DS, avec 3D stéréoscopique et nouvelles caméras sur New 3DS.",
+        "de": "Nativer Silent-Hill-Port für Old und New 3DS, mit stereoskopischem 3D und neuen Kameras auf New 3DS.",
+        "ru": "Нативный Silent Hill для Old и New 3DS со стереоскопическим 3D и новыми камерами на New 3DS.",
+        "ja": "Old・New 3DS 対応のネイティブ版 Silent Hill。New 3DS では立体視と新しいカメラに対応。"
       },
       "description": {
-        "es": "Silent Hill nativo para New Nintendo 3DS, con mapa en la pantalla táctil.",
-        "en": "Native Silent Hill for New Nintendo 3DS with a touchscreen map.",
-        "pt": "Silent Hill nativo para New Nintendo 3DS, com mapa na tela tátil.",
-        "it": "Silent Hill nativo per New Nintendo 3DS, con mappa sul touch screen.",
-        "fr": "Silent Hill natif sur New Nintendo 3DS avec carte tactile.",
-        "de": "Nativer Silent-Hill-Port für New Nintendo 3DS mit Touchscreen-Karte.",
-        "ru": "Нативный Silent Hill для New Nintendo 3DS с картой на сенсорном экране.",
-        "ja": "タッチ画面にマップを表示する New Nintendo 3DS 向け Silent Hill 移植。"
+        "es": "Port nativo de Silent Hill (1999) para Old y New 3DS. En Old 3DS usa la cámara original; empieza con el límite de 30 FPS. En New 3DS añade 3D estereoscópico y las cámaras TPS, sobre el hombro y primera persona. El mapa y el estado se ven en la pantalla táctil. Necesitas tu propia imagen del disco de EE. UU., Europa o Japón.",
+        "en": "Native port of Silent Hill (1999) for Old and New 3DS. Old 3DS keeps the original camera; start with the 30 FPS limit. New 3DS adds stereoscopic 3D and TPS, over-the-shoulder and First Person cameras. The map and status appear on the touchscreen. You need your own US, European or Japanese disc image.",
+        "pt": "Port nativo de Silent Hill (1999) para Old e New 3DS. No Old 3DS usa a câmera original; comece com o limite de 30 FPS. No New 3DS adiciona 3D estereoscópico e as câmeras TPS, sobre o ombro e primeira pessoa. O mapa e o status aparecem na tela tátil. Você precisa da sua própria imagem do disco dos EUA, da Europa ou do Japão.",
+        "it": "Port nativo di Silent Hill (1999) per Old e New 3DS. Su Old 3DS usa la visuale originale; inizia con il limite di 30 FPS. Su New 3DS aggiunge il 3D stereoscopico e le visuali TPS, sopra la spalla e in prima persona. Mappa e stato sono sul touch screen. Serve la tua immagine del disco USA, europeo o giapponese.",
+        "fr": "Portage natif de Silent Hill (1999) sur Old et New 3DS. Sur Old 3DS, il garde la caméra d’origine ; commencez avec la limite de 30 FPS. Sur New 3DS, il ajoute la 3D stéréoscopique et les caméras TPS, par-dessus l’épaule et à la première personne. La carte et l’état s’affichent sur l’écran tactile. Il vous faut votre propre image du disque américain, européen ou japonais.",
+        "de": "Nativer Port von Silent Hill (1999) für Old und New 3DS. Auf Old 3DS bleibt die Originalkamera; starte mit dem 30-FPS-Limit. Auf New 3DS kommen stereoskopisches 3D sowie TPS-, Schulter- und Ego-Kamera dazu. Karte und Status erscheinen auf dem Touchscreen. Du brauchst dein eigenes Disc-Abbild aus den USA, Europa oder Japan.",
+        "ru": "Нативный порт Silent Hill (1999) для Old и New 3DS. На Old 3DS остаётся оригинальная камера; начните с ограничения 30 FPS. На New 3DS добавлены стереоскопическое 3D и камеры TPS, из-за плеча и от первого лица. Карта и состояние показаны на сенсорном экране. Нужен собственный образ диска из США, Европы или Японии.",
+        "ja": "Silent Hill（1999）の Old・New 3DS 向けネイティブ移植。Old 3DS ではオリジナルのカメラを使用します。まずは 30 FPS 制限で始めてください。New 3DS では立体視と TPS、肩越し、一人称のカメラが追加されます。マップとステータスはタッチ画面に表示されます。北米・欧州・日本版のディスクイメージを各自で用意してください。"
       },
       "compat": {
-        "o3ds": false,
+        "o3ds": true,
         "n3ds": true,
-        "stereo": false
+        "stereo": true
       },
       "folder": "/3ds/silenthill/",
       "requires": [
@@ -4082,14 +4082,14 @@
           },
           "path": "/3ds/silenthill/sh1.bin",
           "help": {
-            "es": "Usa Silent Hill USA SLUS-00707 v1.1, en BIN/CUE MODE2/2352 de una pista.",
-            "en": "Use Silent Hill USA SLUS-00707 v1.1, as a single-track MODE2/2352 BIN/CUE.",
-            "pt": "Use Silent Hill USA SLUS-00707 v1.1 em BIN/CUE MODE2/2352 de faixa única.",
-            "it": "Usa Silent Hill USA SLUS-00707 v1.1 in BIN/CUE MODE2/2352 a traccia singola.",
-            "fr": "Utilisez Silent Hill USA SLUS-00707 v1.1 en BIN/CUE MODE2/2352 à piste unique.",
-            "de": "Verwende Silent Hill USA SLUS-00707 v1.1 als einspurige MODE2/2352-BIN/CUE.",
-            "ru": "Используйте Silent Hill USA SLUS-00707 v1.1 в формате BIN/CUE MODE2/2352 с одной дорожкой.",
-            "ja": "Silent Hill USA SLUS-00707 v1.1 の単一トラック MODE2/2352 BIN/CUE を使用してください。"
+            "es": "Usa tu disco de Silent Hill de EE. UU., Europa o Japón como BIN/CUE MODE2/2352 de una pista, llamado sh1.bin y sh1.cue.",
+            "en": "Use your US, European or Japanese Silent Hill disc as a single-track MODE2/2352 BIN/CUE named sh1.bin and sh1.cue.",
+            "pt": "Use seu disco de Silent Hill dos EUA, da Europa ou do Japão em BIN/CUE MODE2/2352 de faixa única, com os nomes sh1.bin e sh1.cue.",
+            "it": "Usa il tuo disco di Silent Hill USA, europeo o giapponese in BIN/CUE MODE2/2352 a traccia singola, chiamato sh1.bin e sh1.cue.",
+            "fr": "Utilisez votre disque Silent Hill américain, européen ou japonais en BIN/CUE MODE2/2352 à piste unique, nommé sh1.bin et sh1.cue.",
+            "de": "Verwende deine US-, europäische oder japanische Silent-Hill-Disc als einspurige MODE2/2352-BIN/CUE mit den Namen sh1.bin und sh1.cue.",
+            "ru": "Используйте свой диск Silent Hill из США, Европы или Японии в формате BIN/CUE MODE2/2352 с одной дорожкой, с именами sh1.bin и sh1.cue.",
+            "ja": "北米・欧州・日本版 Silent Hill のディスクを、単一トラック MODE2/2352 の BIN/CUE として sh1.bin と sh1.cue の名前で用意してください。"
           }
         },
         {
@@ -4106,14 +4106,14 @@
           },
           "path": "/3ds/silenthill/sh1.cue",
           "help": {
-            "es": "Usa Silent Hill USA SLUS-00707 v1.1, en BIN/CUE MODE2/2352 de una pista.",
-            "en": "Use Silent Hill USA SLUS-00707 v1.1, as a single-track MODE2/2352 BIN/CUE.",
-            "pt": "Use Silent Hill USA SLUS-00707 v1.1 em BIN/CUE MODE2/2352 de faixa única.",
-            "it": "Usa Silent Hill USA SLUS-00707 v1.1 in BIN/CUE MODE2/2352 a traccia singola.",
-            "fr": "Utilisez Silent Hill USA SLUS-00707 v1.1 en BIN/CUE MODE2/2352 à piste unique.",
-            "de": "Verwende Silent Hill USA SLUS-00707 v1.1 als einspurige MODE2/2352-BIN/CUE.",
-            "ru": "Используйте Silent Hill USA SLUS-00707 v1.1 в формате BIN/CUE MODE2/2352 с одной дорожкой.",
-            "ja": "Silent Hill USA SLUS-00707 v1.1 の単一トラック MODE2/2352 BIN/CUE を使用してください。"
+            "es": "Usa tu disco de Silent Hill de EE. UU., Europa o Japón como BIN/CUE MODE2/2352 de una pista, llamado sh1.bin y sh1.cue.",
+            "en": "Use your US, European or Japanese Silent Hill disc as a single-track MODE2/2352 BIN/CUE named sh1.bin and sh1.cue.",
+            "pt": "Use seu disco de Silent Hill dos EUA, da Europa ou do Japão em BIN/CUE MODE2/2352 de faixa única, com os nomes sh1.bin e sh1.cue.",
+            "it": "Usa il tuo disco di Silent Hill USA, europeo o giapponese in BIN/CUE MODE2/2352 a traccia singola, chiamato sh1.bin e sh1.cue.",
+            "fr": "Utilisez votre disque Silent Hill américain, européen ou japonais en BIN/CUE MODE2/2352 à piste unique, nommé sh1.bin et sh1.cue.",
+            "de": "Verwende deine US-, europäische oder japanische Silent-Hill-Disc als einspurige MODE2/2352-BIN/CUE mit den Namen sh1.bin und sh1.cue.",
+            "ru": "Используйте свой диск Silent Hill из США, Европы или Японии в формате BIN/CUE MODE2/2352 с одной дорожкой, с именами sh1.bin и sh1.cue.",
+            "ja": "北米・欧州・日本版 Silent Hill のディスクを、単一トラック MODE2/2352 の BIN/CUE として sh1.bin と sh1.cue の名前で用意してください。"
           }
         }
       ],
@@ -4127,15 +4127,15 @@
           {
             "type": "downloadRelease",
             "asset": "cia",
-            "output": "%TMP%/SH-3DS-v0.9.1.1.cia"
+            "output": "%TMP%/SH-3DS.cia"
           },
           {
             "type": "installCia",
-            "file": "%TMP%/SH-3DS-v0.9.1.1.cia"
+            "file": "%TMP%/SH-3DS.cia"
           },
           {
             "type": "deleteFile",
-            "file": "%TMP%/SH-3DS-v0.9.1.1.cia"
+            "file": "%TMP%/SH-3DS.cia"
           },
           {
             "type": "requireFile",
@@ -4164,26 +4164,68 @@
       },
       "releases": {
         "stable": {
-          "tag": "sh-3ds-v0.9.1.1",
-          "date": "2026-11-04",
+          "tag": "sh-3ds-v0.9.5",
+          "date": "2026-12-13",
           "assets": {
             "3dsx": {
-              "name": "SH-3DS-v0.9.1.1.3dsx",
-              "size": 3555676,
-              "url": "https://github.com/platonovns/sh-3ds/releases/download/sh-3ds-v0.9.1.1/SH-3DS-v0.9.1.1.3dsx",
-              "sha256": "9aaaa269dfab4e0c9bb4ba8a70d39fecf13e79d7cce9b348dce46c8e762ddc81"
+              "name": "SH-3DS-v0.9.5.3dsx",
+              "size": 4057536,
+              "url": "https://github.com/platonovns/sh-3ds/releases/download/sh-3ds-v0.9.5/SH-3DS-v0.9.5.3dsx",
+              "sha256": "3c40c606f9a2336e22570d64f08a60ae5db5e6cd51f7080610e2df7c10b960ce"
             },
             "cia": {
-              "name": "SH-3DS-v0.9.1.1.cia",
-              "size": 2507200,
-              "url": "https://github.com/platonovns/sh-3ds/releases/download/sh-3ds-v0.9.1.1/SH-3DS-v0.9.1.1.cia",
-              "sha256": "f54965942a3f2013cccb425d3efc44a45ff9dc1172aef149eb5422bd040d9bec"
+              "name": "SH-3DS-v0.9.5.cia",
+              "size": 2879424,
+              "url": "https://github.com/platonovns/sh-3ds/releases/download/sh-3ds-v0.9.5/SH-3DS-v0.9.5.cia",
+              "sha256": "dbbcc0fadbe930c5afbd17bb1465083dcb9412e06c7ccedcd4c5b6bc523c1ce5"
             }
           },
-          "publishedAt": "2026-11-04T18:16:40Z",
-          "assetUpdated": "2026-11-04T18:16:19Z",
+          "publishedAt": "2026-12-13T17:28:45Z",
+          "assetUpdated": "2026-12-13T17:28:23Z",
+          "notes": {
+            "es": [
+              "Ahora funciona en Old 3DS con la cámara original; empieza con el límite de 30 FPS.",
+              "En New 3DS añade 3D estereoscópico y las cámaras TPS, sobre el hombro y primera persona.",
+              "Reconoce nueve revisiones del disco de EE. UU., Europa y Japón."
+            ],
+            "en": [
+              "Now runs on Old 3DS with the original camera; start with the 30 FPS limit.",
+              "New 3DS adds stereoscopic 3D and TPS, over-the-shoulder and First Person cameras.",
+              "Recognizes nine disc revisions from the US, Europe and Japan."
+            ],
+            "pt": [
+              "Agora roda no Old 3DS com a câmera original; comece com o limite de 30 FPS.",
+              "No New 3DS adiciona 3D estereoscópico e as câmeras TPS, sobre o ombro e primeira pessoa.",
+              "Reconhece nove revisões do disco dos EUA, da Europa e do Japão."
+            ],
+            "it": [
+              "Ora funziona su Old 3DS con la visuale originale; inizia con il limite di 30 FPS.",
+              "Su New 3DS aggiunge il 3D stereoscopico e le visuali TPS, sopra la spalla e in prima persona.",
+              "Riconosce nove revisioni del disco USA, europee e giapponesi."
+            ],
+            "fr": [
+              "Fonctionne désormais sur Old 3DS avec la caméra d’origine ; commencez avec la limite de 30 FPS.",
+              "Sur New 3DS, ajoute la 3D stéréoscopique et les caméras TPS, par-dessus l’épaule et à la première personne.",
+              "Reconnaît neuf révisions du disque américaines, européennes et japonaises."
+            ],
+            "de": [
+              "Läuft jetzt auf Old 3DS mit der Originalkamera; starte mit dem 30-FPS-Limit.",
+              "Auf New 3DS kommen stereoskopisches 3D sowie TPS-, Schulter- und Ego-Kamera dazu.",
+              "Erkennt neun Disc-Revisionen aus den USA, Europa und Japan."
+            ],
+            "ru": [
+              "Теперь работает на Old 3DS с оригинальной камерой; начните с ограничения 30 FPS.",
+              "На New 3DS добавлены стереоскопическое 3D и камеры TPS, из-за плеча и от первого лица.",
+              "Распознаёт девять ревизий диска из США, Европы и Японии."
+            ],
+            "ja": [
+              "Old 3DS でもオリジナルのカメラで動作します。まずは 30 FPS 制限で始めてください。",
+              "New 3DS では立体視と TPS、肩越し、一人称のカメラが追加されます。",
+              "北米・欧州・日本版の 9 種類のディスクリビジョンに対応します。"
+            ]
+          },
           "ciaTitle": "000400000f53d190",
-          "ciaVersion": 145
+          "ciaVersion": 149
         }
       },
       "verifiedAt": "2026-11-26"
@@ -5097,13 +5139,13 @@
           "assets": {
             "cia": {
               "name": "DuskLight-Public-Beta-03.cia",
-              "size": 15992768,
-              "sha256": "8d0268c8ea587eb8769dd27f583527935d9585617649f19e756fdf5701460a66"
+              "size": 16021440,
+              "sha256": "6ff2d01eead3d78237b82659a422c2dedfae561e1b65a5d82362ef5c44544150"
             },
             "sums": {
               "name": "SHA256SUMS.txt",
               "size": 95,
-              "sha256": "af3c648fff8b4f6784101849493a46ccd55dd08958e42d929f9369b3b8e87f09"
+              "sha256": "e50143c550e95c4b3d81398d3927075e1335d37704e19227204a01833b524e69"
             }
           },
           "notes": {
@@ -5132,10 +5174,10 @@
               "変更履歴の全文は GitHub をご覧ください。"
             ]
           },
-          "assetUpdated": "2026-12-13T18:41:36Z",
-          "publishedAt": "2026-12-13T18:41:37Z",
+          "assetUpdated": "2026-12-13T19:59:32Z",
+          "publishedAt": "2026-12-13T20:58:05Z",
           "ciaTitle": "000400000d051000",
-          "ciaVersion": 1000
+          "ciaVersion": 1001
         }
       },
       "requires": [
