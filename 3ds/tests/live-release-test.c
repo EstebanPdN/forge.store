@@ -30,5 +30,14 @@ int main(void){
     assert(!strcmp(str(cia,"name"),"game-repacked.cia") && !strcmp(str(cia,"url"),str(file,"browser_download_url")));
     json_object_set_new(file,"size",json_integer(5));json_object_set_new(file,"updated_at",json_string("2026-11-01T00:00:00Z"));
     assert(!live_release_merge(app,rels));json_decref(app);json_decref(rels);
-    puts("PASS: live releases, exact retagging, immutable fallback, complete assets, variants, digests, media/drafts, channel dates");
+    // Lower-case tag, capitalised files (platonovns/sh-3ds): sh-3ds-v0.9.1.1 -> sh-3ds-v0.9.5.
+    app=json_loads("{\"releases\":{\"stable\":{\"tag\":\"sh-3ds-v0.9.1.1\",\"date\":\"2026-11-04\",\"assets\":{\"3dsx\":{\"name\":\"SH-3DS-v0.9.1.1.3dsx\",\"size\":1,\"url\":\"https://github.com/o/r/releases/download/sh-3ds-v0.9.1.1/SH-3DS-v0.9.1.1.3dsx\"},\"cia\":{\"name\":\"SH-3DS-v0.9.1.1.cia\",\"size\":1}}}}}",0,NULL);assert(app);
+    rels=json_array();r=json_pack("{s:s,s:b,s:s,s:[{s:s,s:i,s:s},{s:s,s:i}]}","tag_name","sh-3ds-v0.9.5","prerelease",0,"published_at","2026-12-13T17:28:45Z","assets","name","SH-3DS-v0.9.5.3dsx","size",30,"browser_download_url","https://github.com/o/r/releases/download/sh-3ds-v0.9.5/SH-3DS-v0.9.5.3dsx","name","SH-3DS-v0.9.5.cia","size",20);json_array_append_new(rels,r);
+    assert(live_release_merge(app,rels));stable=json_object_get(json_object_get(app,"releases"),"stable");
+    assert(!strcmp(str(stable,"tag"),"sh-3ds-v0.9.5"));
+    assert(!strcmp(str(json_object_get(json_object_get(stable,"assets"),"3dsx"),"name"),"SH-3DS-v0.9.5.3dsx"));
+    assert(!strcmp(str(json_object_get(json_object_get(stable,"assets"),"3dsx"),"url"),"https://github.com/o/r/releases/download/sh-3ds-v0.9.5/SH-3DS-v0.9.5.3dsx"));
+    assert(!strcmp(str(json_object_get(json_object_get(stable,"assets"),"cia"),"name"),"SH-3DS-v0.9.5.cia"));
+    json_decref(app);json_decref(rels);
+    puts("PASS: live releases, exact retagging, any-case tags, immutable fallback, complete assets, variants, digests, media/drafts, channel dates");
 }

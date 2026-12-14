@@ -5,15 +5,23 @@
 #include <strings.h>
 static const char *s(json_t *o,const char *k){const char *v=json_string_value(json_object_get(o,k));return v?v:"";}
 static bool valid_tag(const char *tag){size_t n=strlen(tag);if(!n||n>120)return false;for(;*tag;tag++)if(!isalnum((unsigned char)*tag)&&!strchr("._-+",*tag))return false;return true;}
-static bool replace(char *out,size_t cap,const char *source,const char *old,const char *next){
+// Authors often name files in capitals while the tag is lower case (tag sh-3ds-v0.9.5,
+// file SH-3DS-v0.9.5.cia), so the asset-name guess matches the tag in any case.
+static const char *find(const char *hay,const char *needle,bool any_case){
+    if(!any_case)return strstr(hay,needle);
+    size_t n=strlen(needle);if(!n)return NULL;
+    for(;*hay;hay++)if(!strncasecmp(hay,needle,n))return hay;
+    return NULL;
+}
+static bool replace(char *out,size_t cap,const char *source,const char *old,const char *next,bool any_case){
     size_t used=0,old_n=strlen(old),next_n=strlen(next);const char *cursor=source,*at;
-    while(old_n&&(at=strstr(cursor,old))){size_t prefix=at-cursor;if(prefix+next_n>=cap-used)return false;memcpy(out+used,cursor,prefix);used+=prefix;memcpy(out+used,next,next_n);used+=next_n;cursor=at+old_n;}
+    while(old_n&&(at=find(cursor,old,any_case))){size_t prefix=at-cursor;if(prefix+next_n>=cap-used)return false;memcpy(out+used,cursor,prefix);used+=prefix;memcpy(out+used,next,next_n);used+=next_n;cursor=at+old_n;}
     size_t tail=strlen(cursor);if(tail>=cap-used)return false;memcpy(out+used,cursor,tail+1);return true;
 }
 static json_t *retag_asset(json_t *asset,json_t *live,const char *old,const char *tag,bool single_cia){
         char guess[512];const char *name=s(asset,"name");
-        bool has_tag=*old&&strstr(name,old);
-        if(!replace(guess,sizeof guess,name,has_tag?old:*old=='v'?old+1:old,has_tag?tag:*tag=='v'?tag+1:tag))return NULL;
+        bool has_tag=*old&&find(name,old,true);
+        if(!replace(guess,sizeof guess,name,has_tag?old:*old=='v'?old+1:old,has_tag?tag:*tag=='v'?tag+1:tag,true))return NULL;
         json_t *match=NULL,*candidate;size_t i;
         json_array_foreach(json_object_get(live,"assets"),i,candidate)if(!strcmp(s(candidate,"name"),guess)){match=candidate;break;}
         if(!match)json_array_foreach(json_object_get(live,"assets"),i,candidate)if(!strcmp(s(candidate,"name"),s(asset,"name"))){match=candidate;break;}
@@ -36,7 +44,7 @@ static json_t *retag_asset(json_t *asset,json_t *live,const char *old,const char
         const char *digest=s(match,"digest");
         if(!strncmp(digest,"sha256:",7)&&strlen(digest+7)==64){bool hex=true;for(const char *p=digest+7;*p;p++)if(!isxdigit((unsigned char)*p))hex=false;if(hex)json_object_set_new(updated,"sha256",json_string(digest+7));}
         if(strcmp(old,tag) || strcmp(name,s(match,"name")) || strcmp(s(updated,"sha256"),s(asset,"sha256")))json_object_del(updated,"sumsName");
-        const char *url=s(updated,"url");if(*url){char revised[2048];if(!replace(revised,sizeof revised,url,old,tag)){json_decref(updated);return NULL;}json_object_set_new(updated,"url",json_string(*s(match,"browser_download_url")?s(match,"browser_download_url"):revised));}
+        const char *url=s(updated,"url");if(*url){char revised[2048];if(!replace(revised,sizeof revised,url,old,tag,false)){json_decref(updated);return NULL;}json_object_set_new(updated,"url",json_string(*s(match,"browser_download_url")?s(match,"browser_download_url"):revised));}
         json_t *variant=json_object_get(asset,"o3ds");
         if(variant){json_t *mapped=json_object_get(variant,"o3ds")?NULL:retag_asset(variant,live,old,tag,false);if(!mapped){json_decref(updated);return NULL;}json_object_set_new(updated,"o3ds",mapped);}
         return updated;

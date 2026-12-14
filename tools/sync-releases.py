@@ -61,10 +61,13 @@ def releases(repo):
 
 def retag(asset, live, old, tag, nested=False, single_cia=False):
     name = asset['name']
-    if old and old in name:
-        guess = name.replace(old, tag)
+    # Authors often name files in capitals while the tag is lower case (tag sh-3ds-v0.9.5,
+    # file SH-3DS-v0.9.5.cia): the guess matches the tag in any case, as the store does.
+    if old and old.casefold() in name.casefold():
+        find, put = old, tag
     else:
-        guess = name.replace(old[1:] if old.startswith('v') else old, tag[1:] if tag.startswith('v') else tag)
+        find, put = (old[1:] if old.startswith('v') else old), (tag[1:] if tag.startswith('v') else tag)
+    guess = re.sub(re.escape(find), lambda _: put, name, flags=re.I) if find else name
     match = next((a for a in live['assets'] if a['name'] == guess), None) or \
         next((a for a in live['assets'] if a['name'] == name), None)
     if not match:

@@ -1,5 +1,10 @@
 # Changelog
 
+## forge.store 1.6.4
+
+- Silent Hill installs v0.9.5 and now runs on Old 3DS too, with the original camera. Start with the 30 FPS limit. On New 3DS it adds stereoscopic 3D and three new cameras.
+- New releases of a port reach the store even when the file names use capital letters and the tag doesn't. That is why Silent Hill stayed on v0.9.1.1.
+
 ## forge.store 1.6.3
 
 - GitHub stars refresh in the background when you open the store and every 30 minutes. The last counts stay on your SD card for offline use.

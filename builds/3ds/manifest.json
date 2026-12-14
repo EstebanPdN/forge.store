@@ -1,17 +1,17 @@
 {
-  "store_build": 2026121302,
-  "version": "1.6.3",
+  "store_build": 2026121303,
+  "version": "1.6.4",
   "kind": "public build",
   "debug_dumps": false,
   "dump_upload": false,
   "files": {
     "forge-store.cia": {
-      "bytes": 11015104,
-      "sha256": "fb6a8459a6d736a2d2bd5b655f6e85ab3266d163490204fb9ec77f20d9a7a090"
+      "bytes": 11019200,
+      "sha256": "cd9ee7b8d440583d3eecabdfb06c6069833321b60cf561750cc73dd0121f31c2"
     },
     "forge-store.3dsx": {
-      "bytes": 11686256,
-      "sha256": "2f3b6ac8e48c7a84c5b0dde3cd9613b4b17d2814aa00dc62814a0f70dde817fa"
+      "bytes": 11688460,
+      "sha256": "32b28d9d7963ab77e62b3bf5eb7304f602b7a1f96632f83a8d16ee0194a5d6ce"
     }
   },
   "source_sha256": {
@@ -80,7 +80,7 @@
     "3ds/source/install_plan.h": "9983e9f3760d6f4a09f744b4227956b9f6452b31df7f5140d419a79e6d568590",
     "3ds/source/install_rules.h": "9dc70a91f408a0a603f71fde190244f834df6fead8e3c4b400599be9467b0667",
     "3ds/source/launch_check.inc": "4e21960c3fe790fdef8a9a41e087637ea98f522ac43380ee1ef37da9be8b110f",
-    "3ds/source/live_release.c": "90ef2460246914ffc5134683bc3276fb9b1e6ccab1d49c5051b1c1b4e0ae0854",
+    "3ds/source/live_release.c": "33c3b23ec07ac7ebdb89a89271522488d6461370ee19ca86ae0d6d530c779c2f",
     "3ds/source/live_release.h": "6505981226b6cf28594e86121c4dcb67547d216fd8396b1d1871368b54d719b2",
     "3ds/source/main.c": "558210f5c340add26911dc8ea2a7bef226863d12aae1747035fa53b32d06d8f9",
     "3ds/source/media.c": "bccaac317d912087e0c2323e8a19153f04f1419e494a5e99d97353ea097bd207",
@@ -105,7 +105,7 @@
     "3ds/source/store_update.c": "2b64cfc9251b08040686f958a16ead326f8883896918cf271eb352395386d100",
     "3ds/source/store_update.h": "b116d8a41b3679781acbd5282ecfa2ecdeced3734d6f8a3dd951213d8bfa3a1c",
     "3ds/source/store_update_policy.h": "b38a35d811ea7fc73a17c07faaf5d38102fa4bf064a4dce61a11659d9ab9cb63",
-    "3ds/source/store_version.h": "b853de6c8bb8af14a957d6ffae1c2f9d98b0b3bf4bddef50cf314c2b46e39372",
+    "3ds/source/store_version.h": "d67fb5b770eb57278009a2492d74515de64a072ad2b3158cbbee50f1f393aac8",
     "3ds/source/texture_stream.inc": "541be5e59951f4f31aaf1a161910c9df0334d2d202082b483a090304101b91fc",
     "3ds/source/tls_clock.inc": "ab74a9d1ff79719a441dd40e5442850ee56211c87fa0886d9181b33650108e3e",
     "3ds/source/universal_convert.c": "32ab7b60d898505d2e3cd7d3c5d4b59652db79404d715a2922f1c60d23b3ecbe",
