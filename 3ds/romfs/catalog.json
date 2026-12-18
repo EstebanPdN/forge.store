@@ -158,7 +158,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-alttp-3ds",
       "page": "https://estebanpdn.github.io/a-link-to-the-past.html",
-      "stars": 824,
+      "stars": 826,
       "icon": "assets/ports/alttp/icon.webp",
       "banner": {
         "bg": "assets/ports/alttp/art.webp",
@@ -997,7 +997,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-tmc-3ds",
       "page": "https://estebanpdn.github.io/the-minish-cap.html",
-      "stars": 866,
+      "stars": 870,
       "icon": "assets/ports/minish/icon.webp",
       "banner": {
         "bg": "assets/ports/minish/art-home.webp",
@@ -1600,7 +1600,7 @@
       "featured": true,
       "repo": "EstebanPdN/mario-kart-64-3ds",
       "page": "https://estebanpdn.github.io/mario-kart-64.html",
-      "stars": 266,
+      "stars": 268,
       "icon": "assets/ports/mk64/icon.webp",
       "banner": {
         "bg": "assets/ports/mk64/art.webp",
@@ -2370,7 +2370,7 @@
       "status": "released",
       "repo": "EstebanPdN/legend-of-doom-3ds",
       "page": "https://estebanpdn.github.io/legend-of-doom.html",
-      "stars": 42,
+      "stars": 43,
       "icon": "assets/ports/doom/icon.webp",
       "banner": {
         "bg": "assets/ports/doom/art.webp",
@@ -2733,7 +2733,7 @@
       "status": "released",
       "repo": "EstebanPdN/starwing-3ds",
       "page": "https://estebanpdn.github.io/star-fox.html",
-      "stars": 30,
+      "stars": 31,
       "icon": "assets/ports/starwing/icon.webp",
       "banner": {
         "bg": "assets/ports/starwing/art.webp",
@@ -3025,59 +3025,7 @@
           "ciaTitle": "0004000005f58b00",
           "ciaVersion": 165,
           "assetUpdated": "2026-12-17T06:53:42Z",
-          "publishedAt": "2026-12-17T06:53:39Z"
-        },
-        "experimental": {
-          "tag": "v1.2-E3",
-          "date": "2026-11-21",
-          "o3ds": true,
-          "assets": {
-            "3dsx": {
-              "name": "Starwing-3DS.3dsx",
-              "size": 5352312,
-              "sha256": "cb671f33212a3553b6d3a2456a0ec33427c4b576349863ebc2d0b56406a617d1"
-            },
-            "cia": {
-              "name": "Starwing-3DS.cia",
-              "size": 4453312,
-              "sha256": "def89991e18f1ee25e996b74355d72df00d648e99ec3db5f7d66c7f4bb115c92"
-            },
-            "sums": {
-              "name": "Starwing-3DS-SHA256SUMS.txt",
-              "size": 345,
-              "sha256": "a4bb134a09b0afd5d255d8baa7c8a38c58f1c746da19a06d2b444429df3e2f77"
-            }
-          },
-          "notes": {
-            "es": [
-              "Consulta el historial completo en GitHub."
-            ],
-            "en": [
-              "Read the full changelog on GitHub."
-            ],
-            "pt": [
-              "Veja o histórico completo no GitHub."
-            ],
-            "it": [
-              "Leggi il changelog completo su GitHub."
-            ],
-            "fr": [
-              "Consultez l’historique complet sur GitHub."
-            ],
-            "de": [
-              "Den vollständigen Changelog gibt es auf GitHub."
-            ],
-            "ru": [
-              "Полный список изменений — на GitHub."
-            ],
-            "ja": [
-              "変更履歴の全文は GitHub をご覧ください。"
-            ]
-          },
-          "ciaTitle": "0004000005f58b00",
-          "ciaVersion": 105,
-          "assetUpdated": "2026-11-21T04:05:38Z",
-          "publishedAt": "2026-11-21T04:07:04Z"
+          "publishedAt": "2026-12-17T23:58:35Z"
         }
       },
       "requires": [
@@ -3654,7 +3602,7 @@
       "status": "released",
       "repo": "EstebanPdN/sm64ds-3ds",
       "page": "https://estebanpdn.github.io/super-mario-64-ds.html",
-      "stars": 50,
+      "stars": 54,
       "icon": "assets/ports/sm64ds/icon.webp",
       "banner": {
         "bg": "assets/ports/sm64ds/art.webp",
@@ -3930,7 +3878,7 @@
       "status": "released",
       "repo": "alberdura/Celeste3DS-releases",
       "sourceUrl": "https://github.com/alberdura/Celeste3DS-releases",
-      "stars": 59,
+      "stars": 62,
       "icon": "assets/community/celeste3ds/icon.webp",
       "banner": {
         "gradient": [
@@ -4034,24 +3982,24 @@
       },
       "releases": {
         "stable": {
-          "tag": "v1.5.4",
-          "date": "2026-12-12",
+          "tag": "v1.5.7",
+          "date": "2026-12-17",
           "assets": {
             "3dsx": {
               "name": "Celeste3DS.3dsx",
-              "size": 2063388,
-              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.4/Celeste3DS.3dsx",
-              "sha256": "39681eb3189efa77b332fdcb1124abe68e609e1d74c90b87c8faaa70141519bf"
+              "size": 2103744,
+              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.7/Celeste3DS.3dsx",
+              "sha256": "2ec3a3bfb56c9c408c7da012e74b5b26accf28bca23ee62b1caa3fd24f68ca10"
             },
             "cia": {
               "name": "Celeste3DS.cia",
-              "size": 1463232,
-              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.4/Celeste3DS.cia",
-              "sha256": "dd35553a5f6463435db3ba73c1647f42f44adf9b1e7a926910a85315461944f1"
+              "size": 1472960,
+              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.7/Celeste3DS.cia",
+              "sha256": "85a84ea7f25005b3963a80c1d38df08ec82973411bb993e2f5dd13048110b5ca"
             }
           },
-          "publishedAt": "2026-12-12T21:45:57Z",
-          "assetUpdated": "2026-12-12T21:45:56Z",
+          "publishedAt": "2026-12-17T13:46:49Z",
+          "assetUpdated": "2026-12-17T13:46:48Z",
           "notes": {
             "es": [
               "Consulta el historial completo en GitHub."
@@ -4100,7 +4048,7 @@
       "status": "released",
       "repo": "platonovns/sh-3ds",
       "sourceUrl": "https://github.com/platonovns/sh-3ds",
-      "stars": 9,
+      "stars": 18,
       "icon": "assets/community/silenthill/icon.webp",
       "banner": {
         "gradient": [
@@ -4236,68 +4184,76 @@
       },
       "releases": {
         "stable": {
-          "tag": "sh-3ds-v0.9.5",
-          "date": "2026-12-13",
+          "tag": "sh-3ds-v0.9.5.1",
+          "date": "2026-12-16",
           "assets": {
             "3dsx": {
-              "name": "SH-3DS-v0.9.5.3dsx",
-              "size": 4057536,
-              "url": "https://github.com/platonovns/sh-3ds/releases/download/sh-3ds-v0.9.5/SH-3DS-v0.9.5.3dsx",
-              "sha256": "3c40c606f9a2336e22570d64f08a60ae5db5e6cd51f7080610e2df7c10b960ce"
+              "name": "SH-3DS-v0.9.5.1.3dsx",
+              "size": 4057800,
+              "url": "https://github.com/platonovns/sh-3ds/releases/download/sh-3ds-v0.9.5.1/SH-3DS-v0.9.5.1.3dsx",
+              "sha256": "5c05d9290b946e0f1898aa33ef1e1d2b82baf36342566541bbcc08abb13cb53a"
             },
             "cia": {
-              "name": "SH-3DS-v0.9.5.cia",
+              "name": "SH-3DS-v0.9.5.1.cia",
               "size": 2879424,
-              "url": "https://github.com/platonovns/sh-3ds/releases/download/sh-3ds-v0.9.5/SH-3DS-v0.9.5.cia",
-              "sha256": "dbbcc0fadbe930c5afbd17bb1465083dcb9412e06c7ccedcd4c5b6bc523c1ce5"
+              "url": "https://github.com/platonovns/sh-3ds/releases/download/sh-3ds-v0.9.5.1/SH-3DS-v0.9.5.1.cia",
+              "sha256": "100c368c10c11984f40334222ab8b5ddceb0de0e26c96164526a949f8a520f17"
             }
           },
-          "publishedAt": "2026-12-13T17:28:45Z",
-          "assetUpdated": "2026-12-13T17:28:23Z",
+          "publishedAt": "2026-12-16T13:42:51Z",
+          "assetUpdated": "2026-12-16T13:42:26Z",
           "notes": {
             "es": [
+              "Corrige las pantallas negras en la Nintendo 2DS original.",
               "Ahora funciona en Old 3DS con la cámara original; empieza con el límite de 30 FPS.",
               "En New 3DS añade 3D estereoscópico y las cámaras TPS, sobre el hombro y primera persona.",
               "Reconoce nueve revisiones del disco de EE. UU., Europa y Japón."
             ],
             "en": [
+              "Fixes black screens on the original Nintendo 2DS.",
               "Now runs on Old 3DS with the original camera; start with the 30 FPS limit.",
               "New 3DS adds stereoscopic 3D and TPS, over-the-shoulder and First Person cameras.",
               "Recognizes nine disc revisions from the US, Europe and Japan."
             ],
             "pt": [
+              "Corrige as telas pretas no Nintendo 2DS original.",
               "Agora roda no Old 3DS com a câmera original; comece com o limite de 30 FPS.",
               "No New 3DS adiciona 3D estereoscópico e as câmeras TPS, sobre o ombro e primeira pessoa.",
               "Reconhece nove revisões do disco dos EUA, da Europa e do Japão."
             ],
             "it": [
+              "Corregge gli schermi neri sul Nintendo 2DS originale.",
               "Ora funziona su Old 3DS con la visuale originale; inizia con il limite di 30 FPS.",
               "Su New 3DS aggiunge il 3D stereoscopico e le visuali TPS, sopra la spalla e in prima persona.",
               "Riconosce nove revisioni del disco USA, europee e giapponesi."
             ],
             "fr": [
+              "Corrige les écrans noirs sur la Nintendo 2DS d’origine.",
               "Fonctionne désormais sur Old 3DS avec la caméra d’origine ; commencez avec la limite de 30 FPS.",
               "Sur New 3DS, ajoute la 3D stéréoscopique et les caméras TPS, par-dessus l’épaule et à la première personne.",
               "Reconnaît neuf révisions du disque américaines, européennes et japonaises."
             ],
             "de": [
+              "Behebt schwarze Bildschirme auf dem originalen Nintendo 2DS.",
               "Läuft jetzt auf Old 3DS mit der Originalkamera; starte mit dem 30-FPS-Limit.",
               "Auf New 3DS kommen stereoskopisches 3D sowie TPS-, Schulter- und Ego-Kamera dazu.",
               "Erkennt neun Disc-Revisionen aus den USA, Europa und Japan."
             ],
             "ru": [
+              "Исправлены чёрные экраны на оригинальной Nintendo 2DS.",
               "Теперь работает на Old 3DS с оригинальной камерой; начните с ограничения 30 FPS.",
               "На New 3DS добавлены стереоскопическое 3D и камеры TPS, из-за плеча и от первого лица.",
               "Распознаёт девять ревизий диска из США, Европы и Японии."
             ],
             "ja": [
+              "初代ニンテンドー2DSで画面が真っ暗になる問題を修正。",
               "Old 3DS でもオリジナルのカメラで動作します。まずは 30 FPS 制限で始めてください。",
               "New 3DS では立体視と TPS、肩越し、一人称のカメラが追加されます。",
               "北米・欧州・日本版の 9 種類のディスクリビジョンに対応します。"
             ]
           },
           "ciaTitle": "000400000f53d190",
-          "ciaVersion": 149
+          "ciaVersion": 150
         }
       },
       "verifiedAt": "2026-11-26"
@@ -4627,7 +4583,7 @@
         ]
       },
       "page": "https://estebanpdn.github.io/red-viper-color.html",
-      "stars": 5
+      "stars": 8
     },
     {
       "id": "worms",
@@ -5056,7 +5012,7 @@
       "status": "released",
       "repo": "EstebanPdN/dusklight-3ds",
       "page": "https://estebanpdn.github.io/dusklight.html",
-      "stars": 46,
+      "stars": 61,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -5371,7 +5327,7 @@
       "color": "#3a2a6e",
       "status": "released",
       "repo": "SecondaryLifer/StarHaven",
-      "stars": 134,
+      "stars": 139,
       "icon": "assets/community/starhaven/icon.webp",
       "banner": {
         "fx": "sparkles",
@@ -5815,7 +5771,11 @@
       "detect": {
         "ids": [
           600985
-        ]
+        ],
+        "files": [
+          "%3DSX%/StarHaven.3dsx"
+        ],
+        "uu": "Star Haven"
       }
     },
     {
@@ -6135,7 +6095,6 @@
           1004366
         ],
         "files": [
-          "%3DSX%/DK64.3dsx",
           "/3ds/DK64/DK64.3dsx"
         ],
         "uu": "Donkey Kong 64 3D"
@@ -6360,19 +6319,19 @@
       "releases": {
         "stable": {
           "tag": "rolling",
-          "date": "2026-11-25",
+          "date": "2026-12-14",
           "assets": {
             "cia": {
               "name": "BanjoRecompiled3D-3ds.cia",
-              "size": 7482304,
+              "size": 7541184,
               "url": "https://github.com/oneup03/BanjoRecomp3D/releases/download/rolling/BanjoRecompiled3D-3ds.cia",
-              "sha256": "e9a8ab6f26ed56f16f339fd82cba64d1f4142d6348442d66bbc551b14e44cb2d"
+              "sha256": "2cf12c7a5bbd1b677266cfb9e0264775118e82d126116fdc4e5bcde0fe3f7491"
             },
             "3dsx": {
-              "name": "BanjoRecompiled3D-3ds-6a67fc3.zip",
-              "size": 5499605,
-              "url": "https://github.com/oneup03/BanjoRecomp3D/releases/download/rolling/BanjoRecompiled3D-3ds-6a67fc3.zip",
-              "sha256": "82d1bd204f95087741ebe4909dfa7b295035e3264b2af2c795856069d4067598"
+              "name": "BanjoRecompiled3D-3ds-eaaf4e1.zip",
+              "size": 5549110,
+              "url": "https://github.com/oneup03/BanjoRecomp3D/releases/download/rolling/BanjoRecompiled3D-3ds-eaaf4e1.zip",
+              "sha256": "646dc286ba3d34e7eae27173e808296773f829f035ab7f5474ae0b7ebf734a26"
             }
           },
           "notes": {
@@ -6430,21 +6389,21 @@
         "3dsx": [
           {
             "type": "downloadUrl",
-            "name": "BanjoRecompiled3D-3ds-6a67fc3.zip",
-            "url": "https://github.com/oneup03/BanjoRecomp3D/releases/download/rolling/BanjoRecompiled3D-3ds-6a67fc3.zip",
-            "output": "%TMP%/BanjoRecompiled3D-3ds-6a67fc3.zip",
-            "size": 5499605,
-            "sha256": "82d1bd204f95087741ebe4909dfa7b295035e3264b2af2c795856069d4067598"
+            "name": "BanjoRecompiled3D-3ds-eaaf4e1.zip",
+            "url": "https://github.com/oneup03/BanjoRecomp3D/releases/download/rolling/BanjoRecompiled3D-3ds-eaaf4e1.zip",
+            "output": "%TMP%/BanjoRecompiled3D-3ds-eaaf4e1.zip",
+            "size": 5549110,
+            "sha256": "646dc286ba3d34e7eae27173e808296773f829f035ab7f5474ae0b7ebf734a26"
           },
           {
             "type": "extractFile",
-            "file": "%TMP%/BanjoRecompiled3D-3ds-6a67fc3.zip",
+            "file": "%TMP%/BanjoRecompiled3D-3ds-eaaf4e1.zip",
             "input": "^3ds/BanjoRecomp",
             "output": "/3ds/BanjoRecomp"
           },
           {
             "type": "deleteFile",
-            "file": "%TMP%/BanjoRecompiled3D-3ds-6a67fc3.zip"
+            "file": "%TMP%/BanjoRecompiled3D-3ds-eaaf4e1.zip"
           },
           {
             "type": "requireFile",
@@ -6453,7 +6412,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 39,
+      "stars": 40,
       "origin": {
         "platform": "N64",
         "year": 1998
@@ -6464,7 +6423,6 @@
           1006414
         ],
         "files": [
-          "%3DSX%/BanjoRecomp.3dsx",
           "/3ds/BanjoRecomp/BanjoRecomp.3dsx"
         ],
         "uu": "Banjo: Recompiled 3D"
@@ -6842,7 +6800,7 @@
       "icon": "assets/community/mkwii/icon.webp",
       "releases": {},
       "install": {},
-      "stars": 37,
+      "stars": 38,
       "origin": {
         "platform": "Wii",
         "year": 2008
@@ -6999,13 +6957,13 @@
               "name": "GeometryDash3DS.cia",
               "size": 48026560,
               "url": "https://github.com/AleFunky/gd3ds/releases/download/nightly-2.1/GeometryDash3DS.cia",
-              "sha256": "0c57841dbcde33c1facb16fcdd3f7b9bf5b17f1fd7865f91730eeb10ccbe3b0c"
+              "sha256": "0d121bf2d473c8eb395e8fd53d82329e6d2690c994015fcf7f5fdc89d4cf4157"
             },
             "3dsx": {
               "name": "GeometryDash3DS.3dsx",
-              "size": 48454696,
+              "size": 48454892,
               "url": "https://github.com/AleFunky/gd3ds/releases/download/nightly-2.1/GeometryDash3DS.3dsx",
-              "sha256": "732c42f701f441b74b9d98faacae88de3adc35c6d9cb83d202def3bdd463dcef"
+              "sha256": "247719661195b3f54a2b03623002313cb5d5e9b89ce8e7ad5d15f9ae5127761e"
             }
           },
           "notes": {
@@ -7034,10 +6992,10 @@
               "詳しい更新履歴はGitHubでご覧ください。"
             ]
           },
+          "assetUpdated": "2026-12-17T17:28:15Z",
+          "publishedAt": "2026-10-02T23:55:24Z",
           "ciaTitle": "000400000bb41c00",
-          "ciaVersion": 1024,
-          "assetUpdated": "2026-11-23T15:19:14Z",
-          "publishedAt": "2026-10-02T23:55:24Z"
+          "ciaVersion": 1024
         }
       },
       "install": {
@@ -7451,7 +7409,7 @@
       "color": "#6a3fb5",
       "status": "released",
       "repo": "mgba-emu/mgba",
-      "stars": 7689,
+      "stars": 7696,
       "license": "MPL-2.0",
       "icon": "assets/community/mgba/icon.webp",
       "banner": {
@@ -7641,9 +7599,6 @@
         "ids": [
           6686
         ],
-        "files": [
-          "%3DSX%/mgba.3dsx"
-        ],
         "uu": "mGBA"
       }
     },
@@ -7815,7 +7770,7 @@
           }
         ]
       },
-      "stars": 35,
+      "stars": 36,
       "origin": {
         "platform": "PS1"
       },
@@ -8121,7 +8076,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14840,
+      "stars": 14868,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8145,7 +8100,7 @@
       "color": "#2bb3a3",
       "status": "released",
       "repo": "BernardoGiordano/Checkpoint",
-      "stars": 3153,
+      "stars": 3161,
       "license": "GPL-3.0",
       "icon": "assets/community/checkpoint/icon.webp",
       "banner": {
@@ -8484,7 +8439,6 @@
           868562
         ],
         "files": [
-          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -8587,20 +8541,20 @@
       "icon": "assets/community/3dsdl/icon.webp",
       "releases": {
         "stable": {
-          "tag": "v0.10.0",
-          "date": "2026-11-29",
+          "tag": "v0.10.1",
+          "date": "2026-12-16",
           "assets": {
             "cia": {
               "name": "3dsDL.cia",
-              "size": 3097536,
-              "url": "https://github.com/ankushKun/3dsDL/releases/download/v0.10.0/3dsDL.cia",
-              "sha256": "03feaa778329636f03048311b32bb9e1f905e16f7d43d9c4b5f59ba9feb6bcc8"
+              "size": 3130304,
+              "url": "https://github.com/ankushKun/3dsDL/releases/download/v0.10.1/3dsDL.cia",
+              "sha256": "8a83c7d7ca2efa7dba595a83a52612476cd978b772dce0ece1def43ef44fa6e8"
             },
             "3dsx": {
               "name": "3dsDL.3dsx",
-              "size": 4154388,
-              "url": "https://github.com/ankushKun/3dsDL/releases/download/v0.10.0/3dsDL.3dsx",
-              "sha256": "4b6b7de510baa552b852bfa2446700a34d9cb8bba8a60b4eede89eb8c5f12312"
+              "size": 4208880,
+              "url": "https://github.com/ankushKun/3dsDL/releases/download/v0.10.1/3dsDL.3dsx",
+              "sha256": "d5a937ceaa4aee7be3d6b82435dc187bc9f6b24337aa060cefc66c479a5457a8"
             }
           },
           "notes": {
@@ -8629,10 +8583,10 @@
               "変更履歴の全文は GitHub をご覧ください。"
             ]
           },
-          "assetUpdated": "2026-11-29T17:39:13Z",
-          "publishedAt": "2026-11-29T17:50:43Z",
+          "assetUpdated": "2026-12-16T09:37:59Z",
+          "publishedAt": "2026-12-16T09:38:18Z",
           "ciaTitle": "0004000003d5d100",
-          "ciaVersion": 2575
+          "ciaVersion": 2591
         }
       },
       "install": {
@@ -8848,7 +8802,7 @@
           }
         ]
       },
-      "stars": 1362,
+      "stars": 1367,
       "origin": {
         "platform": "3DS"
       },
@@ -8984,7 +8938,7 @@
           }
         ]
       },
-      "stars": 199,
+      "stars": 201,
       "origin": {
         "platform": "3DS"
       },
@@ -9008,7 +8962,7 @@
       "color": "#ff7aa8",
       "status": "released",
       "repo": "astronautlevel2/Anemone3DS",
-      "stars": 1190,
+      "stars": 1193,
       "license": "GPL-3.0",
       "icon": "assets/community/anemone/icon.webp",
       "banner": {
@@ -9295,7 +9249,7 @@
           }
         ]
       },
-      "stars": 504,
+      "stars": 506,
       "origin": {
         "platform": "3DS"
       },
@@ -9656,7 +9610,7 @@
           }
         ]
       },
-      "stars": 161,
+      "stars": 164,
       "origin": {
         "platform": "3DS"
       },
@@ -9935,7 +9889,7 @@
           }
         ]
       },
-      "stars": 1755,
+      "stars": 1757,
       "origin": {
         "platform": "3DS"
       },
