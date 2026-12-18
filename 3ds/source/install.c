@@ -2049,9 +2049,148 @@ static bool archive_present(Job *j,JobStep *step,json_t *files) {
     return true;
 }
 
+// ---- game files already on the SD ------------------------------------------------------------
+// A personal file is never downloaded again when the SD already has it, and the player's own
+// files are never moved, renamed or rewritten:
+// 1. the exact bytes at its own path (SHA-256, cached by size and modification time);
+// 2. a file the port reads under any name, revision or header, judged only by the catalog rules
+//    that pin the contents (exact sizes or CRC-32): nothing is written at all;
+// 3. the exact bytes under another name, beside it or in a usual ROM folder: copied on the SD.
+// Only files of the exact size are read, at most SAME_BUDGET of them for each file.
+#define SAME_DIRS 24
+#define SAME_BUDGET 6
+static char *local_source[INSTALL_MAX_STEPS];  // step index -> file to copy instead of downloading
+static u64 local_serial;                       // the job those answers belong to
+static char same_dirs[SAME_DIRS][PATH_CAP];
+static int nsame;
+
+static void local_sources_clear(void) {
+    for (int i = 0; i < INSTALL_MAX_STEPS; i++) { free(local_source[i]); local_source[i] = NULL; }
+    local_serial = 0;
+}
+
+static const char *step_local_source(Job *j, JobStep *st) {
+    if (!local_serial || j->serial != local_serial || st < j->steps || st >= j->steps + INSTALL_MAX_STEPS) return NULL;
+    return local_source[st - j->steps];
+}
+
+static bool personal_file(json_t *s) {
+    const char *type = str(s, "type");
+    return type && !strcmp(type, "downloadUrl") && json_is_true(json_object_get(s, "personal")) && !str(s, "unpackTo");
+}
+
+// The requirement the port reads at this file's path ("/3ds/Starwing/starfox.sfc"), or in this
+// file's folder when the port takes any file there ("/3ds/StarHaven/").
+static json_t *step_requirement(Job *j, const char *output) {
+    size_t i; json_t *r;
+    const char *slash = output ? strrchr(output, '/') : NULL;
+    if (!j->app || !slash) return NULL;
+    json_array_foreach(json_object_get(j->app->j, "requires"), i, r) {
+        const char *p = str(r, "path");
+        size_t n = p ? strlen(p) : 0;
+        if (n && (!strcasecmp(p, output) || (p[n - 1] == '/' && n == (size_t)(slash - output + 1) && !strncasecmp(p, output, n))))
+            return r;
+    }
+    return NULL;
+}
+
+static void same_dir_add(const char *rel) {
+    char dir[PATH_CAP];
+    size_t n = rel ? strlen(rel) : 0;
+    if (!n || rel[0] != '/' || strstr(rel, "..") || strchr(rel, '*') || strchr(rel, ':') || nsame >= SAME_DIRS ||
+        !checked(dir, sizeof dir, "sdmc:%s%s", rel, rel[n - 1] == '/' ? "" : "/")) return;
+    for (int i = 0; i < nsame; i++) if (!strcasecmp(same_dirs[i], dir)) return;
+    memcpy(same_dirs[nsame++], dir, strlen(dir) + 1);
+}
+
+// Folders directly inside one ("/roms/" -> "/roms/snes/", "/roms/n64/", ...).
+static void same_dir_children(const char *rel) {
+    char folder[PATH_CAP], child[PATH_CAP], full[PATH_CAP];
+    if (!checked(folder, sizeof folder, "sdmc:%s", rel)) return;
+    folder[strlen(folder) - 1] = 0;  // opendir wants no trailing slash
+    DIR *d = opendir(folder);
+    struct dirent *e;
+    while (d && nsame < SAME_DIRS && (e = readdir(d))) {
+        struct stat st;
+        if (e->d_name[0] == '.' || !checked(child, sizeof child, "%s%s/", rel, e->d_name) ||
+            !checked(full, sizeof full, "%s/%s", folder, e->d_name) || stat(full, &st) || !S_ISDIR(st.st_mode)) continue;
+        same_dir_add(child);
+    }
+    if (d) closedir(d);
+}
+
+static bool same_bytes_in(Job *j, JobStep *st, const char *dir, const char *exact, u64 size, const char *want,
+                          int *budget, char found[PATH_CAP]) {
+    char folder[PATH_CAP], path[PATH_CAP];
+    size_t n = strnlen(dir, sizeof folder - 1);
+    memcpy(folder, dir, n);
+    folder[n] = 0;
+    if (n > 6 && folder[n - 1] == '/') folder[n - 1] = 0;
+    DIR *d = opendir(folder);
+    if (!d) return false;
+    bool ok = false;
+    struct dirent *e;
+    while (!ok && !j->cancel && *budget > 0 && (e = readdir(d))) {
+        struct stat info;
+        if (e->d_name[0] == '.' || !checked(path, sizeof path, "%s%s", dir, e->d_name) || !strcasecmp(path, exact) ||
+            !strncasecmp(path, DATA_DIR "/", strlen(DATA_DIR "/")) || stat(path, &info) || !S_ISREG(info.st_mode) ||
+            (u64)info.st_size != size) continue;
+        --*budget;
+        char digest[65];
+        if (sha256_file(path, digest, st, &j->cancel) && !strcasecmp(digest, want)) {
+            memcpy(found, path, strlen(path) + 1);
+            ok = true;
+        }
+    }
+    closedir(d);
+    st->progress = 0;
+    return ok;
+}
+
+static bool same_bytes_elsewhere(Job *j, JobStep *st, json_t *req, const char *exact, char found[PATH_CAP]) {
+    json_t *s = st->raw;
+    const char *want = str(s, "sha256"), *out = str(s, "output");
+    json_int_t size = json_integer_value(json_object_get(s, "size"));
+    if (!want || strlen(want) != 64 || size <= 0 || !out) return false;
+    nsame = 0;
+    char folder[PATH_CAP];
+    const char *slash = strrchr(out, '/');
+    if (slash && (size_t)(slash - out + 1) < sizeof folder) {
+        memcpy(folder, out, (size_t)(slash - out + 1));
+        folder[slash - out + 1] = 0;
+        same_dir_add(folder);
+    }
+    json_t *rule, *dir, *one;
+    size_t i, k;
+    json_array_foreach(json_object_get(req, "detect"), i, rule) {
+        dir = json_object_get(rule, "dir");
+        if (json_is_string(dir)) same_dir_add(json_string_value(dir));
+        else json_array_foreach(dir, k, one) same_dir_add(json_string_value(one));
+    }
+    static const char *const usual[] = {"/", "/3ds/", "/roms/", "/ROMs/", "/Download/", "/Downloads/"};
+    for (size_t u = 0; u < sizeof usual / sizeof *usual; u++) same_dir_add(usual[u]);
+    same_dir_children("/roms/");
+    int budget = SAME_BUDGET;
+    for (int d = 0; d < nsame && budget > 0 && !j->cancel; d++)
+        if (same_bytes_in(j, st, same_dirs[d], exact, (u64)size, want, &budget, found)) return true;
+    return false;
+}
+
+// Copies the file found under another name into place; the original stays as it is.
+static bool copy_found(Job *j, JobStep *st, const char *path, const char *want) {
+    const char *from = step_local_source(j, st);
+    TxFile *e = from && want ? tx_file(j, path) : NULL;
+    if (!e) return false;
+    if (copy_file(from, e) && !strcasecmp(e->digest, want)) return true;
+    remove(e->stage);  // the download starts from an empty file
+    return false;
+}
+
 static bool prepare_downloads(Job *j) {
     u64 wire=0,space=0;
     j->last_download=-1;
+    local_sources_clear();
+    local_serial=j->serial?j->serial:~0ULL;
     for(int i=0;i<j->nsteps && !j->cancel;i++){
         JobStep *step=&j->steps[i];
         if(!step->bytes)continue;
@@ -2077,6 +2216,20 @@ static bool prepare_downloads(Job *j) {
                 continue;
             }
         }else step->reuse=local_download(j,step,local);
+        char exact[PATH_CAP],found[PATH_CAP];
+        if(!step->reuse && personal_file(s) && !j->cancel && sd_path(exact,sizeof exact,str(s,"output"))){
+            json_t *req=step_requirement(j,str(s,"output"));
+            if(req && app_requirement_trusted(req,exact,found,sizeof found)){
+                step->reuse=true;  // the port already reads the player's own file
+                snprintf(step->result,sizeof step->result,"%s",T("install.step.found"));
+            }else if(same_bytes_elsewhere(j,step,req,exact,found)){
+                local_source[i]=strdup(found);
+                if(local_source[i]){
+                    space+=(u64)json_integer_value(json_object_get(s,"size"));
+                    continue;
+                }
+            }
+        }
         if(step->reuse && !json_is_true(json_object_get(s,"personal"))){
             char path[PATH_CAP];
             if(!sd_path(path,sizeof path,str(s,"output")))return fail(j,"Invalid download path");
@@ -2177,6 +2330,14 @@ static bool run_step(Job *j, JobStep *st) {
         ForgeZipMember member;
         if(zip&&(!str(s,"sha256")||!forge_zip_member(zip,&member)))return fail(j,"Invalid encrypted resource");
         if(!preserve_personal(j,path,prior))return false;
+        if(personal && !unpack && copy_found(j,st,path,str(s,"sha256"))){
+            TxFile *e=tx_find(path);
+            if(!e)return fail(j,"Missing personal-resource transaction");
+            e->personal=true;strcpy(e->replace_hash,prior);
+            snprintf(st->result,sizeof st->result,"%s",T("install.step.found"));
+            st->progress=1;
+            return true;
+        }
         if(!download_to_file(j, st, url, path, (u64)size, zip?&member:NULL,str(s,"sha256")))return false;
         if(!verify_download(j,st,path,str(s,"sha256")))return false;
         if(unpack){

@@ -1806,6 +1806,9 @@ bool app_requirement_path(json_t *r,char *out,size_t n){
     strcpy(out,full);return true;
 }
 bool catalog_sd_path(const char *path,char *out,size_t size){return sd_path(path,out,size);}
+bool app_requirement_trusted(json_t *r,const char *exact,char *found,size_t n){
+    return rom_find_ruled(r) && rom_find_trusted(r,exact,found,n);
+}
 bool app_requirement_met(App *a,json_t *r){
     (void)a;char full[1024];
     if(rom_find_ruled(r))return rom_find_scan(r,NULL,0,NULL);  // any name the port accepts

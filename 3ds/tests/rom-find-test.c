@@ -188,6 +188,26 @@ int main(int argc, char **argv) {
     assert(found(sf, path, &derived) && strstr(path, "my star fox.smc") && !derived);
     put("/3ds/sf/my star fox.smc", 1049088, 512 + 5, "\x08");  // other contents: CRC differs
     derived = false; assert(found(sf, path, &derived) && derived);
+    // Trusted: only rules that pin the contents (sizes, CRC) decide that nothing is downloaded.
+    {
+        json_t *req = json_loads(sf, 0, NULL); char exact[300], got[300];
+        snprintf(exact, sizeof exact, "%s/3ds/sf/starfox.sfc", rom_find_root);
+        assert(!rom_find_trusted(req, exact, got, sizeof got));                // only the derived data (magic)
+        put("/3ds/sf/my star fox.smc", 1049088, 512 + 5, "\x07");            // headered, other name
+        assert(rom_find_trusted(req, exact, got, sizeof got) && strstr(got, "my star fox.smc"));
+        put("/3ds/sf/starfox.sfc", 1048576, 5, "\x09");                       // damaged under the port's name
+        assert(!rom_find_trusted(req, exact, got, sizeof got));
+        put("/3ds/sf/starfox.sfc", 1048576, 5, "\x07");
+        assert(rom_find_trusted(req, exact, got, sizeof got) && !strcmp(got, exact));
+        snprintf(exact, sizeof exact, "%s/3ds/sf/STARFOX.SFC", rom_find_root);  // FAT ignores case
+        assert(rom_find_trusted(req, exact, got, sizeof got));
+        snprintf(d, sizeof d, "%s/3ds/sf/starfox.sfc", rom_find_root); unlink(d);
+        json_decref(req);
+        json_t *weak = json_loads(tmc, 0, NULL);                               // magic and minimum size only
+        snprintf(exact, sizeof exact, "%s/3ds/tmc/tmc.gba", rom_find_root);
+        assert(!rom_find_trusted(weak, exact, got, sizeof got));
+        json_decref(weak);
+    }
     // Exact names and hex magic (N64 big-endian).
     snprintf(d, sizeof d, "%s/3ds/mk", rom_find_root); mkdir(d, 0755);
     const char *mk = "{\"detect\":[{\"dir\":\"/3ds/mk/\",\"names\":[\"Mario Kart 64.z64\",\"mk64.z64\"],\"sizes\":[4096],\"magic\":[{\"at\":0,\"hex\":[\"80371240\"]}]}]}";

@@ -1,7 +1,8 @@
 # Changelog
 
-## forge.store 1.6.5
+## forge.store 1.7
 
+- Game files already on the SD card are never downloaded again, even under another name, in another folder (such as /roms/) or in another revision the game accepts. Your files are never moved or renamed.
 - Starwing installs v2.0: it now runs on Old 3DS, Old 3DS XL and 2DS, with improved stereoscopic 3D.
 - In Forge Mode, choose whether to download a game with its files or only the CIA (or 3DSX), for example to update just the app.
 - Game pages show the year first: “1993 · SNES → 3DS”.

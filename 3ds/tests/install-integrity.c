@@ -27,6 +27,68 @@ static void archive_fixture(const char*file,bool bad) {
  for(int i=0;i<2;i++){struct archive_entry*e=archive_entry_new();archive_entry_set_pathname(e,names[i]);archive_entry_set_filetype(e,AE_IFREG);archive_entry_set_perm(e,0644);archive_entry_set_size(e,3);assert(archive_write_header(a,e)==ARCHIVE_OK);assert(archive_write_data(a,"new",3)==3);archive_entry_free(e);}
  assert(archive_write_close(a)==ARCHIVE_OK);archive_write_free(a);
 }
+// Game files already on the SD: never downloaded again, the player's files never touched.
+// The URL points nowhere: any download attempt fails the scenario.
+// True when the file was settled without the network; false when it would be downloaded
+// (the download itself is not attempted).
+static bool found_run(App *app, const char *out, const char *hash, long size) {
+ Job j=make_job();j.app=app;j.serial=4242;
+ json_t *s=json_pack("{s:s,s:b,s:s,s:s,s:s,s:I,s:s}","type","downloadUrl","personal",1,"name","rom.sfc",
+                     "output",out,"url","https://127.0.0.1:1/never","size",(json_int_t)size,"sha256",hash);
+ j.steps[0].raw=s;j.steps[0].bytes=true;j.nsteps=1;
+ assert(tx_begin(&j));
+ assert(prepare_downloads(&j));
+ bool ok=j.steps[0].reuse||step_local_source(&j,&j.steps[0]);
+ if(ok)ok=run_step(&j,&j.steps[0])&&tx_publish(&j);
+ else assert(j.total_bytes==(u64)size);  // counted as a download
+ assert(tx_finish(&j,ok));
+ clear_job(&j);json_decref(s);local_sources_clear();
+ return ok;
+}
+static void test_found_on_sd(void) {
+ const char *rom="ROM BYTES OF THE PLAYER 0123456789";
+ char hash[65];JobStep st={0};bool never=false;
+ mkdirs("sdmc:/3ds/Port/",false);mkdirs("sdmc:/roms/snes/",false);
+ put("sdmc:/hash.tmp",rom);assert(sha256_file("sdmc:/hash.tmp",hash,&st,&never));remove("sdmc:/hash.tmp");
+ long size=(long)strlen(rom);
+ App app={.id="port",.j=json_pack("{s:[{s:s,s:s}]}","requires","id","rom","path","/3ds/Port/game.sfc")};
+ // 1. Another name in the port's folder: copied into place, the original stays.
+ put("sdmc:/3ds/Port/My Game (USA).sfc",rom);
+ assert(found_run(&app,"/3ds/Port/game.sfc",hash,size));
+ equal("sdmc:/3ds/Port/game.sfc",rom);equal("sdmc:/3ds/Port/My Game (USA).sfc",rom);
+ // 2. Already in place: nothing is read again or written.
+ struct stat before,after;assert(!stat("sdmc:/3ds/Port/game.sfc",&before));
+ assert(found_run(&app,"/3ds/Port/game.sfc",hash,size));
+ assert(!stat("sdmc:/3ds/Port/game.sfc",&after));assert(before.st_mtime==after.st_mtime&&before.st_ino==after.st_ino);
+ remove("sdmc:/3ds/Port/game.sfc");remove("sdmc:/3ds/Port/My Game (USA).sfc");
+ // 3. In a usual ROM folder (/roms/snes/): copied, the original stays.
+ put("sdmc:/roms/snes/zelda.SFC",rom);
+ assert(found_run(&app,"/3ds/Port/game.sfc",hash,size));
+ equal("sdmc:/3ds/Port/game.sfc",rom);equal("sdmc:/roms/snes/zelda.SFC",rom);
+ remove("sdmc:/3ds/Port/game.sfc");remove("sdmc:/roms/snes/zelda.SFC");
+ // 4. A different file under the port's name: kept as a backup beside the copy.
+ put("sdmc:/3ds/Port/game.sfc","an older dump");put("sdmc:/3ds/Port/copy.sfc",rom);
+ assert(found_run(&app,"/3ds/Port/game.sfc",hash,size));
+ equal("sdmc:/3ds/Port/game.sfc",rom);equal("sdmc:/3ds/Port/game.sfc.forge-backup-1","an older dump");equal("sdmc:/3ds/Port/copy.sfc",rom);
+ remove("sdmc:/3ds/Port/game.sfc");remove("sdmc:/3ds/Port/game.sfc.forge-backup-1");remove("sdmc:/3ds/Port/copy.sfc");
+ // 5. Another revision or a headered ROM the port reads (catalog rules): untouched, no download.
+ put("sdmc:/3ds/Port/Star Fox (Rev 1).smc","another good revision");host_trusted="sdmc:/3ds/Port/Star Fox (Rev 1).smc";
+ assert(found_run(&app,"/3ds/Port/game.sfc",hash,size));
+ assert(!path_exists("sdmc:/3ds/Port/game.sfc"));equal("sdmc:/3ds/Port/Star Fox (Rev 1).smc","another good revision");
+ // ... but a damaged file under the port's own name is replaced, never trusted because of it.
+ put("sdmc:/3ds/Port/game.sfc","cut");
+ assert(!found_run(&app,"/3ds/Port/game.sfc",hash,size));
+ equal("sdmc:/3ds/Port/game.sfc","cut");equal("sdmc:/3ds/Port/Star Fox (Rev 1).smc","another good revision");
+ host_trusted=NULL;remove("sdmc:/3ds/Port/game.sfc");remove("sdmc:/3ds/Port/Star Fox (Rev 1).smc");
+ // 6. Same size, other bytes, and files inside forge.store's own folder: never used.
+ char decoy[64];snprintf(decoy,sizeof decoy,"%.*s",(int)size,"ROM BYTES OF ANOTHER GAME 01234567890");
+ put("sdmc:/3ds/Port/decoy.sfc",decoy);mkdirs("sdmc:/3ds/forge-store/tmp/",false);put("sdmc:/3ds/forge-store/tmp/rom.sfc",rom);
+ assert(!found_run(&app,"/3ds/Port/game.sfc",hash,size));
+ assert(!path_exists("sdmc:/3ds/Port/game.sfc"));equal("sdmc:/3ds/Port/decoy.sfc",decoy);
+ remove("sdmc:/3ds/Port/decoy.sfc");remove("sdmc:/3ds/forge-store/tmp/rom.sfc");
+ json_decref(app.j);
+ puts("PASS: game files on the SD are found by content or by the port's rules, copied, never moved or downloaded again");
+}
 static void test_forge_zip(void) {
     // Independent WinZip AES counter vector over raw-DEFLATE("Stream boundary fixture." x 30).
     const u8 cipher[] = {
@@ -509,5 +571,6 @@ int main(int argc, char **argv) {
  j=make_job();assert(tx_begin(&j));stage(&j,personal,"replacement");tx_find(personal)->personal=true;
  assert(!tx_publish(&j));assert(tx_finish(&j,false));equal(personal,"personal");clear_job(&j);
  remove(personal);j=make_job();assert(tx_begin(&j));stage(&j,personal,"new");tx_find(personal)->personal=true;assert(tx_publish(&j));assert(tx_finish(&j,false));assert(!path_exists(personal));clear_job(&j);
- puts("install integrity: 29 scenario groups passed (isolated host fixture; AM mocked)");return 0;
+ test_found_on_sd();
+ puts("install integrity: 30 scenario groups passed (isolated host fixture; AM mocked)");return 0;
 }

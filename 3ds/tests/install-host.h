@@ -82,6 +82,15 @@ static bool installed_forget(App*a) {
 #include "../source/detect_rules.h"
 static int app_title_ids(App*a,u64*out,int max) {return a?detect_titles(a->j,out,max):0;}
 static bool app_requirement_met(App*a,json_t*r) {return false;}
+// Rules that pin a file's contents (rom_find.c, tested on its own): the test names the file they accept.
+static const char *host_trusted;
+static bool app_requirement_trusted(json_t*r,const char*exact,char*found,size_t n) {
+ if(!host_trusted||!r)return false;
+ struct stat st;
+ if(!stat(exact,&st)&&strcmp(exact,host_trusted))return false;
+ if(stat(host_trusted,&st))return false;
+ snprintf(found,n,"%s",host_trusted);return true;
+}
 static json_t *app_install_steps(App*a,bool cia) {return json_object_get(json_object_get(a->j,"install"),cia?"cia":"3dsx");}
 static bool app_has_format(App*a,bool cia) {return json_array_size(app_install_steps(a,cia))>0;}
 static json_t *forge_mode_plan(const char *id,json_t *base) {return json_deep_copy(base);}

@@ -262,12 +262,18 @@ static bool place(const char *target, char *found, size_t size) {
     return ok;
 }
 
-static bool scan(json_t *rules, char *path, size_t size, bool *derived, bool cached) {
+// A rule that pins the contents: exact sizes or a CRC-32. Magic bytes and a minimum size
+// also accept a cut or outdated copy, so they never decide that a download can be skipped.
+static bool strict_rule(json_t *rule) {
+    return json_is_object(json_object_get(rule, "crc32")) || json_array_size(json_object_get(rule, "sizes")) > 0;
+}
+
+static bool scan(json_t *rules, char *path, size_t size, bool *derived, bool cached, bool strict) {
     size_t i; json_t *rule;
     char found[PATH_MAX_LEN + 260];
     size_t cap = path && size < sizeof found ? size : sizeof found;
     json_array_foreach(rules, i, rule) {
-        if (stopping() || !rule_scan(rule, found, cap, cached)) continue;
+        if (stopping() || (strict && !strict_rule(rule)) || !rule_scan(rule, found, cap, cached)) continue;
         const char *to = json_string_value(json_object_get(rule, "placeAs"));
         if (to && !place(to, found, cap)) continue;
         if (path) snprintf(path, size, "%s", found);
@@ -278,7 +284,44 @@ static bool scan(json_t *rules, char *path, size_t size, bool *derived, bool cac
 }
 
 bool rom_find_scan(json_t *req, char *path, size_t size, bool *derived) {
-    return scan(json_object_get(req, "detect"), path, size, derived, false);
+    return scan(json_object_get(req, "detect"), path, size, derived, false, false);
+}
+
+/** `dir` ("/3ds/Starwing/" or "/3ds/Starwing") names the folder ("/3ds/Starwing/", folder_len). */
+static bool same_folder(const char *d, const char *rel, size_t folder_len) {
+    size_t n = d ? strlen(d) : 0;
+    if (n && d[n - 1] == '/') n--;
+    return d && n + 1 == folder_len && !strncasecmp(d, rel, n);
+}
+
+static bool rule_has_dir(json_t *rule, const char *rel, size_t folder_len) {
+    json_t *dirs = json_object_get(rule, "dir"), *dir;
+    size_t i;
+    if (!json_is_array(dirs)) return same_folder(json_string_value(dirs), rel, folder_len);
+    json_array_foreach(dirs, i, dir)
+        if (same_folder(json_string_value(dir), rel, folder_len)) return true;
+    return false;
+}
+
+bool rom_find_trusted(json_t *req, const char *exact, char *path, size_t size) {
+    json_t *rules = json_object_get(req, "detect"), *rule;
+    size_t root = strlen(ROM_FIND_ROOT), i;
+    if (!json_array_size(rules) || !exact || strncmp(exact, ROM_FIND_ROOT, root) || exact[root] != '/') return false;
+    const char *rel = exact + root, *slash = strrchr(rel, '/');
+    struct stat st;
+    if (!stat(exact, &st)) {
+        // The port's own name is taken: only that file counts. A damaged or different file
+        // there is not trusted because some other good copy sits beside it.
+        if (!S_ISREG(st.st_mode) || !slash[1]) return false;
+        json_array_foreach(rules, i, rule)
+            if (strict_rule(rule) && !json_object_get(rule, "placeAs") &&
+                rule_has_dir(rule, rel, (size_t)(slash - rel + 1)) && file_ok(rule, exact, slash + 1, false)) {
+                if (path) snprintf(path, size, "%s", exact);
+                return true;
+            }
+        return false;
+    }
+    return scan(rules, path, size, NULL, false, true);
 }
 
 #ifndef ROM_FIND_HOST_TEST
@@ -324,7 +367,7 @@ const char *rom_find_path(json_t *req, bool *derived) {
 static void scan_all(void *unused) {
     for (unsigned i = 0; i < njob && !stopping(); i++) {
         bg_wait();
-        job[i].have = scan(job[i].rules, job[i].path, sizeof job[i].path, &job[i].derived, true);
+        job[i].have = scan(job[i].rules, job[i].path, sizeof job[i].path, &job[i].derived, true, false);
     }
     __atomic_store_n(&ready, true, __ATOMIC_RELEASE);
 }

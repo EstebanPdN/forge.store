@@ -124,6 +124,9 @@ json_t *app_missing_requirement(App *a);
 /** Existing nonempty regular user file; folder paths check example or file.bin.
  * Missing/pathless/invalid paths remain unresolved. No hash verification. */
 bool app_requirement_met(App *a, json_t *requirement);
+/** Worker IO. The SD already holds a file the port reads for `exact` (sdmc: path), judged by
+ *  rules that pin its contents; `found` receives where it is. */
+bool app_requirement_trusted(json_t *requirement, const char *exact, char *found, size_t n);
 // The same validated filename used by the requirement check; no filesystem IO.
 bool app_requirement_path(json_t *requirement,char *out,size_t size);
 bool catalog_sd_path(const char *path,char *out,size_t size);

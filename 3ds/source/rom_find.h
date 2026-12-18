@@ -24,6 +24,11 @@
 bool rom_find_ruled(json_t *requirement);
 /** Background IO only. First file that satisfies a rule; `path` receives where it is. */
 bool rom_find_scan(json_t *requirement, char *path, size_t size, bool *derived);
+/** Background IO only. The port already has a file for `exact` ("sdmc:/3ds/Starwing/starfox.sfc")
+ *  that a rule pinning the contents (exact sizes or CRC-32) accepts: any name, revision or header
+ *  the port reads. When `exact` exists, only that file is judged. Nothing is moved or rewritten,
+ *  except a placeAs copy beside the player's file. */
+bool rom_find_trusted(json_t *requirement, const char *exact, char *path, size_t size);
 
 // ---- cached answers for drawing code (main thread; the SD is read on a worker) ---------------
 void rom_find_reset(void);
