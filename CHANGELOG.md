@@ -1,5 +1,9 @@
 # Changelog
 
+## forge.store 1.6.5
+
+- Starwing installs v2.0: it now runs on Old 3DS, Old 3DS XL and 2DS, with improved stereoscopic 3D.
+
 ## forge.store 1.6.4
 
 - Silent Hill installs v0.9.5 and now runs on Old 3DS too, with the original camera. Start with the 30 FPS limit. On New 3DS it adds stereoscopic 3D and three new cameras.

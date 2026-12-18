@@ -1,17 +1,17 @@
 {
-  "store_build": 2026121303,
-  "version": "1.6.4",
+  "store_build": 2026121701,
+  "version": "1.6.5",
   "kind": "public build",
   "debug_dumps": false,
   "dump_upload": false,
   "files": {
     "forge-store.cia": {
       "bytes": 11019200,
-      "sha256": "cd9ee7b8d440583d3eecabdfb06c6069833321b60cf561750cc73dd0121f31c2"
+      "sha256": "0a1e5eff02e341a65f0385bedfc765fd49571c6ec80891c0b7cfe05643cf8771"
     },
     "forge-store.3dsx": {
-      "bytes": 11688460,
-      "sha256": "32b28d9d7963ab77e62b3bf5eb7304f602b7a1f96632f83a8d16ee0194a5d6ce"
+      "bytes": 11689336,
+      "sha256": "ac1f0e53e1b3710742e30b23a19cb7371bcf307c2c55ecfef4aa25aa6575e989"
     }
   },
   "source_sha256": {
@@ -105,7 +105,7 @@
     "3ds/source/store_update.c": "2b64cfc9251b08040686f958a16ead326f8883896918cf271eb352395386d100",
     "3ds/source/store_update.h": "b116d8a41b3679781acbd5282ecfa2ecdeced3734d6f8a3dd951213d8bfa3a1c",
     "3ds/source/store_update_policy.h": "b38a35d811ea7fc73a17c07faaf5d38102fa4bf064a4dce61a11659d9ab9cb63",
-    "3ds/source/store_version.h": "d67fb5b770eb57278009a2492d74515de64a072ad2b3158cbbee50f1f393aac8",
+    "3ds/source/store_version.h": "ff11bb44dc18e64f2bb97b9d324cd08b841675141e3b956df572bc017e7dc436",
     "3ds/source/texture_stream.inc": "541be5e59951f4f31aaf1a161910c9df0334d2d202082b483a090304101b91fc",
     "3ds/source/tls_clock.inc": "ab74a9d1ff79719a441dd40e5442850ee56211c87fa0886d9181b33650108e3e",
     "3ds/source/universal_convert.c": "32ab7b60d898505d2e3cd7d3c5d4b59652db79404d715a2922f1c60d23b3ecbe",

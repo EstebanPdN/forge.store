@@ -1,14 +1,14 @@
 {
-  "store_build": 2026121303,
-  "version": "1.6.4",
+  "store_build": 2026121701,
+  "version": "1.6.5",
   "files": {
     "forge-store.cia": {
       "bytes": 11019200,
-      "sha256": "cd9ee7b8d440583d3eecabdfb06c6069833321b60cf561750cc73dd0121f31c2"
+      "sha256": "0a1e5eff02e341a65f0385bedfc765fd49571c6ec80891c0b7cfe05643cf8771"
     },
     "forge-store.3dsx": {
-      "bytes": 11688460,
-      "sha256": "32b28d9d7963ab77e62b3bf5eb7304f602b7a1f96632f83a8d16ee0194a5d6ce"
+      "bytes": 11689336,
+      "sha256": "ac1f0e53e1b3710742e30b23a19cb7371bcf307c2c55ecfef4aa25aa6575e989"
     }
   }
 }

@@ -2835,14 +2835,14 @@
         }
       ],
       "tagline": {
-        "es": "Star Fox de SNES nativo en 3DS, con interfaz táctil y 3D experimental.",
-        "en": "SNES Star Fox running natively, with a touch interface and experimental 3D.",
-        "pt": "Star Fox de SNES rodando nativo, com interface de toque e 3D experimental.",
-        "it": "Lo Star Fox per SNES in versione nativa, con interfaccia touch e 3D sperimentale.",
-        "fr": "Star Fox SNES en natif, avec interface tactile et 3D expérimentale.",
-        "de": "Star Fox vom SNES nativ, mit Touch-Oberfläche und experimentellem 3D.",
-        "ru": "Star Fox для SNES нативно, с сенсорным интерфейсом и экспериментальным 3D.",
-        "ja": "SNES版Star Foxがネイティブ動作。タッチインターフェースと試験的な3D表示。"
+        "es": "Star Fox de SNES nativo en 3DS, con interfaz táctil y 3D estereoscópico.",
+        "en": "SNES Star Fox running natively, with a touch interface and stereoscopic 3D.",
+        "pt": "Star Fox de SNES rodando nativo, com interface de toque e 3D estereoscópico.",
+        "it": "Lo Star Fox per SNES in versione nativa, con interfaccia touch e 3D stereoscopico.",
+        "fr": "Star Fox SNES en natif, avec interface tactile et 3D stéréoscopique.",
+        "de": "Star Fox vom SNES nativ, mit Touch-Oberfläche und stereoskopischem 3D.",
+        "ru": "Star Fox для SNES нативно, с сенсорным интерфейсом и стереоскопическим 3D.",
+        "ja": "SNES版Star Foxがネイティブ動作。タッチインターフェースと立体視3D。"
       },
       "description": {
         "es": "Star Fox (Starwing) basado en Starfox Enhanced: panorámico 400×240 arriba e interfaz táctil 320×240 abajo, audio SPC, puntos de control y Star Fox EX experimental. Prepara sus datos desde tu ROM limpia la primera vez que lo abres.",
@@ -2860,7 +2860,7 @@
           "Interfaz táctil propia de 320×240",
           "Audio SPC",
           "Puntos de control",
-          "3D estereoscópico experimental",
+          "3D estereoscópico",
           "Star Fox EX (experimental)",
           "Actualizador integrado"
         ],
@@ -2869,7 +2869,7 @@
           "Dedicated 320×240 touch interface",
           "SPC audio",
           "Checkpoints",
-          "Experimental stereoscopic 3D",
+          "Stereoscopic 3D",
           "Star Fox EX (experimental)",
           "Built-in updater"
         ],
@@ -2878,7 +2878,7 @@
           "Interface de toque 320×240 dedicada",
           "Áudio SPC",
           "Checkpoints",
-          "3D estereoscópico experimental",
+          "3D estereoscópico",
           "Star Fox EX (experimental)",
           "Atualizador integrado"
         ],
@@ -2887,7 +2887,7 @@
           "Interfaccia touch dedicata 320×240",
           "Audio SPC",
           "Checkpoint",
-          "3D stereoscopico sperimentale",
+          "3D stereoscopico",
           "Star Fox EX (sperimentale)",
           "Aggiornamenti integrati"
         ],
@@ -2896,7 +2896,7 @@
           "Interface tactile dédiée en 320×240",
           "Audio SPC",
           "Points de contrôle",
-          "3D stéréoscopique expérimentale",
+          "3D stéréoscopique",
           "Star Fox EX (expérimental)",
           "Mises à jour intégrées"
         ],
@@ -2905,7 +2905,7 @@
           "Eigene 320×240-Touch-Oberfläche",
           "SPC-Audio",
           "Checkpoints",
-          "Experimentelles stereoskopisches 3D",
+          "Stereoskopisches 3D",
           "Star Fox EX (experimentell)",
           "Integrierter Updater"
         ],
@@ -2914,7 +2914,7 @@
           "Отдельный сенсорный интерфейс 320×240",
           "Звук SPC",
           "Контрольные точки",
-          "Экспериментальное стереоскопическое 3D",
+          "Стереоскопическое 3D",
           "Star Fox EX (экспериментально)",
           "Встроенные обновления"
         ],
@@ -2923,85 +2923,109 @@
           "320×240の専用タッチインターフェース",
           "SPCサウンド",
           "チェックポイント",
-          "試験的な立体視3D",
+          "立体視3D",
           "Star Fox EX（試験的）",
           "アップデーター内蔵"
         ]
       },
       "compat": {
-        "o3ds": "experimental",
+        "o3ds": true,
         "n3ds": true,
-        "stereo": "experimental"
+        "stereo": true
       },
       "folder": "/3ds/Starwing/",
       "releases": {
         "stable": {
-          "tag": "v1.1",
-          "date": "2026-10-19",
+          "tag": "v2.0",
+          "date": "2026-12-17",
           "o3ds": false,
           "assets": {
             "3dsx": {
               "name": "Starwing-3DS.3dsx",
-              "size": 5586492,
-              "sha256": "b4bf295166d44d19ce4cc0b801d1c4792f4035765b6935e1a64dff50c1371c14"
+              "size": 5394440,
+              "sha256": "2c27fd6dbe69686b6331e94a468b09d4255bb4f9ea87b8b319b307c7e811961a"
             },
             "cia": {
               "name": "Starwing-3DS.cia",
-              "size": 4670400,
-              "sha256": "dbdc73298720bf59b47d49f6e84ff270f6a5536d0e48d321e782f3ef54545dc6"
+              "size": 4481984,
+              "sha256": "17812e30b1b1d219ae1d7504989e17e7aa562b95463460382766f0b7fa2114bf"
             },
             "sums": {
               "name": "Starwing-3DS-SHA256SUMS.txt",
               "size": 345,
-              "sha256": "aadf4d2559d145cde1531b6f19bc43a3a298302a7c5632cc522d6839bb439769"
+              "sha256": "15da34d8923bd66ac64f1ca8f84978bf8a785840f5bc1832e54ca2b2e789a1ac"
             }
           },
           "notes": {
             "es": [
-              "Mejoras de renderizado PICA, audio y memoria.",
-              "Velocidad Original, interpolación y límite de 60 FPS por defecto.",
-              "Aviso de compatibilidad para Old 3DS."
+              "Compatible con Old 3DS, Old 3DS XL y 2DS.",
+              "Mejor rendimiento en Old 3DS.",
+              "3D estereoscópico mejorado.",
+              "Volumen hasta el 200 % y autoguardado activado por defecto.",
+              "A acepta y B vuelve atrás en los menús.",
+              "Correcciones de audio y gráficos."
             ],
             "en": [
-              "Improved PICA rendering, audio processing and memory use.",
-              "Original speed, interpolation and a 60 FPS cap by default.",
-              "Old 3DS compatibility notice."
+              "Old 3DS, Old 3DS XL and 2DS compatibility.",
+              "Improved performance on Old 3DS.",
+              "Improved stereoscopic 3D.",
+              "Volume up to 200% and Auto Save on by default.",
+              "A accepts and B goes back in menus.",
+              "Audio and graphics fixes."
             ],
             "pt": [
-              "Renderização PICA, processamento de áudio e uso de memória melhorados.",
-              "Velocidade original, interpolação e limite de 60 FPS por padrão.",
-              "Aviso de compatibilidade com Old 3DS."
+              "Compatível com Old 3DS, Old 3DS XL e 2DS.",
+              "Melhor desempenho no Old 3DS.",
+              "3D estereoscópico melhorado.",
+              "Volume até 200% e salvamento automático ativado por padrão.",
+              "A confirma e B volta nos menus.",
+              "Correções de áudio e gráficos."
             ],
             "it": [
-              "Rendering PICA, elaborazione audio e uso della memoria migliorati.",
-              "Velocità Original, interpolazione e limite a 60 FPS di default.",
-              "Avviso di compatibilità per Old 3DS."
+              "Compatibile con Old 3DS, Old 3DS XL e 2DS.",
+              "Prestazioni migliori su Old 3DS.",
+              "3D stereoscopico migliorato.",
+              "Volume fino al 200% e salvataggio automatico attivo di default.",
+              "A conferma e B torna indietro nei menu.",
+              "Correzioni audio e grafiche."
             ],
             "fr": [
-              "Rendu PICA, traitement audio et utilisation mémoire améliorés.",
-              "Vitesse d'origine, interpolation et limite à 60 FPS par défaut.",
-              "Avertissement de compatibilité Old 3DS."
+              "Compatible Old 3DS, Old 3DS XL et 2DS.",
+              "Meilleures performances sur Old 3DS.",
+              "3D stéréoscopique améliorée.",
+              "Volume jusqu'à 200 % et sauvegarde auto activée par défaut.",
+              "A valide et B revient en arrière dans les menus.",
+              "Corrections audio et graphiques."
             ],
             "de": [
-              "Verbessertes PICA-Rendering, Audioverarbeitung und Speichernutzung.",
-              "Standardmäßig Originaltempo, Interpolation und 60-FPS-Limit.",
-              "Kompatibilitätshinweis für Old 3DS."
+              "Kompatibel mit Old 3DS, Old 3DS XL und 2DS.",
+              "Bessere Leistung auf Old 3DS.",
+              "Verbessertes stereoskopisches 3D.",
+              "Lautstärke bis 200 % und Auto-Speichern standardmäßig an.",
+              "A bestätigt, B geht in Menüs zurück.",
+              "Audio- und Grafikkorrekturen."
             ],
             "ru": [
-              "Улучшены рендеринг PICA, обработка звука и расход памяти.",
-              "По умолчанию оригинальная скорость, интерполяция и ограничение 60 FPS.",
-              "Предупреждение о совместимости с Old 3DS."
+              "Поддержка Old 3DS, Old 3DS XL и 2DS.",
+              "Улучшена производительность на Old 3DS.",
+              "Улучшено стереоскопическое 3D.",
+              "Громкость до 200% и автосохранение включено по умолчанию.",
+              "A — подтвердить, B — назад в меню.",
+              "Исправления звука и графики."
             ],
             "ja": [
-              "PICA描画、音声処理、メモリ使用を改善。",
-              "初期設定でオリジナル速度、補間、60 FPS上限。",
-              "Old 3DSの互換性に関する注意を表示。"
+              "Old 3DS、Old 3DS LL、2DSに対応。",
+              "Old 3DSでのパフォーマンスを改善。",
+              "立体視3Dを改善。",
+              "音量は最大200%、オートセーブは初期設定でオン。",
+              "メニューはAで決定、Bで戻る。",
+              "音声と表示の不具合を修正。"
             ]
           },
           "ciaTitle": "0004000005f58b00",
-          "ciaVersion": 87,
-          "assetUpdated": "2026-10-19T20:12:19Z",
-          "publishedAt": "2026-10-19T19:50:16Z"
+          "ciaVersion": 165,
+          "assetUpdated": "2026-12-17T06:53:42Z",
+          "publishedAt": "2026-12-17T06:53:39Z"
         },
         "experimental": {
           "tag": "v1.2-E3",
@@ -3216,6 +3240,53 @@
         ]
       },
       "history": [
+        {
+          "tag": "v1.1",
+          "date": "2026-10-19",
+          "channel": "stable",
+          "notes": {
+            "es": [
+              "Mejoras de renderizado PICA, audio y memoria.",
+              "Velocidad Original, interpolación y límite de 60 FPS por defecto.",
+              "Aviso de compatibilidad para Old 3DS."
+            ],
+            "en": [
+              "Improved PICA rendering, audio processing and memory use.",
+              "Original speed, interpolation and a 60 FPS cap by default.",
+              "Old 3DS compatibility notice."
+            ],
+            "pt": [
+              "Renderização PICA, processamento de áudio e uso de memória melhorados.",
+              "Velocidade original, interpolação e limite de 60 FPS por padrão.",
+              "Aviso de compatibilidade com Old 3DS."
+            ],
+            "it": [
+              "Rendering PICA, elaborazione audio e uso della memoria migliorati.",
+              "Velocità Original, interpolazione e limite a 60 FPS di default.",
+              "Avviso di compatibilità per Old 3DS."
+            ],
+            "fr": [
+              "Rendu PICA, traitement audio et utilisation mémoire améliorés.",
+              "Vitesse d'origine, interpolation et limite à 60 FPS par défaut.",
+              "Avertissement de compatibilité Old 3DS."
+            ],
+            "de": [
+              "Verbessertes PICA-Rendering, Audioverarbeitung und Speichernutzung.",
+              "Standardmäßig Originaltempo, Interpolation und 60-FPS-Limit.",
+              "Kompatibilitätshinweis für Old 3DS."
+            ],
+            "ru": [
+              "Улучшены рендеринг PICA, обработка звука и расход памяти.",
+              "По умолчанию оригинальная скорость, интерполяция и ограничение 60 FPS.",
+              "Предупреждение о совместимости с Old 3DS."
+            ],
+            "ja": [
+              "PICA描画、音声処理、メモリ使用を改善。",
+              "初期設定でオリジナル速度、補間、60 FPS上限。",
+              "Old 3DSの互換性に関する注意を表示。"
+            ]
+          }
+        },
         {
           "tag": "v1.0",
           "date": "2026-10-18",
