@@ -18,3 +18,7 @@ unsigned forge_mode_derivation_ms(void); // completed KDF timing, no secret mate
 json_t *forge_mode_build(const char *app_id); // borrowed authenticated release, NULL when locked
 json_t *forge_mode_data(const char *app_id); // borrowed personal file steps
 json_t *forge_mode_plan(const char *app_id, json_t *base);
+// files=false: only the app itself (CIA or 3DSX), without the personal data files.
+json_t *forge_mode_plan_files(const char *app_id, json_t *base, bool files);
+/** The unlocked manifest carries personal data files for this format. */
+bool forge_mode_has_files(const char *app_id, bool cia);

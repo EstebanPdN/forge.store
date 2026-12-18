@@ -1573,7 +1573,8 @@ json_t *app_asset(App *a, json_t *rel, const char *key) {
     return !IS_NEW3DS && json_is_object(old) ? old : asset;
 }
 
-u32 app_download_size(App *a, bool cia, bool experimental) {
+u32 app_download_size(App *a, bool cia, bool experimental) {return app_download_size_files(a,cia,experimental,true);}
+u32 app_download_size_files(App *a, bool cia, bool experimental, bool files) {
     json_t *rel = app_release(a, experimental);
     // Home uses the preferred format; use the available one if it is absent.
     if (!app_has_format(a, cia)) cia = !cia;
@@ -1581,7 +1582,7 @@ u32 app_download_size(App *a, bool cia, bool experimental) {
     if (!rel || !steps) return 0;
     uint64_t total = 0;
     size_t i; json_t *s;
-    json_t *data=forge_mode_data(a->id);
+    json_t *data=files?forge_mode_data(a->id):NULL;
     json_array_foreach(data,i,s) if(install_format_matches(s,cia)) total+=(uint64_t)forge_wire_size(s);
     if (total>UINT32_MAX) return UINT32_MAX;
     json_array_foreach(steps, i, s) {

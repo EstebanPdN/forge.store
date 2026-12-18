@@ -29,6 +29,7 @@ typedef struct {
 typedef struct {
     App *app;
     bool cia, experimental, reported, uninstall;
+    bool with_files; // Forge Mode: personal data files were included (false = only the app)
     u64 repair_mask; // authenticated data step indices only, never installs a title
     char tag[128];
     u64 serial;
@@ -67,6 +68,8 @@ void install_init(void);
 void install_stop(void); // shutdown: cancel and wake the worker, without waiting
 void install_exit(void);
 Job *install_start(App *a, bool cia, bool experimental);
+// Forge Mode choice: files=false installs or updates only the app, without personal data.
+Job *install_start_files(App *a, bool cia, bool experimental, bool files);
 u64 install_repair_mask(App *a, bool cia, json_t *requirement);
 Job *install_repair(App *a, bool cia, bool experimental, u64 mask);
 Job *install_job(App *a);

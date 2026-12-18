@@ -85,6 +85,7 @@ static bool app_requirement_met(App*a,json_t*r) {return false;}
 static json_t *app_install_steps(App*a,bool cia) {return json_object_get(json_object_get(a->j,"install"),cia?"cia":"3dsx");}
 static bool app_has_format(App*a,bool cia) {return json_array_size(app_install_steps(a,cia))>0;}
 static json_t *forge_mode_plan(const char *id,json_t *base) {return json_deep_copy(base);}
+static json_t *forge_mode_plan_files(const char *id,json_t *base,bool files) {(void)files;return json_deep_copy(base);}
 static bool app_installed_cia(App *a) {return false;}
 static json_t *host_forge_data;  // personal files of the app under test
 static json_t *forge_mode_data(const char *id) {return host_forge_data;}

@@ -281,7 +281,7 @@ static void dlmode_bottom(void) {
     if (dl_active()) dlm_button(164, 202, 150, 34, T("action.cancel"), 2, 0xff7a6e, .14f, a);
 }
 
-/** The tip on the progress screens: "Y  Download mode: +N % speed". A 24 px strip with the 18 px
+/** The tip on the progress screens: "Y  Enable Download mode to increase speed". A 24 px strip with the 18 px
  *  badge 3 px from its top and bottom and the text's ink centred on the same line. */
 static void dlmode_hint(float x, float y, float w, float a) {
     const float h = 24, cy = y + h / 2;

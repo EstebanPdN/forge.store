@@ -1252,6 +1252,9 @@ static float detail_format_y=-1000,detail_channel_y=-1000,detail_format_x=10,det
 static int detail_option_focus=-1;
 static float shot_t, dscroll, dscroll_target, content_h;
 static bool sheet_on, sheet_cia, sheet_exp, sheet_saved_cia, sheet_saved_exp, uninstall_on;
+// Forge Mode: install the personal data files too (false = only the CIA or 3DSX).
+static bool sheet_files = true, sheet_saved_files = true;
+static bool sheet_files_choice(void) { return dapp && forge_mode_has_files(dapp->id, sheet_cia); }
 static int sheet_focus;
 static float sheet_t;
 static u64 sd_free;
@@ -1259,16 +1262,16 @@ static u64 sd_free;
 #include "install_plan.h"
 static InstallPlan detail_plan;
 static App *detail_plan_app;
-static bool detail_plan_cia,detail_plan_exp;
+static bool detail_plan_cia,detail_plan_exp,detail_plan_files;
 static FileView detail_plan_views[PLAN_MAX];
 static unsigned detail_plan_scan;  // the ROM scan the tree shows: a newer one may have found files elsewhere
 static const char *detail_plan_found(json_t *req){return rom_find_path(req,NULL);}
 static void detail_plan_update(void) {
-    if(detail_plan_app!=dapp || detail_plan_cia!=sheet_cia || detail_plan_exp!=sheet_exp || detail_plan_scan!=rom_find_completed()) {
-        json_t *steps=forge_mode_plan(dapp->id,app_install_steps(dapp,sheet_cia));
+    if(detail_plan_app!=dapp || detail_plan_cia!=sheet_cia || detail_plan_exp!=sheet_exp || detail_plan_files!=sheet_files || detail_plan_scan!=rom_find_completed()) {
+        json_t *steps=forge_mode_plan_files(dapp->id,app_install_steps(dapp,sheet_cia),sheet_files);
         install_plan_build(&detail_plan,steps,json_object_get(app_release(dapp,sheet_exp),"assets"),json_object_get(dapp->j,"requires"),!IS_NEW3DS,detail_plan_found);
         json_decref(steps);
-        detail_plan_app=dapp;detail_plan_cia=sheet_cia;detail_plan_exp=sheet_exp;detail_plan_scan=rom_find_completed();
+        detail_plan_app=dapp;detail_plan_cia=sheet_cia;detail_plan_exp=sheet_exp;detail_plan_files=sheet_files;detail_plan_scan=rom_find_completed();
         file_view_plan_begin();
         memset(detail_plan_views,0,sizeof detail_plan_views);
         for(int i=0;i<detail_plan.count;i++) {
@@ -1319,6 +1322,7 @@ static void open_detail(void) {
     sheet_on=false; uninstall_on=false;
     sheet_cia = S.cia && app_has_format(dapp, true) ? true : !app_has_format(dapp, false);
     sheet_exp = app_release_experimental(dapp, app_release(dapp, S.experimental));
+    sheet_files = true;
     app_request_shots(dapp);
     sd_space();
     next_scene = SC_DETAIL;
@@ -1361,7 +1365,7 @@ static void detail_next_shot(int d) {
 
 static void open_sheet(void) {
     if(json_is_true(json_object_get(dapp->j,"nativeUnsupported"))) { if(dapp->repo) open_github(dapp->repo,false); else toast("Universal-Updater",AMBER); return; }
-    sheet_saved_cia = sheet_cia; sheet_saved_exp = sheet_exp;
+    sheet_saved_cia = sheet_cia; sheet_saved_exp = sheet_exp; sheet_saved_files = sheet_files;
     sheet_on = true;
     sheet_t = NOW;
     sheet_focus = 0;
@@ -1409,13 +1413,21 @@ static void launch_verified(App *app) {
 
 static void launch_request(App *app, bool repair_only);
 
-static void close_sheet(void) { sheet_on=false; sheet_cia=sheet_saved_cia; sheet_exp=sheet_saved_exp; }
+static void close_sheet(void) { sheet_on=false; sheet_cia=sheet_saved_cia; sheet_exp=sheet_saved_exp; sheet_files=sheet_saved_files; }
 
 static bool sheet_compatible(void) {
     json_t *rel=app_release(dapp,sheet_exp);
     return !json_is_true(json_object_get(dapp->j,"nativeUnsupported")) && install_model_matches(IS_NEW3DS,dapp->old_ok,rel);
 }
-static float sheet_format_y(void) { return 54+(app_has_channel_choice(dapp)?88:0); }
+// Sheet rows: channel (two cards), format, Forge Mode files. With the files row the
+// channel cards are shorter so every row still fits above the buttons.
+static bool sheet_both_formats(void) { return app_has_format(dapp,true) && app_has_format(dapp,false); }
+static float sheet_channel_step(void) { return sheet_files_choice()?34:44; }
+static float sheet_channel_h(void) { return sheet_files_choice()?30:38; }
+static float sheet_row_step(void) { return app_has_channel_choice(dapp)&&sheet_both_formats()&&sheet_files_choice()?30:32; }
+static float sheet_format_y(void) { return 54+(app_has_channel_choice(dapp)?2*sheet_channel_step():0); }
+static float sheet_files_y(void) { return sheet_format_y()+(sheet_both_formats()?sheet_row_step():0); }
+static float sheet_info_y(void) { return sheet_files_y()+(sheet_files_choice()?sheet_row_step():0); }
 
 static void start_install(void) {
     if (!sheet_compatible()) { sfx("error"); toast(T("confirm.blockedNew"),DANGER); return; }
@@ -1424,7 +1436,7 @@ static void start_install(void) {
         toast(T(checking ? "forge.catalogLoading" : "forge.catalogError"), checking ? AMBER : DANGER);
         return;
     }
-    Job *j = install_start(dapp, sheet_cia, sheet_exp);
+    Job *j = install_start_files(dapp, sheet_cia, sheet_exp, sheet_files || !sheet_files_choice());
     sheet_on = false;
     retry_count = 0;
     if (!j)
@@ -1536,36 +1548,45 @@ static void detail_update(void) {
         return;
     }
     if (sheet_on) {
-        int opts = (app_has_channel_choice(dapp) ? 1 : 0) + (app_has_format(dapp, true) && app_has_format(dapp, false) ? 1 : 0);
+        int rows[3], opts = 0;  // 0 channel, 1 format, 2 Forge Mode files
+        if (app_has_channel_choice(dapp)) rows[opts++] = 0;
+        if (sheet_both_formats()) rows[opts++] = 1;
+        if (sheet_files_choice()) rows[opts++] = 2;
         if (IN.down & KEY_B)
             close_sheet(), sfx("back");
         else if (IN.down & KEY_A)
             start_install();
         else if (IN.repeat & (KEY_UP | KEY_DOWN) && opts > 1)
             sheet_focus = (int)clampf(sheet_focus + (IN.repeat & KEY_DOWN ? 1 : -1), 0, opts-1), sfx("move");
-        else if (IN.down & (KEY_LEFT | KEY_RIGHT | KEY_L | KEY_R)) {
-            int f = app_has_channel_choice(dapp) ? sheet_focus : 1;
-            if (f == 0)
-                sheet_exp = (IN.down & (KEY_RIGHT | KEY_R)) != 0;
-            else if (app_has_format(dapp, true) && app_has_format(dapp, false))
-                sheet_cia = (IN.down & (KEY_LEFT | KEY_L)) != 0;
+        else if (IN.down & (KEY_LEFT | KEY_RIGHT | KEY_L | KEY_R) && opts) {
+            int f = rows[(int)clampf(sheet_focus, 0, opts-1)];
+            bool right = (IN.down & (KEY_RIGHT | KEY_R)) != 0;
+            if (f == 0) sheet_exp = right;
+            else if (f == 1) sheet_cia = !right;
+            else sheet_files = !right;
             sfx("toggle");
         }
-        float cy = 54;
         if (app_has_channel_choice(dapp)) {
             for (int c = 0; c < 2; c++)
-                if (hit(16,cy+c*44,288,38)) {
+                if (hit(16,54+c*sheet_channel_step(),288,sheet_channel_h())) {
                     sheet_exp = c == 1;
                     sheet_focus = 0;
                     sfx("toggle");
                 }
-            cy += 88;
         }
-        if (app_has_format(dapp, true) && app_has_format(dapp, false)) {
-            if (hit(72,cy,116,26))
+        if (sheet_both_formats()) {
+            float fy = sheet_format_y();
+            if (hit(72,fy,116,26))
                 sheet_cia = true, sfx("toggle");
-            if (hit(188,cy,116,26))
+            if (hit(188,fy,116,26))
                 sheet_cia = false, sfx("toggle");
+        }
+        if (sheet_files_choice()) {
+            float fy = sheet_files_y();
+            if (hit(72,fy,116,26))
+                sheet_files = true, sfx("toggle");
+            if (hit(188,fy,116,26))
+                sheet_files = false, sfx("toggle");
         }
         if (hit(0,0,6,240))
             close_sheet();
@@ -1730,7 +1751,8 @@ static void detail_top_overlay(float sa) {
     framed_icon(dapp,hx+23,207,46,1,2,C(0xffffff,.92f*sa),sa);
     text_fit(dapp->full,hx+56,hy,15,324,C(0xffffff,sa));
     char meta[160],by[96];tvars(by,sizeof by,T("home.by"),"author",dapp->author,NULL,NULL);
-    if(dapp->platform&&dapp->year)snprintf(meta,sizeof meta,"%s · %s · %d → 3DS",by,dapp->platform,dapp->year);
+    // Year first, then the original platform and the port: "by X · 1993 · SNES → 3DS".
+    if(dapp->platform&&dapp->year)snprintf(meta,sizeof meta,!strcmp(dapp->platform,"3DS")?"%s · %d · %s":"%s · %d · %s → 3DS",by,dapp->year,dapp->platform);
     else if(dapp->platform)snprintf(meta,sizeof meta,!strcmp(dapp->platform,"3DS")?"%s · %s":"%s · %s → 3DS",by,dapp->platform);
     else snprintf(meta,sizeof meta,"%s",by);
     text_fit(meta,hx+56,hy+19,10,324,C(0xffffff,sa));
@@ -1867,7 +1889,7 @@ static float detail_info(float y, float a) {
     if (rel)
         snprintf(ver, sizeof ver, "%s · %s", json_string_value(json_object_get(rel, "tag")),
                  release_channel_label(rel,sheet_exp));
-    fmt_size(size, sizeof size, app_download_size(dapp, sheet_cia, sheet_exp));
+    fmt_size(size, sizeof size, app_download_size_files(dapp, sheet_cia, sheet_exp, sheet_files || !sheet_files_choice()));
     if (dapp->platform)
         snprintf(orig, sizeof orig, dapp->year ? "%s · %d" : "%s", dapp->platform, dapp->year);
     vals[0] = ver;
@@ -2182,32 +2204,46 @@ static void sheet_draw(float a) {
     text_fit(folder,53,33+dy,9,251,C(TH.ink_faint,a));
     float cy=54+dy;
     if(app_has_channel_choice(dapp)) {
+        float h=sheet_channel_h();bool compact=h<38;
         for(int c=0;c<2;c++) {
             bool on=sheet_exp==(c==1);
             json_t *rel=json_object_get(json_object_get(dapp->j,"releases"),c?"experimental":"stable");
-            rrect(16,cy,288,38,8,C(TH.surface2,a));
-            rrect_outline(16,cy,288,38,8,on?2:1,C(on?FORGE:TH.line,(on?1:TH.line_a)*a));
-            circle(30,cy+19,5,C(on?FORGE:TH.surface3,a)); if(on) circle(30,cy+19,2,C(TH.surface,a));
+            rrect(16,cy,288,h,8,C(TH.surface2,a));
+            rrect_outline(16,cy,288,h,8,on?2:1,C(on?FORGE:TH.line,(on?1:TH.line_a)*a));
+            circle(30,cy+h/2,5,C(on?FORGE:TH.surface3,a)); if(on) circle(30,cy+h/2,2,C(TH.surface,a));
             char label[128],date[48];
             snprintf(label,sizeof label,"%s · %s",T(c?"channel.experimental":"channel.stable"),json_string_value(json_object_get(rel,"tag")));
-            text_fit_style(label,43,cy+6,10,700,185,C(TH.ink,a));
+            text_fit_style(label,43,compact?cy+h/2-line_h(10)/2:cy+6,10,700,185,C(TH.ink,a));
             fmt_date(date,sizeof date,json_string_value(json_object_get(rel,"date")));
-            text_fit_style(T(c?"confirm.expHint":"confirm.stableHint"),43,cy+20,9,700,185,C(TH.ink_soft,a));
-            text_style(date,295,cy+12,10,800,0,C(TH.ink_faint,a),AL_RIGHT);
-            cy+=44;
+            if(!compact) text_fit_style(T(c?"confirm.expHint":"confirm.stableHint"),43,cy+20,9,700,185,C(TH.ink_soft,a));
+            text_style(date,295,cy+h/2-7,10,800,0,C(TH.ink_faint,a),AL_RIGHT);
+            cy+=sheet_channel_step();
         }
     }
     cy=sheet_format_y()+dy;
-    if(app_has_format(dapp,true) && app_has_format(dapp,false)) {
+    if(sheet_both_formats()) {
         text_caps(T("confirm.format"),16,cy+6,10,.6f,C(TH.ink_faint,a),AL_LEFT);
         rrect(72,cy,232,26,8,C(TH.surface2,a));
         rrect(sheet_cia?75:188,cy+3,113,20,5,C(S.dark?TH.surface3:TH.surface,a));
         text_style("CIA",130,cy+5,10,600,0,C(sheet_cia?TH.ink:TH.ink_soft,a),AL_CENTER);
         text_style("3DSX",246,cy+5,10,600,0,C(!sheet_cia?TH.ink:TH.ink_soft,a),AL_CENTER);
-        cy+=32;
     }
+    if(sheet_files_choice()) {
+        // Forge Mode: the app with its personal data files, or only the app.
+        cy=sheet_files_y()+dy;
+        const char *fmt=sheet_cia?"CIA":"3DSX";char both[64],only[64];
+        tvars(both,sizeof both,T("confirm.filesAll"),"format",fmt,NULL,NULL);
+        tvars(only,sizeof only,T("confirm.filesApp"),"format",fmt,NULL,NULL);
+        text_caps_fit(T("confirm.files"),16,cy+6,10,.6f,C(TH.ink_faint,a),52);
+        rrect(72,cy,232,26,8,C(TH.surface2,a));
+        rrect(sheet_files?75:188,cy+3,113,20,5,C(S.dark?TH.surface3:TH.surface,a));
+        float bw=fminf(ceilf(text_style_w(both,10,600,0)),105),ow=fminf(ceilf(text_style_w(only,10,600,0)),105);
+        text_fit_style(both,130-bw/2,cy+5,10,600,105,C(sheet_files?TH.ink:TH.ink_soft,a));
+        text_fit_style(only,246-ow/2,cy+5,10,600,105,C(!sheet_files?TH.ink:TH.ink_soft,a));
+    }
+    cy=sheet_info_y()+dy;
     char size[24],free_s[24],info[160],fr[64];
-    fmt_size(size,sizeof size,app_download_size(dapp,sheet_cia,sheet_exp));
+    fmt_size(size,sizeof size,app_download_size_files(dapp,sheet_cia,sheet_exp,sheet_files||!sheet_files_choice()));
     fmt_size(free_s,sizeof free_s,(double)sd_free);
     tvars(fr,sizeof fr,T("confirm.free"),"free",free_s,NULL,NULL);
     snprintf(info,sizeof info,"%s · %s · %s",IS_NEW3DS?"New 3DS":"Old 3DS",size,fr);
@@ -2215,7 +2251,7 @@ static void sheet_draw(float a) {
     bool old_experimental=!IS_NEW3DS && json_is_string(json_object_get(json_object_get(dapp->j,"compat"),"o3ds"));
     draw_icon(compatible && !old_experimental?"check":"warn",22,cy+7,10,C(compatible && !old_experimental?TH.mint:AMBER,a));
     text_fit(info,32,cy,10,264,C(TH.ink_soft,a));
-    if(!compatible || old_experimental) text_fit(T(!compatible?"confirm.blockedNew":"confirm.expOld"),16,cy+17,10,288,C(AMBER,a));
+    if((!compatible || old_experimental) && cy-dy+17<=182) text_fit(T(!compatible?"confirm.blockedNew":"confirm.expOld"),16,cy+17,10,288,C(AMBER,a));
     button(16,196+dy,CONFIRM_CANCEL_W,28,T("action.cancel"),NULL,"B",BTN_GHOST,a);
     button(CONFIRM_INSTALL_X,196+dy,CONFIRM_INSTALL_W,28,T("action.install"),"download","A",BTN_PRIMARY,compatible?a:.4f*a);
 }
@@ -2309,7 +2345,7 @@ static void detail_bottom(float sa) {
     if(json_is_true(json_object_get(dapp->j,"nativeUnsupported"))) {
         button_round(5,205,280,28,"Universal-Updater · GitHub","github",NULL,BTN_SURFACE,a);
     } else if (st == ST_AVAILABLE) {
-        fmt_size(size, sizeof size, app_download_size(dapp, sheet_cia, sheet_exp));
+        fmt_size(size, sizeof size, app_download_size_files(dapp, sheet_cia, sheet_exp, sheet_files || !sheet_files_choice()));
         snprintf(lbl, sizeof lbl, "%s · %s", T("action.download"), size);
         button_round(5,205,280,28, lbl,"download",dtab==1 && shot_i<0?NULL:"A",BTN_PRIMARY,a);
     } else if (st == ST_UPDATE) {
@@ -2481,7 +2517,7 @@ static void open_install(Job *j) {
 static void install_retry(void) {
     u64 serial = ij->serial;
     Job *n = ij->repair_mask ? install_repair(ij->app, ij->cia, ij->experimental, ij->repair_mask)
-                             : install_start(ij->app, ij->cia, ij->experimental);
+                             : install_start_files(ij->app, ij->cia, ij->experimental, ij->with_files);
     retry_at = -1;
     if (!n || n->serial == serial) { retry_count = RETRY_MAX; sfx("error"); return; }
     retry_count++;

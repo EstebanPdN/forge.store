@@ -3,6 +3,9 @@
 ## forge.store 1.6.5
 
 - Starwing installs v2.0: it now runs on Old 3DS, Old 3DS XL and 2DS, with improved stereoscopic 3D.
+- In Forge Mode, choose whether to download a game with its files or only the CIA (or 3DSX), for example to update just the app.
+- Game pages show the year first: “1993 · SNES → 3DS”.
+- The download tip now reads “Enable Download mode to increase speed”.
 
 ## forge.store 1.6.4
 

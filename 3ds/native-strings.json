@@ -44,7 +44,7 @@
     "dlmode.lid": "Cierra la tapa: la descarga sigue y la luz de notificación te avisará cuando termine.",
     "dlmode.backHint": "Pulsa B para volver a la tienda",
     "dlmode.queue": "Cola de descargas",
-    "dlmode.hint": "Modo descarga: +{pct} % de velocidad",
+    "dlmode.hint": "Activa el modo descarga para ir más rápido",
     "settings.updates": "Buscar actualizaciones",
     "settings.desc.updates": "Busca una versión nueva de forge.store en GitHub y la instala si aceptas.",
     "update.newTitle": "Hay una nueva actualización",
@@ -54,7 +54,10 @@
     "update.yes": "Actualizar",
     "update.no": "Ahora no",
     "update.offlineShort": "No se pudo comprobar. Revisa el Wi-Fi e inténtalo de nuevo.",
-    "update.personal": "Esta edición se actualiza a mano."
+    "update.personal": "Esta edición se actualiza a mano.",
+    "confirm.files": "Archivos",
+    "confirm.filesAll": "{format} + archivos",
+    "confirm.filesApp": "Solo {format}"
   },
   "en": {
     "native.restoreData": "Download the missing game data again?",
@@ -101,7 +104,7 @@
     "dlmode.lid": "Close the lid: the download keeps going and the notification light will tell you when it's done.",
     "dlmode.backHint": "Press B to go back to the store",
     "dlmode.queue": "Download queue",
-    "dlmode.hint": "Download mode: +{pct} % speed",
+    "dlmode.hint": "Enable Download mode to increase speed",
     "settings.updates": "Check for updates",
     "settings.desc.updates": "Looks for a newer forge.store on GitHub and installs it if you accept.",
     "update.newTitle": "There is a new update",
@@ -111,7 +114,10 @@
     "update.yes": "Update",
     "update.no": "Not now",
     "update.offlineShort": "Could not check. Check Wi-Fi and try again.",
-    "update.personal": "This edition is updated by hand."
+    "update.personal": "This edition is updated by hand.",
+    "confirm.files": "Files",
+    "confirm.filesAll": "{format} + game files",
+    "confirm.filesApp": "Only {format}"
   },
   "pt": {
     "native.restoreData": "Quer baixar novamente os dados que faltam?",
@@ -158,7 +164,7 @@
     "dlmode.lid": "Feche a tampa: o download continua e a luz de notificação avisa quando terminar.",
     "dlmode.backHint": "Pressione B para voltar à loja",
     "dlmode.queue": "Fila de downloads",
-    "dlmode.hint": "Modo download: +{pct} % de velocidade",
+    "dlmode.hint": "Ative o modo download para ir mais rápido",
     "settings.updates": "Procurar atualizações",
     "settings.desc.updates": "Procura uma versão nova do forge.store no GitHub e instala se você aceitar.",
     "update.newTitle": "Há uma nova atualização",
@@ -168,7 +174,10 @@
     "update.yes": "Atualizar",
     "update.no": "Agora não",
     "update.offlineShort": "Não foi possível verificar. Confira o Wi-Fi e tente de novo.",
-    "update.personal": "Esta edição é atualizada manualmente."
+    "update.personal": "Esta edição é atualizada manualmente.",
+    "confirm.files": "Arquivos",
+    "confirm.filesAll": "{format} + arquivos",
+    "confirm.filesApp": "Só {format}"
   },
   "it": {
     "native.restoreData": "Vuoi scaricare di nuovo i dati mancanti?",
@@ -215,7 +224,7 @@
     "dlmode.lid": "Chiudi il coperchio: il download continua e la spia di notifica ti avviserà quando finisce.",
     "dlmode.backHint": "Premi B per tornare al negozio",
     "dlmode.queue": "Coda dei download",
-    "dlmode.hint": "Modalità download: +{pct} % di velocità",
+    "dlmode.hint": "Attiva la modalità download: più velocità",
     "settings.updates": "Cerca aggiornamenti",
     "settings.desc.updates": "Cerca una nuova versione di forge.store su GitHub e la installa se accetti.",
     "update.newTitle": "C'è un nuovo aggiornamento",
@@ -225,7 +234,10 @@
     "update.yes": "Aggiorna",
     "update.no": "Non ora",
     "update.offlineShort": "Impossibile controllare. Verifica il Wi-Fi e riprova.",
-    "update.personal": "Questa edizione si aggiorna a mano."
+    "update.personal": "Questa edizione si aggiorna a mano.",
+    "confirm.files": "File",
+    "confirm.filesAll": "{format} + file",
+    "confirm.filesApp": "Solo {format}"
   },
   "fr": {
     "native.restoreData": "Télécharger à nouveau les données manquantes ?",
@@ -272,7 +284,7 @@
     "dlmode.lid": "Fermez la console : le téléchargement continue et le témoin de notification vous préviendra à la fin.",
     "dlmode.backHint": "Appuyez sur B pour revenir à la boutique",
     "dlmode.queue": "File de téléchargements",
-    "dlmode.hint": "Mode téléchargement : +{pct} % de vitesse",
+    "dlmode.hint": "Activez le mode téléchargement pour accélérer",
     "settings.updates": "Rechercher des mises à jour",
     "settings.desc.updates": "Cherche une nouvelle version de forge.store sur GitHub et l'installe si vous acceptez.",
     "update.newTitle": "Une nouvelle mise à jour est disponible",
@@ -282,7 +294,10 @@
     "update.yes": "Mettre à jour",
     "update.no": "Plus tard",
     "update.offlineShort": "Vérification impossible. Vérifiez le Wi-Fi et réessayez.",
-    "update.personal": "Cette édition se met à jour à la main."
+    "update.personal": "Cette édition se met à jour à la main.",
+    "confirm.files": "Fichiers",
+    "confirm.filesAll": "{format} + fichiers",
+    "confirm.filesApp": "{format} seul"
   },
   "de": {
     "native.restoreData": "Fehlende Spieldaten erneut herunterladen?",
@@ -329,7 +344,7 @@
     "dlmode.lid": "Klappe zu: Der Download läuft weiter und die Benachrichtigungs-LED zeigt an, wenn er fertig ist.",
     "dlmode.backHint": "Drücke B, um zum Store zurückzukehren",
     "dlmode.queue": "Download-Warteschlange",
-    "dlmode.hint": "Download-Modus: +{pct} % Tempo",
+    "dlmode.hint": "Download-Modus aktivieren: mehr Tempo",
     "settings.updates": "Nach Updates suchen",
     "settings.desc.updates": "Sucht auf GitHub nach einer neueren Version von forge.store und installiert sie, wenn du zustimmst.",
     "update.newTitle": "Es gibt ein neues Update",
@@ -339,7 +354,10 @@
     "update.yes": "Aktualisieren",
     "update.no": "Nicht jetzt",
     "update.offlineShort": "Prüfung nicht möglich. Prüfe das WLAN und versuche es erneut.",
-    "update.personal": "Diese Edition wird von Hand aktualisiert."
+    "update.personal": "Diese Edition wird von Hand aktualisiert.",
+    "confirm.files": "Dateien",
+    "confirm.filesAll": "{format} + Dateien",
+    "confirm.filesApp": "Nur {format}"
   },
   "ru": {
     "native.restoreData": "Скачать недостающие данные заново?",
@@ -386,7 +404,7 @@
     "dlmode.lid": "Закройте крышку: загрузка продолжится, а индикатор уведомлений сообщит, когда она завершится.",
     "dlmode.backHint": "Нажмите B, чтобы вернуться в магазин",
     "dlmode.queue": "Очередь загрузок",
-    "dlmode.hint": "Режим загрузки: +{pct} % скорости",
+    "dlmode.hint": "Включите режим загрузки для ускорения",
     "settings.updates": "Проверить обновления",
     "settings.desc.updates": "Ищет новую версию forge.store на GitHub и устанавливает её, если вы согласны.",
     "update.newTitle": "Доступно новое обновление",
@@ -396,7 +414,10 @@
     "update.yes": "Обновить",
     "update.no": "Не сейчас",
     "update.offlineShort": "Не удалось проверить. Проверьте Wi-Fi и попробуйте снова.",
-    "update.personal": "Эта версия обновляется вручную."
+    "update.personal": "Эта версия обновляется вручную.",
+    "confirm.files": "Файлы",
+    "confirm.filesAll": "{format} + файлы",
+    "confirm.filesApp": "Только {format}"
   },
   "ja": {
     "native.restoreData": "不足しているデータをもう一度ダウンロードしますか？",
@@ -443,7 +464,7 @@
     "dlmode.lid": "本体を閉じてもダウンロードは続き、終わると通知ランプでお知らせします。",
     "dlmode.backHint": "Bでストアに戻ります",
     "dlmode.queue": "ダウンロードキュー",
-    "dlmode.hint": "ダウンロードモード：速度+{pct}%",
+    "dlmode.hint": "ダウンロードモードで速度アップ",
     "settings.updates": "アップデートを確認",
     "settings.desc.updates": "GitHubで新しいforge.storeを探し、同意するとインストールします。",
     "update.newTitle": "新しいアップデートがあります",
@@ -453,6 +474,9 @@
     "update.yes": "アップデート",
     "update.no": "あとで",
     "update.offlineShort": "確認できませんでした。Wi-Fiを確認してもう一度お試しください。",
-    "update.personal": "このエディションは手動で更新します。"
+    "update.personal": "このエディションは手動で更新します。",
+    "confirm.files": "ファイル",
+    "confirm.filesAll": "{format}＋ゲームファイル",
+    "confirm.filesApp": "{format}のみ"
   }
 }

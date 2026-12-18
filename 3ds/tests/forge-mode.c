@@ -116,6 +116,11 @@ int main(int argc,char **argv){
     json_t *base=json_loads("[{\"type\":\"requireFile\",\"ref\":\"rom\"}]",0,NULL);
     json_t *plan=forge_mode_plan("demo",base);assert(json_array_size(plan)==2);assert(json_array_size(base)==1);
     assert(json_is_true(json_object_get(json_array_get(plan,0),"personal")));json_decref(plan);
+    // "Only CIA/3DSX": the same plan without the personal data files.
+    assert(forge_mode_has_files("demo",true) && forge_mode_has_files("demo",false) && !forge_mode_has_files("unknown",true));
+    plan=forge_mode_plan_files("demo",base,false);assert(json_array_size(plan)==1);
+    assert(!json_object_get(json_array_get(plan,0),"personal"));json_decref(plan);
+    plan=forge_mode_plan_files("demo",base,true);assert(json_array_size(plan)==2);json_decref(plan);
     plan=forge_mode_plan("unknown",base);assert(json_array_size(plan)==1);json_decref(plan);json_decref(base);
     forge_mode_exit();state=FORGE_LOCKED;forge_mode_init();settle();assert(forge_mode_enabled());
     check_preview_plan();

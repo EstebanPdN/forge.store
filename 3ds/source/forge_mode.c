@@ -230,7 +230,13 @@ json_t *forge_mode_data(const char *id) {
     json_t *entry=id && forge_mode_enabled()?json_object_get(manifest,id):NULL;
     return json_is_array(entry)?entry:json_object_get(entry,"data");
 }
-json_t *forge_mode_plan(const char *id,json_t *base) {
+json_t *forge_mode_plan(const char *id,json_t *base) {return forge_mode_plan_files(id,base,true);}
+bool forge_mode_has_files(const char *id,bool cia) {
+    size_t i;json_t *step;
+    json_array_foreach(forge_mode_data(id),i,step) if(install_format_matches(step,cia))return true;
+    return false;
+}
+json_t *forge_mode_plan_files(const char *id,json_t *base,bool files) {
     if(FORGE_FACTORY_ACTIVATION && !forge_mode_enabled())return NULL;
     if(!json_is_array(base)||!json_array_size(base))return NULL;
     // Only the authenticated manifest may supply an encrypted member and its key.
@@ -238,7 +244,7 @@ json_t *forge_mode_plan(const char *id,json_t *base) {
     if (base!=json_object_get(forge_mode_build(id),"steps"))
         json_array_foreach(base,i,step) if(json_object_get(step,"zipMember")||json_object_get(step,"unpackTo")||json_object_get(step,"personal"))return NULL;
     json_t *plan=json_array();if(!plan)return NULL;
-    json_t *extra=forge_mode_data(id);
+    json_t *extra=files?forge_mode_data(id):NULL;
     bool cia=false;
     json_array_foreach(base,i,step) {
         const char *type=json_string_value(json_object_get(step,"type"));

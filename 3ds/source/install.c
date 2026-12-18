@@ -2804,7 +2804,7 @@ static const char *step_key(const char *type) {
     return NULL;
 }
 
-static Job *install_start_plan(App *a, bool cia, bool experimental, json_t *script, u64 repair_mask) {
+static Job *install_start_plan(App *a, bool cia, bool experimental, json_t *script, u64 repair_mask, bool files) {
     if (!a || !worker) {
         toast("Installer unavailable", DANGER);
         return NULL;
@@ -2869,6 +2869,7 @@ static Job *install_start_plan(App *a, bool cia, bool experimental, json_t *scri
     j->nknown += app_title_ids(a, j->known_titles + j->nknown, 8 - j->nknown);
     j->record = json_deep_copy(installed_record(a));
     j->cia = cia;
+    j->with_files = files;
     j->experimental = app_release_experimental(a, selected);
     j->release = json_deep_copy(selected);
     j->script = json_deep_copy(script);
@@ -2936,11 +2937,12 @@ static Job *install_start_plan(App *a, bool cia, bool experimental, json_t *scri
     return j;
 }
 
-Job *install_start(App *a,bool cia,bool experimental) {
-    json_t *plan=a?forge_mode_plan(a->id,app_install_steps(a,cia)):NULL;
-    Job *j=install_start_plan(a,cia,experimental,plan,0);
+Job *install_start_files(App *a,bool cia,bool experimental,bool files) {
+    json_t *plan=a?forge_mode_plan_files(a->id,app_install_steps(a,cia),files):NULL;
+    Job *j=install_start_plan(a,cia,experimental,plan,0,files);
     json_decref(plan);return j;
 }
+Job *install_start(App *a,bool cia,bool experimental) {return install_start_files(a,cia,experimental,true);}
 
 // These bit positions refer only to the authenticated manifest (at most 56 steps).
 // A required file may be a member of a bundle or any accepted name in a directory.
@@ -2973,7 +2975,7 @@ Job *install_repair(App *a, bool cia, bool experimental, u64 mask) {
             !str(step, "type") || strcmp(str(step, "type"), "downloadUrl") || json_array_append(plan, step)) break;
         remaining &= ~(1ULL << i);
     }
-    Job *job = remaining ? NULL : install_start_plan(a, cia, experimental, plan, mask);
+    Job *job = remaining ? NULL : install_start_plan(a, cia, experimental, plan, mask, true);
     json_decref(plan);
     return job;
 }

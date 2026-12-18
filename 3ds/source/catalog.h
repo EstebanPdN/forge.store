@@ -77,6 +77,8 @@ bool app_has_format(App *a, bool cia);
 /** Release asset (Old 3DS variant when this console needs it). */
 json_t *app_asset(App *a, json_t *rel, const char *key);
 u32 app_download_size(App *a, bool cia, bool experimental);
+/** files=false leaves out Forge Mode personal data (only the app). */
+u32 app_download_size_files(App *a, bool cia, bool experimental, bool files);
 
 // Installed apps: sdmc:/3ds/forge-store/installed.json
 typedef enum { ST_AVAILABLE, ST_INSTALLED, ST_UPDATE, ST_DEV, ST_BUSY, ST_NEEDS_FILE } AppStatus;
