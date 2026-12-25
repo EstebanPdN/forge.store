@@ -4975,8 +4975,8 @@
     },
     {
       "id": "dusklight",
-      "title": "DuskLight",
-      "fullTitle": "DuskLight 3DS · Twilight Princess",
+      "title": "Twilight Princess 3D",
+      "fullTitle": "The Legend of Zelda: Twilight Princess 3D",
       "category": "forge",
       "author": "EstebanPdN",
       "credits": "Dusklight (TwilitRealm), Dusklight Dual-Screen (igawa6), zeldaret/tp, Aurora, OpenDSP",
@@ -4987,7 +4987,7 @@
       "color": "#3b2f5c",
       "status": "released",
       "repo": "EstebanPdN/dusklight-3ds",
-      "page": "https://estebanpdn.github.io/dusklight.html",
+      "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
       "stars": 145,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
@@ -5070,73 +5070,89 @@
         }
       ],
       "tagline": {
-        "es": "Twilight Princess · Beta pública para New Nintendo 3DS.",
-        "en": "Twilight Princess · Public beta for New Nintendo 3DS.",
-        "pt": "Twilight Princess · Beta pública para New Nintendo 3DS.",
-        "it": "Twilight Princess · Beta pubblica per New Nintendo 3DS.",
-        "fr": "Twilight Princess · Bêta publique pour New Nintendo 3DS.",
-        "de": "Twilight Princess · Öffentliche Beta für New Nintendo 3DS.",
-        "ru": "Twilight Princess · Открытая бета для New Nintendo 3DS.",
-        "ja": "Twilight Princess · Newニンテンドー3DS向け公開ベータ版。"
+        "es": "La versión completa, a 30 FPS y en 3D, para New Nintendo 3DS.",
+        "en": "The full version, at 30 FPS and in 3D, for New Nintendo 3DS.",
+        "pt": "A versão completa, a 30 FPS e em 3D, para New Nintendo 3DS.",
+        "it": "La versione completa, a 30 FPS e in 3D, per New Nintendo 3DS.",
+        "fr": "La version complète, à 30 FPS et en 3D, pour New Nintendo 3DS.",
+        "de": "Die Vollversion mit 30 FPS und in 3D für New Nintendo 3DS.",
+        "ru": "Полная версия: 30 FPS и 3D, для New Nintendo 3DS.",
+        "ja": "30 FPSと立体視3Dに対応した完成版。Newニンテンドー3DS向け。"
       },
       "description": {
-        "es": "En esta beta de Twilight Princess todavía hay bajadas de rendimiento y fallos gráficos ocasionales.",
-        "en": "This Twilight Princess beta still has frame rate drops and occasional graphical glitches.",
-        "pt": "Esta beta de Twilight Princess ainda apresenta quedas na taxa de quadros e falhas gráficas ocasionais.",
-        "it": "Questa beta di Twilight Princess presenta ancora cali di frame rate e occasionali difetti grafici.",
-        "fr": "Cette bêta de Twilight Princess présente encore des baisses de fréquence d’images et quelques défauts graphiques.",
-        "de": "In dieser Beta von Twilight Princess treten noch Bildrateneinbrüche und gelegentliche Grafikfehler auf.",
-        "ru": "В этой бета-версии Twilight Princess ещё встречаются падения частоты кадров и графические ошибки.",
-        "ja": "このベータ版のTwilight Princessでは、フレームレートの低下や描画の乱れが起きることがあります。"
+        "es": "La primera versión estable del port que se llamaba DuskLight: todas las salas a 30 FPS de media, 3D estereoscópico, puntería con giroscopio y una pantalla inferior táctil con mapa, objetos y colección. Con el disco europeo tienes cinco idiomas: inglés, alemán, francés, español e italiano.",
+        "en": "The first stable version of the port once called DuskLight: every room averages 30 FPS, stereoscopic 3D, gyroscope aiming and a touch lower screen with map, items and collection. With the European disc you get five languages: English, German, French, Spanish and Italian.",
+        "pt": "A primeira versão estável do port que se chamava DuskLight: todas as salas a 30 FPS em média, 3D estereoscópico, mira por giroscópio e uma tela inferior de toque com mapa, itens e coleção. Com o disco europeu você tem cinco idiomas: inglês, alemão, francês, espanhol e italiano.",
+        "it": "La prima versione stabile del port che si chiamava DuskLight: tutte le stanze a 30 FPS di media, 3D stereoscopico, mira con giroscopio e uno schermo inferiore touch con mappa, oggetti e collezione. Con il disco europeo hai cinque lingue: inglese, tedesco, francese, spagnolo e italiano.",
+        "fr": "La première version stable du portage qui s’appelait DuskLight : 30 FPS en moyenne dans toutes les salles, 3D stéréoscopique, visée au gyroscope et un écran inférieur tactile avec carte, objets et collection. Avec le disque européen, tu as cinq langues : anglais, allemand, français, espagnol et italien.",
+        "de": "Die erste stabile Version des Ports, der früher DuskLight hieß: alle Räume im Schnitt mit 30 FPS, stereoskopisches 3D, Zielen per Gyroskop und ein Touchscreen mit Karte, Items und Sammlung. Mit der europäischen Disc hast du fünf Sprachen: Englisch, Deutsch, Französisch, Spanisch und Italienisch.",
+        "ru": "Первая стабильная версия порта, который раньше назывался DuskLight: в среднем 30 FPS в каждой комнате, стереоскопическое 3D, прицеливание гироскопом и сенсорный нижний экран с картой, предметами и коллекцией. С европейским диском доступны пять языков: английский, немецкий, французский, испанский и итальянский.",
+        "ja": "DuskLightの名で公開していた移植の初の安定版です。すべての部屋で平均30 FPS、立体視3D、ジャイロ照準、マップ・アイテム・コレクションを表示するタッチ操作の下画面に対応。欧州版ディスクなら英語、ドイツ語、フランス語、スペイン語、イタリア語の5言語で遊べます。"
       },
       "features": {
         "es": [
-          "Código del juego nativo para ARM",
-          "Renderizador PICA200 (en progreso)",
-          "Audio NDSP"
+          "30 FPS en todas las salas",
+          "3D estereoscópico",
+          "Puntería con giroscopio",
+          "Mapa, objetos y colección táctiles",
+          "Cinco idiomas con el disco europeo"
         ],
         "en": [
-          "Native ARM game code",
-          "PICA200 renderer (in progress)",
-          "NDSP audio"
+          "30 FPS in every room",
+          "Stereoscopic 3D",
+          "Gyroscope aiming",
+          "Touch map, items and collection",
+          "Five languages with the European disc"
         ],
         "pt": [
-          "Código de jogo ARM nativo",
-          "Renderizador PICA200 (em andamento)",
-          "Áudio NDSP"
+          "30 FPS em todas as salas",
+          "3D estereoscópico",
+          "Mira por giroscópio",
+          "Mapa, itens e coleção por toque",
+          "Cinco idiomas com o disco europeu"
         ],
         "it": [
-          "Codice di gioco ARM nativo",
-          "Renderer PICA200 (in corso)",
-          "Audio NDSP"
+          "30 FPS in tutte le stanze",
+          "3D stereoscopico",
+          "Mira con giroscopio",
+          "Mappa, oggetti e collezione touch",
+          "Cinque lingue con il disco europeo"
         ],
         "fr": [
-          "Code du jeu natif ARM",
-          "Moteur de rendu PICA200 (en cours)",
-          "Audio NDSP"
+          "30 FPS dans toutes les salles",
+          "3D stéréoscopique",
+          "Visée au gyroscope",
+          "Carte, objets et collection tactiles",
+          "Cinq langues avec le disque européen"
         ],
         "de": [
-          "Nativer ARM-Spielcode",
-          "PICA200-Renderer (in Arbeit)",
-          "NDSP-Audio"
+          "30 FPS in allen Räumen",
+          "Stereoskopisches 3D",
+          "Zielen per Gyroskop",
+          "Karte, Items und Sammlung per Touch",
+          "Fünf Sprachen mit der europäischen Disc"
         ],
         "ru": [
-          "Нативный игровой код ARM",
-          "Рендерер PICA200 (в работе)",
-          "Звук через NDSP"
+          "30 FPS во всех комнатах",
+          "Стереоскопическое 3D",
+          "Прицеливание гироскопом",
+          "Сенсорные карта, предметы и коллекция",
+          "Пять языков с европейским диском"
         ],
         "ja": [
-          "ネイティブARMゲームコード",
-          "PICA200レンダラー（開発中）",
-          "NDSPオーディオ"
+          "全部屋で30 FPS",
+          "立体視3D",
+          "ジャイロ照準",
+          "タッチ操作のマップ・アイテム・コレクション",
+          "欧州版ディスクで5言語"
         ]
       },
       "compat": {
         "o3ds": false,
         "n3ds": true,
-        "stereo": false
+        "stereo": true
       },
-      "folder": "/3ds/DuskLight/",
+      "folder": "/3ds/zeldatp/",
       "releases": {
         "stable": {
           "tag": "v1.1",
@@ -5156,28 +5172,28 @@
           },
           "notes": {
             "es": [
-              "Consulta el historial completo en GitHub."
+              "Hasta 60 FPS con el 3D desactivado, pantalla completa y nuevas opciones. Conserva los datos y la partida de v1.0."
             ],
             "en": [
-              "Read the full changelog on GitHub."
+              "Up to 60 FPS with 3D off, full screen and a new options page. Keep your v1.0 game data and save."
             ],
             "pt": [
-              "Veja o histórico completo no GitHub."
+              "Até 60 FPS sem 3D, tela cheia e novas opções. Os dados e o progresso da v1.0 continuam válidos."
             ],
             "it": [
-              "Leggi il changelog completo su GitHub."
+              "Fino a 60 FPS senza 3D, schermo intero e nuove opzioni. Puoi usare i dati e il salvataggio della v1.0."
             ],
             "fr": [
-              "Consultez l’historique complet sur GitHub."
+              "Jusqu’à 60 FPS sans 3D, plein écran et nouvelles options. Les données et la sauvegarde de la v1.0 restent compatibles."
             ],
             "de": [
-              "Den vollständigen Changelog gibt es auf GitHub."
+              "Bis zu 60 FPS ohne 3D, Vollbild und neue Optionen. Spieldaten und Spielstand aus v1.0 bleiben kompatibel."
             ],
             "ru": [
-              "Полный список изменений — на GitHub."
+              "До 60 кадров/с без 3D, полный экран и новые настройки. Данные и сохранение v1.0 совместимы."
             ],
             "ja": [
-              "変更履歴の全文は GitHub をご覧ください。"
+              "3Dオフで最大60 FPS、全画面表示と設定画面に対応。v1.0のゲームデータとセーブを引き続き使用できます。"
             ]
           },
           "assetUpdated": "2026-12-25T22:41:42Z",
@@ -5189,39 +5205,39 @@
       "requires": [
         {
           "id": "data",
-          "path": "/3ds/DuskLight/zelda.twilight",
+          "path": "/3ds/zeldatp/data.twilight",
           "label": {
-            "es": "zelda.twilight (GameCube USA / PAL Rev 0)",
-            "en": "zelda.twilight (GameCube USA / PAL Rev 0)",
-            "pt": "zelda.twilight (GameCube USA / PAL Rev 0)",
-            "it": "zelda.twilight (GameCube USA / PAL Rev 0)",
-            "fr": "zelda.twilight (GameCube USA / PAL Rev 0)",
-            "de": "zelda.twilight (GameCube USA / PAL Rev 0)",
-            "ru": "zelda.twilight (GameCube USA / PAL Rev 0)",
-            "ja": "zelda.twilight (GameCube USA / PAL Rev 0)"
+            "es": "data.twilight (GameCube USA / PAL Rev 0)",
+            "en": "data.twilight (GameCube USA / PAL Rev 0)",
+            "pt": "data.twilight (GameCube USA / PAL Rev 0)",
+            "it": "data.twilight (GameCube USA / PAL Rev 0)",
+            "fr": "data.twilight (GameCube USA / PAL Rev 0)",
+            "de": "data.twilight (GameCube USA / PAL Rev 0)",
+            "ru": "data.twilight (GameCube USA / PAL Rev 0)",
+            "ja": "data.twilight (GameCube USA / PAL Rev 0)"
           },
           "help": {
-            "es": "Prepara tu disco con Forge 3DS Converter.",
-            "en": "Prepare your disc with Forge 3DS Converter.",
-            "pt": "Prepare seu disco com o Forge 3DS Converter.",
-            "it": "Prepara il tuo disco con Forge 3DS Converter.",
-            "fr": "Préparez votre disque avec Forge 3DS Converter.",
-            "de": "Bereite deine Disc mit Forge 3DS Converter vor.",
-            "ru": "Подготовьте свой диск с помощью Forge 3DS Converter.",
-            "ja": "Forge 3DS Converterでお手持ちのディスクから作成してください。"
+            "es": "En un Mac con Apple silicon, crea data.twilight con Forge 3DS Converter 2.0 o posterior a partir de tu disco USA o europeo y cópialo a /3ds/zeldatp/. El europeo trae cinco idiomas.",
+            "en": "On a Mac with Apple silicon, make data.twilight from your USA or European disc with Forge 3DS Converter 2.0 or later, then copy it to /3ds/zeldatp/. The European disc has five languages.",
+            "pt": "Em um Mac com Apple silicon, crie data.twilight a partir do seu disco USA ou europeu com o Forge 3DS Converter 2.0 ou posterior e copie para /3ds/zeldatp/. O europeu traz cinco idiomas.",
+            "it": "Su un Mac con Apple silicon, crea data.twilight dal tuo disco USA o europeo con Forge 3DS Converter 2.0 o successivo e copialo in /3ds/zeldatp/. Quello europeo ha cinque lingue.",
+            "fr": "Sur un Mac avec Apple silicon, crée data.twilight à partir de ton disque USA ou européen avec Forge 3DS Converter 2.0 ou plus récent, puis copie-le dans /3ds/zeldatp/. Le disque européen a cinq langues.",
+            "de": "Erstelle auf einem Mac mit Apple silicon data.twilight aus deiner US- oder europäischen Disc mit Forge 3DS Converter 2.0 oder neuer und kopiere sie nach /3ds/zeldatp/. Die europäische hat fünf Sprachen.",
+            "ru": "На Mac с Apple silicon создайте data.twilight из своего диска USA или европейского диска с помощью Forge 3DS Converter 2.0 или новее и скопируйте его в /3ds/zeldatp/. На европейском диске пять языков.",
+            "ja": "Apple silicon搭載MacでForge 3DS Converter 2.0以降を使い、北米版または欧州版ディスクからdata.twilightを作成して、/3ds/zeldatp/にコピーしてください。欧州版は5言語対応です。"
           },
           "detect": [
             {
-              "dir": "/3ds/DuskLight/",
+              "dir": "/3ds/zeldatp/",
               "names": [
-                "zelda.twilight"
+                "data.twilight"
               ],
               "minSize": 1048576,
               "magic": [
                 {
                   "at": 0,
                   "any": [
-                    "DLTWPK01"
+                    "DUSKDATA"
                   ]
                 }
               ]
@@ -5246,25 +5262,25 @@
         "cia": [
           {
             "type": "mkdir",
-            "directory": "/3ds/DuskLight/"
+            "directory": "/3ds/zeldatp/"
           },
           {
             "type": "downloadRelease",
             "asset": "cia",
-            "output": "%TMP%/DuskLight-Public-Beta-03.cia"
+            "output": "%TMP%/Twilight-Princess-3D.cia"
           },
           {
             "type": "verifySha256",
-            "file": "%TMP%/DuskLight-Public-Beta-03.cia",
+            "file": "%TMP%/Twilight-Princess-3D.cia",
             "sums": "sums"
           },
           {
             "type": "installCia",
-            "file": "%TMP%/DuskLight-Public-Beta-03.cia"
+            "file": "%TMP%/Twilight-Princess-3D.cia"
           },
           {
             "type": "deleteFile",
-            "file": "%TMP%/DuskLight-Public-Beta-03.cia"
+            "file": "%TMP%/Twilight-Princess-3D.cia"
           },
           {
             "type": "requireFile",
