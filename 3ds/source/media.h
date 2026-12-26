@@ -7,15 +7,18 @@
 // Paths are informational except in COMPLETED; use media_ready_path to play.
 typedef enum {
     MEDIA_QUEUED, MEDIA_DOWNLOADING, MEDIA_VERIFYING, MEDIA_ERROR,
-    MEDIA_COMPLETED, MEDIA_CLEARED
+    MEDIA_COMPLETED, MEDIA_CLEARED, MEDIA_DEFERRED
 } MediaState;
 typedef struct {
     char appid[49], id[49], path[256], error[160];
     MediaState state;
+    bool on_demand, requested; // unrequested optional resources are outside package progress
+    bool retrying; // includes the interval between a backoff expiring and its next attempt
     unsigned received, total, attempts;
     float progress;
-    unsigned retry_seconds; // ERROR with >0 automatically retries, bounded to 3 attempts
+    unsigned retry_seconds; // ERROR with >0 automatically retries, 3 attempts, up to 8 for GitHub HTTP 503
 } MediaItem;
+static inline bool media_in_package(const MediaItem *item) { return !item->on_demand || item->requested; }
 
 // Main-thread API. Start once AFTER Home is usable and network initialized.
 // No hashing, file deletion, transfer or blocking join happens in these calls.
@@ -25,7 +28,8 @@ bool media_loading(void);
 unsigned media_count(void);
 bool media_item(unsigned index, MediaItem *out); // synchronized copy, never borrowed data
 int media_find(const char *app, const char *id);
-bool media_prioritize(const char *app, const char *id); // next queued item, no active abort
+bool media_prioritize(const char *app, const char *id); // explicit playback, next after the active transfer
+bool media_recheck_video(const char *app, const char *id); // decoder could not open a previously verified file
 bool media_retry(const char *app, const char *id); // explicit retry ERROR/CLEARED only
 void media_retry_all(void); // explicitly resume all after cleaning or errors
 void media_set_paused(bool paused); // installer priority; abort/requeue current transfer

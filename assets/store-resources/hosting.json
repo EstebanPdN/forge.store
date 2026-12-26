@@ -1,8 +1,8 @@
 {
   "alttp/trailer": {
-    "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/5ddbec7da3de7f6d2e417b2e8de612cfc7dcb9e3/assets/store-resources/alttp-trailer.fvid",
-    "bytes": 5941159,
-    "sha256": "b8865ea4d1ca2d1df179c7eec3c377d6d3d6de54014a0495aff971cad1c99e86"
+    "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/store-packs/alttp-trailer-0c3cb72fa5eb684b.fvid",
+    "bytes": 4764714,
+    "sha256": "0c3cb72fa5eb684bfa2700a9b79377e89b6c1ec29a44aa1ba03d4a878c829000"
   },
   "alttp/light-world": {
     "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/5ddbec7da3de7f6d2e417b2e8de612cfc7dcb9e3/assets/store-resources/alttp-light-world.fvid",
@@ -15,9 +15,9 @@
     "sha256": "83d0df6f311a4618d3f0ce7a8005d55a95f647850dcb2d4d2c8202d564176640"
   },
   "mk64/trailer": {
-    "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/5ddbec7da3de7f6d2e417b2e8de612cfc7dcb9e3/assets/store-resources/mk64-trailer.fvid",
-    "bytes": 5931857,
-    "sha256": "b5c881b5750c7c3a9fe7fc8432879ea7005ce8e560a46e0533ab66ecdeace613"
+    "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/store-packs/mk64-trailer-e196346da7eb4bda.fvid",
+    "bytes": 3693758,
+    "sha256": "e196346da7eb4bda6bd086a9eed02c75eec9c8cb74c359c3687ffff54dc702c2"
   },
   "mk64/luigi-raceway": {
     "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/5ddbec7da3de7f6d2e417b2e8de612cfc7dcb9e3/assets/store-resources/mk64-luigi-raceway.fvid",
@@ -33,5 +33,35 @@
     "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/5ddbec7da3de7f6d2e417b2e8de612cfc7dcb9e3/assets/store-resources/starwing-corneria.fvid",
     "bytes": 682303,
     "sha256": "157ec7c9a8318ad3d44f4f5c1d5f2571a8e03999094a6a02bb0a26d258a9fb23"
+  },
+  "alttp/update-ja": {
+    "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/store-packs/alttp-update-ja-29bdfbf5946e9e38.fvid",
+    "bytes": 481208,
+    "sha256": "29bdfbf5946e9e38bcc42c4f0b6e37bfcd5dfaded17d7fe5b73cb2bd1b8056e7"
+  },
+  "starwing/trailer": {
+    "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/store-packs/starwing-trailer-ba3bd60da72ee9b4.fvid",
+    "bytes": 3237197,
+    "sha256": "ba3bd60da72ee9b4e5d4466bd199952d22718454116a2823b3a268012e2382d8"
+  },
+  "sm64ds/trailer": {
+    "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/store-packs/sm64ds-trailer-2a30afa26ef24458.fvid",
+    "bytes": 2140085,
+    "sha256": "2a30afa26ef24458a76ff484af708a0bc7f073a1dac81794dcb12755fad3c60d"
+  },
+  "dusklight/trailer": {
+    "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/store-packs/dusklight-trailer-48b2f01570ef73e8.fvid",
+    "bytes": 4614048,
+    "sha256": "48b2f01570ef73e8cbe014804ee53b0434539619c6a506783be56f79ed160452"
+  },
+  "dusklight/update-60": {
+    "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/store-packs/dusklight-update-60-5e3fad047dd37a53.fvid",
+    "bytes": 1844566,
+    "sha256": "5e3fad047dd37a534b51646f95f9d88a9b04b690909710398111c8cd6203e48c"
+  },
+  "dusklight/beta-teaser": {
+    "url": "https://raw.githubusercontent.com/EstebanPdN/forge.store/store-packs/dusklight-beta-teaser-e0cded7a180b6d68.fvid",
+    "bytes": 851500,
+    "sha256": "e0cded7a180b6d6809bdd755aabcb4fcfb59834ca7a5f293eeb72f985e23fe7c"
   }
 }

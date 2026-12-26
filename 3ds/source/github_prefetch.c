@@ -7,6 +7,7 @@
 #include <mbedtls/sha256.h>
 static Thread worker;
 static bool stop, paused;
+static float retry_at;
 static char repos[128][160];
 static int repo_count;
 static bool interrupted(void *ctx) {
@@ -123,8 +124,10 @@ static void run(void *unused) {
     }
 }
 void github_prefetch_start(void) {
-    if (worker)
-        return;
+    if (worker || NOW < retry_at || __atomic_load_n(&stop, __ATOMIC_ACQUIRE)) return;
+    // A failed thread creation used to append another copy every frame, past
+    // the end of repos[] on a low-memory console.
+    repo_count = 0;
     snprintf(repos[repo_count++],sizeof repos[0],"EstebanPdN/forge.store");
     for (int i = 0; i < BUILTIN_APPS && repo_count < 128; i++)
         if (APPS[i].repo && *APPS[i].repo) {
@@ -138,6 +141,7 @@ void github_prefetch_start(void) {
     s32 priority = 0x30;
     svcGetThreadPriority(&priority, CUR_THREAD_HANDLE);
     worker = threadCreate(run, NULL, 96 * 1024, priority + 3, -2, false);
+    if (!worker) retry_at = NOW + 30;
 }
 void github_prefetch_pause(bool value) { __atomic_store_n(&paused, value, __ATOMIC_RELEASE); }
 void github_prefetch_stop(void) { __atomic_store_n(&stop, true, __ATOMIC_RELEASE); }

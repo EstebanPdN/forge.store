@@ -4,6 +4,10 @@
 #define FORGE_RESUME_WAIT(n) ((void)(n))
 #include <stddef.h>
 static int fixture_fetch(const char *url, void *d, char *err, size_t errn);
+#include <curl/curl.h>
+#include <stdlib.h>
+static CURLM *test_multi_init(void) {return getenv("TEST_NO_PARALLEL_POOL") ? NULL : curl_multi_init();}
+#define curl_multi_init test_multi_init
 #include "../source/install.c"
 #include <assert.h>
 static bool path_exists(const char *p) {struct stat st;return !stat(p,&st);}
@@ -102,13 +106,21 @@ static void test_forge_zip(void) {
     ForgeZipStream stream;
     FILE *file=tmpfile();assert(file);
     assert(forge_zip_begin(&stream,&member,size)); assert(stream.use_fast);  // the table AES matched the reference
-    Dl download={.f=file,.zip=&stream,.range="32-64",.range_end=sizeof cipher,.expected=sizeof cipher};
+    Dl download={.f=file,.zip=&stream,.range="32-64",.range_file=32,.range_end=sizeof cipher,.expected=sizeof cipher};
     char disabled[]="HTTP/2 200\r\n", html[]="<html>Disabled</html>";
     assert(on_range_header(disabled,1,sizeof disabled-1,&download)==sizeof disabled-1);
     assert(on_write(html,1,sizeof html-1,&download)==0);
     assert(download.written==0 && stream.block==0 && ftell(file)==0);
     char partial[]="HTTP/2 206\r\n";
     assert(on_range_header(partial,1,sizeof partial-1,&download)==sizeof partial-1);
+    assert(!download.range_partial);
+    char wrong[]="Content-Range: bytes 33-64/80\r\n";
+    on_range_header(wrong,1,sizeof wrong-1,&download);
+    assert(on_write(html,1,sizeof html-1,&download)==0 && download.written==0);
+    char right[]="Content-Range: bytes 32-64/80\r\n";
+    on_range_header(partial,1,sizeof partial-1,&download);
+    on_range_header(right,1,sizeof right-1,&download);
+    assert(download.range_partial);
     for (size_t i=0;i<sizeof cipher;i++) {
         char byte=(char)cipher[i];
         assert(on_write(&byte,1,1,&download)==1);
@@ -152,6 +164,9 @@ static int fixture_fetch(const char *url, void *dl, char *err, size_t errn) {
     assert(n==last-first+1);
     if(fixture_corrupt>=0 && (unsigned)fixture_corrupt==index) buf[n/2]^=1;
     char status[]="HTTP/2 206\r\n";on_range_header(status,1,sizeof status-1,d);
+    char reply[128];
+    int len=snprintf(reply,sizeof reply,"Content-Range: bytes %llu-%llu/*\r\n",first,last);
+    on_range_header(reply,1,(size_t)len,d);
     if(fixture_dead) return CURLE_COULDNT_CONNECT;
     size_t stop=n;bool drop=fixture_drops>0 && n>1;
     if(drop){fixture_drops--;stop=n/2;}
@@ -297,7 +312,7 @@ static void test_cia_stream(void) {
     json_decref(job.release);json_decref(other.release);json_decref(wrong.release);memset(&tx,0,sizeof tx);host_title=0;
 }
 
-static const char *disc_output = "sdmc:/3ds/DuskLight/zelda.twilight";
+static const char *disc_output = "sdmc:/3ds/zeldatp/data.twilight";
 static void observe_disc_before_commit(bool finishing) {
     if (finishing) equal(disc_output, "verified data");
 }
@@ -347,6 +362,14 @@ static void test_recorded_cia(void) {
         u64 title = 0;
         bool same = cia_already_installed(&job, want, &title);
         assert(same == (i < 2) && (!same || title == 0x0004000012345600ULL));
+        if (same) {
+            json_object_set_new(job.release, "ciaVersion", json_integer(1045));
+            host_version = 1024;
+            assert(!cia_already_installed(&job, want, &title));
+            host_version = 1045;
+            assert(cia_already_installed(&job, want, &title));
+        }
+        json_decref(job.release);
         clear_job(&job);
     }
     host_title = 0;
@@ -446,10 +469,92 @@ static void test_parallel(const char *url, const char *digest, u64 size) {
     pool_close();
 }
 
+static void test_latest_asset(void) {
+    const char *url = "https://github.com/example/demo/releases/download/v2/demo.3dsx";
+    const char *digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    json_t *release = json_pack("{s:[{s:s,s:i},{s:s,s:i,s:s,s:s}]}",
+        "assets","name","demo.3dsx.sha256","size",24,
+        "name","demo.3dsx","size",3,"digest",digest,"browser_download_url",url);
+    json_t *asset = json_array_get(json_object_get(release,"assets"),1);
+    App app = {.j=json_pack("{s:s}","source","universal")};
+    Job job = {.app=&app,.nsteps=1};
+    json_t *info = json_pack("{s:s,s:s,s:s,s:s,s:i,s:s}", "type","downloadUrl","url","",
+        "match","demo.3dsx","repo","example/demo","size",2097152,"output","/3ds/latest.3dsx");
+    job.steps[0].raw = info; job.steps[0].bytes = true;
+    assert(pattern_match("uxnds\\d+\\.zip","uxnds123.zip"));
+    assert(!pattern_match("uxnds\\d+\\.zip","uxnds.zip"));
+    assert(bind_latest_asset(&job,info,release)); // exact file beats .sha256 in the list
+    assert(!strcmp(str(info,"url"),url) && !strcmp(str(info,"sha256"),digest+7));
+    assert(json_integer_value(json_object_get(info,"size"))==3);
+    host_free_space=1024*1024+3;
+    assert(prepare_downloads(&job) && job.total_bytes==3 && !job.unknown_size);
+    host_free_space=1024*1024+2;
+    assert(!prepare_downloads(&job) && strstr(job.error,"noSpace"));
+    host_free_space=UINT64_MAX;
+    json_object_set_new(asset,"digest",json_string("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+    assert(!bind_latest_asset(&job,info,release) && !strcmp(str(info,"sha256"),digest+7));
+    json_object_set_new(asset,"digest",json_string("sha256:bad"));
+    assert(!bind_latest_asset(&job,info,release));
+    json_object_del(asset,"digest");
+    assert(bind_latest_asset(&job,info,release) && !strcmp(str(info,"sha256"),digest+7));
+    json_object_set_new(asset,"size",json_integer(0x80000000LL));
+    assert(!bind_latest_asset(&job,info,release));
+    json_object_set_new(asset,"size",json_integer(3));
+    json_object_set_new(asset,"state",json_string("starter"));
+    assert(!bind_latest_asset(&job,info,release));
+    json_object_set_new(asset,"state",json_string("uploaded"));
+    json_object_set_new(info,"releaseTag",json_string("continuous"));
+    json_object_set_new(release,"prerelease",json_true());
+    assert(!bind_latest_asset(&job,info,release));
+    json_object_set_new(release,"tag_name",json_string("continuous"));
+    assert(bind_latest_asset(&job,info,release));
+    json_object_set_new(info,"match",json_string("demo.*"));
+    assert(!bind_latest_asset(&job,info,release));
+    json_object_set_new(info,"match",json_string("demo.3dsx"));
+    assert(!tx_file(&job, "sdmc:/3DS/FORGE-STORE/installed.json"));
+    assert(!tx_file(&job, "sdmc:/BOOT.FIRM"));
+    json_object_del(app.j,"source");
+    json_object_set_new(asset,"size",json_integer(42));
+    assert(!bind_latest_asset(&job,info,release) && json_integer_value(json_object_get(info,"size"))==3);
+    json_decref(release);json_decref(info);json_decref(app.j);
+    puts("PASS: Universal-DB uses GitHub size and digest before SD budget, preserving curated metadata");
+}
+
+static void test_recycled_jobs(void) {
+    App app = {.id="queue",.old_ok=true};
+    app.j = json_loads("{\"install\":{\"cia\":[{\"type\":\"mkdir\",\"directory\":\"/3ds/queue/\"}]},\"releases\":{\"stable\":{\"tag\":\"v1\"}}}",0,NULL);
+    assert(app.j);
+    worker = (Thread)1;
+    job_serial = njobs = MAX_JOBS;
+    for (int i = 0; i < njobs; ++i) jobs[i] = (Job){.serial = i + 1, .state=JOB_QUEUED};
+    jobs[0].state = JOB_DONE;
+    assert(!install_start(&app,true,false)); // unreported
+    jobs[0].reported = true;
+    jobs[0].purge = json_array();
+    json_t *held = json_incref(jobs[0].purge);
+    assert(install_start(&app,true,false) == &jobs[0]);
+    assert(held->refcount == 1);
+    json_decref(held);
+    assert(install_active() == &jobs[1]);
+    install_cancel(&jobs[1]);
+    assert(install_active() == &jobs[2]);
+    jobs[1].reported = true;
+    jobs[0].state = JOB_DONE;
+    jobs[0].reported = true;
+    host_record = json_pack("{s:s}", "version", "v1");
+    assert(install_uninstall(&app,false) == &jobs[1]); // oldest serial wins
+    assert(first_queued() == &jobs[2]);
+    for (int i = 0; i < njobs; i++) release_job(&jobs[i]);
+    memset(jobs,0,sizeof jobs);njobs=0;worker=NULL;
+    json_decref(host_record);host_record=NULL;
+    json_decref(app.j);
+    puts("PASS: FIFO after slot reuse, completion delivery, uninstall cleanup");
+}
+
 int main(int argc, char **argv) {
  if (argc == 4) { test_parallel(argv[1], argv[2], strtoull(argv[3], NULL, 10)); return 0; }
  if (argc == 3) { test_restart(argv[1], argv[2]); return 0; }
- test_forge_zip();test_progress();
+ test_recycled_jobs();test_forge_zip();test_progress();
  Job offline = {.state = JOB_RUNNING};
  cancel_waiting = &offline;
  assert(!wait_connection(&offline) && offline.cancel);
@@ -463,6 +568,7 @@ int main(int argc, char **argv) {
  assert(rate_job.done_bytes==90 && rate_step.progress>.89f && rate_step.progress<.91f);
  assert(rate_job.speed>0 && rate_job.speed<21);
  assert(!mkdir("sdmc:",0777));assert(!mkdir("sdmc:/3ds",0777));assert(!mkdir(DATA_DIR,0777));
+ test_latest_asset();
  test_forge_parts();
  test_cia_head();
  test_cia_stream();
@@ -537,6 +643,16 @@ int main(int argc, char **argv) {
  json_t *record=json_pack("{s:[s],s:{},s:[]}","files",live,"hashes","dirs");put("sdmc:/3ds/user.dat","user-save");
  memset(full,0,sizeof *full);full->app=&app;full->uninstall=true;full->record=json_incref(record);run_uninstall(full);assert(full->state==JOB_FAILED);clear_job(full);
  put(live,"old-again");host_commit_ok=true;memset(full,0,sizeof *full);full->app=&app;full->uninstall=true;full->record=json_incref(record);run_uninstall(full);assert(full->state==JOB_DONE);assert(!path_exists(live));equal("sdmc:/3ds/user.dat","user-save");clear_job(full);json_decref(record);
+ // A changed default configuration survives ordinary uninstallation, even
+ // when a size/mtime cache hit would have returned the previous digest.
+ const char *edited="sdmc:/3ds/options.ini", *data="sdmc:/3ds/unmodified.bin", *legacy="sdmc:/3ds/unknown.dat";
+ put(edited,"abc");put(data,"abc");put(legacy,"old");
+ char initial[65];JobStep hashstep={0};volatile bool stop=false;assert(sha256_file(edited,initial,&hashstep,&stop));
+ put(edited,"xyz");hash_cache_put(edited,initial);
+ record=json_pack("{s:[s,s,s],s:{s:s,s:s},s:[]}","files",edited,data,legacy,"hashes",edited,initial,data,initial,"dirs");
+ memset(full,0,sizeof *full);full->app=&app;full->uninstall=true;full->record=record;run_uninstall(full);
+ assert(full->state==JOB_DONE && full->warnings==2 && !path_exists(data));equal(edited,"xyz");equal(legacy,"old");clear_job(full);
+ puts("PASS: uninstall preserves edited files and unverified user data, even with a stale hash cache");
  // A CIA: "uninstall only" deletes the title and its ticket; every file stays.
  host_title=0x0004000012345600ULL;host_tickets_deleted=0;put(live,"data");
  record=json_pack("{s:[s,s],s:{},s:[]}","files","title:0004000012345600",live,"hashes","dirs");
@@ -554,7 +670,7 @@ int main(int argc, char **argv) {
  // Mid-entry cancellation leaves the previous installed bytes intact.
  put(live,"keep");j=make_job();assert(tx_begin(&j));host_cancel_on_write=&j;assert(!extract(&j,&step,"good.tar",NULL,"sdmc:/3ds/",false));assert(tx_finish(&j,false));equal(live,"keep");clear_job(&j);
  // Mocked AM: a new title whose record cannot be saved is removed again.
- host_title=0;j=make_job();assert(tx_begin(&j));put("sdmc:/candidate.cia","package");tx.title_id=0x0004000012345600ULL;tx.had_title=false;assert(install_cia(&j,&step,"sdmc:/candidate.cia",false));tx.cia_attempted=true;assert(host_title);assert(cia_restore(&j));assert(!host_title);assert(tx_finish(&j,false));clear_job(&j);remove("sdmc:/candidate.cia");
+ host_title=0;j=make_job();assert(tx_begin(&j));put("sdmc:/candidate.cia","package");tx.title_id=0x0004000012345600ULL;tx.had_title=false;assert(install_cia(&j,&step,"sdmc:/candidate.cia",false,NULL));tx.cia_attempted=true;assert(host_title);assert(cia_restore(&j));assert(!host_title);assert(tx_finish(&j,false));clear_job(&j);remove("sdmc:/candidate.cia");
  // Pinned hashes bind downloaded bytes before extraction or publication.
  j=make_job();assert(tx_begin(&j));stage(&j,live,"abc");
  assert(verify_download(&j,&step,live,"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));

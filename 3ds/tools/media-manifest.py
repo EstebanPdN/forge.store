@@ -32,6 +32,8 @@ def generate():
             if not url.startswith(f'https://raw.githubusercontent.com/{REPO}/'):
                 raise ValueError(f'Unexpected resource host: {key}')
             manifest[key] = {'url': url, 'sha256': sha, 'bytes': len(data)}
+            if video.get('kind') == 'trailer':
+                manifest[key]['onDemand'] = True
     if set(manifest) != set(reviewed):
         raise ValueError('Catalog and reviewed resources disagree')
     content = json.dumps(manifest, indent=2) + '\n'

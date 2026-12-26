@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #ifndef FORGE_HBL_HOST_TEST
 static Result hbl_transport(Handle port,unsigned command,unsigned descriptor,const void *data,size_t size){
@@ -34,7 +35,7 @@ static u64 hbl_title(void){
 }
 HblLaunchResult hbl_launch(const char *path){
     if(!path||strncmp(path,"sdmc:/",6)||strlen(path)>1018||strstr(path,"/../"))return HBL_LAUNCH_BAD_FILE;
-    size_t n=strlen(path);if(n<5||strcmp(path+n-5,".3dsx"))return HBL_LAUNCH_BAD_FILE;
+    size_t n=strlen(path);if(n<5||strcasecmp(path+n-5,".3dsx"))return HBL_LAUNCH_BAD_FILE;
     unsigned char header[32];FILE *f=fopen(path,"rb");if(!f)return HBL_LAUNCH_BAD_FILE;
     bool valid=fread(header,1,sizeof header,f)==sizeof header&&!memcmp(header,"3DSX",4);fclose(f);
     if(!valid)return HBL_LAUNCH_BAD_FILE;

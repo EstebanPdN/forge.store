@@ -38,7 +38,7 @@ static LightEvent wake;
 static Thread worker;
 static volatile bool quit;
 static bool recovering;      // the worker is settling an interrupted installation (atomic)
-static Job *restoring;       // the CIA restore of that settlement, while it runs (atomic)
+static Job *restoring;       // borrowed stack job, protected by lock until recovery releases it
 static u32 *soc_buf;
 static bool net_ok;
 static char sums[8192]; // SHA256SUMS of the release being installed
@@ -230,9 +230,10 @@ static TxFile *tx_find(const char *path) {
 }
 
 static TxFile *tx_file(Job *j, const char *path) {
-    if (!safe_path(path) || !strcmp(path, "sdmc:/") ||
-        (!strncmp(path, DATA_DIR "/", strlen(DATA_DIR "/")) &&
-         strncmp(path, DATA_DIR "/tmp/", strlen(DATA_DIR "/tmp/")) &&
+    if (!safe_path(path) || !strcmp(path, "sdmc:/") || !strcasecmp(path, DATA_DIR) ||
+        !strcasecmp(path,"sdmc:/boot.firm") ||
+        (!strncasecmp(path, DATA_DIR "/", strlen(DATA_DIR "/")) &&
+         strncasecmp(path, DATA_DIR "/tmp/", strlen(DATA_DIR "/tmp/")) &&
          (!tx.cia_cache[0] || strcmp(path, tx.cia_cache)))) { fail(j, "Unsafe destination"); return NULL; }
     TxFile *e = tx_find(path);
     if (e) return e;
@@ -442,7 +443,7 @@ typedef struct {
     long response;
     const char *range;
     u64 range_start, range_end; // offsets within this encrypted member
-    bool range_partial;        // the current HTTP response is 206 Partial Content
+    bool range_status, range_partial; // 206, then matching Content-Range
     u64 range_file;            // file offset of range_start in the current source
     u64 space_until;           // unknown size: SD space is known to suffice up to here
     mbedtls_sha256_context *sha; // the file's digest, fed with exactly the bytes written
@@ -450,14 +451,30 @@ typedef struct {
 } Dl;
 static bool cia_sink_write(struct CiaSink *k, const u8 *data, size_t len);
 
+// Curl delivers one line at a time, without a terminating NUL. Do not send
+// bytes to the decoder until both the status and the exact interval agree.
+static void range_header(const char *data, size_t len, u64 from, u64 count, bool *status, bool *partial) {
+    if (len >= 5 && !memcmp(data, "HTTP/", 5)) {
+        const char *code = memchr(data + 5, ' ', len - 5);
+        *status = code && data + len - code >= 5 && !memcmp(code, " 206", 4) &&
+                  (code[4] == ' ' || code[4] == '\r' || code[4] == '\n');
+        *partial = false;
+    } else if (len >= 14 && !strncasecmp(data, "Content-Range:", 14)) {
+        const char *value = data + 14, *end = data + len;
+        while (value < end && (*value == ' ' || *value == '\t')) value++;
+        char expected[64];
+        int n = snprintf(expected, sizeof expected, "bytes %llu-%llu/",
+                         (unsigned long long)from, (unsigned long long)(from + count - 1));
+        *partial = *status && count && n > 0 && (size_t)n < sizeof expected && end - value > n &&
+                   !strncasecmp(value, expected, n);
+        *status = false;  // a second conflicting Content-Range also fails closed
+    }
+}
+
 static size_t on_range_header(char *data, size_t size, size_t nmemb, void *user) {
     Dl *d = user;
     size_t len = size * nmemb;
-    if (len >= 5 && !memcmp(data, "HTTP/", 5)) {
-        const char *status = memchr(data + 5, ' ', len - 5);
-        d->range_partial = status && data + len - status >= 5 && !memcmp(status, " 206", 4) &&
-                           (status[4] == ' ' || status[4] == '\r' || status[4] == '\n');
-    }
+    range_header(data, len, d->range_file, d->range_end - d->range_start, &d->range_status, &d->range_partial);
     return len;
 }
 
@@ -553,7 +570,7 @@ static CURLcode fetch_once(const char *url, Dl *d, char *err, size_t errn) {
     curl_easy_setopt(c, CURLOPT_TIMEOUT, 0L); // progressing installations have no total deadline
     curl_easy_setopt(c, CURLOPT_URL, url);
     if (d->range) {
-        d->range_partial = false;
+        d->range_status = d->range_partial = false;
         curl_easy_setopt(c, CURLOPT_RANGE, d->range);
         curl_easy_setopt(c, CURLOPT_HEADERFUNCTION, on_range_header);
         curl_easy_setopt(c, CURLOPT_HEADERDATA, d);
@@ -662,7 +679,7 @@ typedef struct {
     char *buf;                  // FETCH_PIECE bytes
     u64 start, end;             // file offsets [start, end); set by the receiving thread
     u32 got, sent;              // bytes received (receiver) / handed to the sink (decoder): atomic
-    bool busy, partial;         // a request is running; its response is 206 for our start
+    bool busy, status, partial;         // a request is running; its response is 206 for our start
     char range[48];
 } Piece;
 static struct { CURLM *m; Piece p[FETCH_SLOTS]; int slots; Dl *d; u64 pos; bool sink_failed; } pool;  // pos: atomic
@@ -751,14 +768,7 @@ static void decoder_finish(bool drain) {
 static size_t piece_header(char *data, size_t size, size_t nmemb, void *user) {
     Piece *p = user;
     size_t len = size * nmemb;
-    if (len >= 5 && !memcmp(data, "HTTP/", 5)) {
-        const char *status = memchr(data + 5, ' ', len - 5);
-        p->partial = status && data + len - status >= 5 && !memcmp(status, " 206", 4);
-    } else if (len > 20 && !strncasecmp(data, "Content-Range:", 14)) {
-        unsigned long long first = 0;
-        // Only a response for exactly our first byte may be used.
-        if (sscanf(data + 14, " bytes %llu-", &first) != 1 || first != p->start + p->got) p->partial = false;
-    }
+    range_header(data, len, p->start, p->end - p->start, &p->status, &p->partial);
     return len;
 }
 
@@ -815,7 +825,7 @@ static bool piece_start(Piece *p, const char *url, u64 start, u64 end) {
     // In this order: the decoder never sees the new start with the old counts.
     STORE(p->got, 0);
     STORE(p->sent, 0);
-    p->start = start; p->end = end; p->partial = false;
+    p->start = start; p->end = end; p->status = p->partial = false;
     snprintf(p->range, sizeof p->range, "%llu-%llu", (unsigned long long)start, (unsigned long long)(end - 1));
     CURL *c = p->c;
     curl_easy_reset(c);
@@ -889,12 +899,13 @@ static CURLcode fetch_ranges(const char *url, Dl *d, u64 from, u64 count, char *
             Piece *p = NULL;
             curl_easy_getinfo(msg->easy_handle, CURLINFO_PRIVATE, (char **)&p);
             BENCH_COUNT(long nc = 0; curl_easy_getinfo(p->c, CURLINFO_NUM_CONNECTS, &nc); bench_connects += nc; bench_pieces++);
+            CURLcode transfer = msg->data.result; // message belongs to the multi handle
             curl_multi_remove_handle(pool.m, p->c);
             p->busy = false;
             busy--;
             if (pool.sink_failed || LOAD(dec.failed)) result = CURLE_WRITE_ERROR;
             else if (!p->partial && LOAD(pool.pos) == from) result = CURLE_RANGE_ERROR;
-            else if (msg->data.result != CURLE_OK) result = msg->data.result;
+            else if (transfer != CURLE_OK) result = transfer;
             else if (p->got != p->end - p->start) result = CURLE_PARTIAL_FILE;
         }
         if (result == CURLE_OK && (pool.sink_failed || LOAD(dec.failed))) result = CURLE_WRITE_ERROR;
@@ -951,7 +962,11 @@ static CURLcode fetch_fast(const char *url, Dl *d, char *err, size_t errn) {
         u64 before = d->written;
         CURLcode r = fetch_ranges(url, d, d->written, d->expected - d->written, err, errn);
         if (r == CURLE_OK) return r;
-        if (r == CURLE_RANGE_ERROR && d->written == before) { err[0] = 0; return fetch(url, d, err, errn); }
+        if ((r == CURLE_RANGE_ERROR || r == CURLE_OUT_OF_MEMORY) && d->written == before) {
+            pool_close(); // free the optional 8 MiB before opening a single connection
+            err[0] = 0;
+            return fetch(url, d, err, errn);
+        }
         if (r == CURLE_ABORTED_BY_CALLBACK || r == CURLE_WRITE_ERROR || quit || d->job->cancel) return r;
         if (d->written > before) { err[0] = 0; continue; }  // progress: resume at once
         if (!connection_lost(r) && r != CURLE_PARTIAL_FILE) return r;
@@ -974,7 +989,12 @@ static CURLcode member_fetch(const char *url, Dl *d, char *err, size_t errn) {
     u64 count = d->range_end - d->range_start;
     if (count < FETCH_PARALLEL_MIN) return fetch(url, d, err, errn);
     CURLcode r = fetch_ranges(url, d, d->range_file, count, err, errn);
-    return r == CURLE_RANGE_ERROR && d->written == d->range_start ? fetch(url, d, err, errn) : r;
+    if ((r == CURLE_RANGE_ERROR || r == CURLE_OUT_OF_MEMORY) && d->written == d->range_start) {
+        pool_close();
+        err[0] = 0;
+        return fetch(url, d, err, errn);
+    }
+    return r;
 }
 #ifndef FORGE_MEMBER_FETCH
 #define FORGE_MEMBER_FETCH member_fetch  // host tests serve the ranges from fixture files
@@ -1174,10 +1194,7 @@ static const char *tx_digest(const char *path) {
     return NULL;
 }
 
-static bool sha256_file(const char *path, char hex[65], JobStep *st, volatile bool *cancel) {
-    const char *known = tx_digest(path);
-    if (known) { memcpy(hex, known, 65); st->progress = 1; return true; }
-    if (hash_cache_lookup(path, hex)) { st->progress = 1; return true; }
+static bool hash_file_bytes(const char *path, char hex[65], JobStep *st, volatile bool *cancel) {
     FILE *f = fopen(path, "rb");
     if (!f)
         return false;
@@ -1202,12 +1219,20 @@ static bool sha256_file(const char *path, char hex[65], JobStep *st, volatile bo
     fclose(f);
     for (int i = 0; i < 32; i++)
         sprintf(hex + i * 2, "%02x", out[i]);
+    return ok;
+}
+
+static bool sha256_file(const char *path, char hex[65], JobStep *st, volatile bool *cancel) {
+    const char *known = tx_digest(path);
+    if (known) { memcpy(hex, known, 65); st->progress = 1; return true; }
+    if (hash_cache_lookup(path, hex)) { st->progress = 1; return true; }
+    bool ok = hash_file_bytes(path, hex, st, cancel);
     if (ok) hash_cache_put(path, hex);
     return ok;
 }
 
 // ---- CIA ----------------------------------------------------------------------------------
-static bool install_cia(Job *j, JobStep *st, const char *path, bool replace_title) {
+static bool install_cia(Job *j, JobStep *st, const char *path, bool replace_title, Handle *pending) {
     FILE *f = fopen(path, "rb");
     if (!f) {
         snprintf(j->error, sizeof j->error, "%s", strerror(errno));
@@ -1249,6 +1274,12 @@ static bool install_cia(Job *j, JobStep *st, const char *path, bool replace_titl
         if (!j->cancel)
             snprintf(j->error, sizeof j->error, "CIA 0x%08lX", r);
         return false;
+    }
+    // For an archive install keep AM cancellable until the same publication
+    // boundary as a streamed CIA. Only a recovery install finishes immediately.
+    if (pending) {
+        *pending = h;
+        return true;
     }
     j->phase = PHASE_FINISH;
     r = AM_FinishCiaInstall(h);
@@ -1323,7 +1354,8 @@ static bool title_present(u64 id, bool *present) {
     u64 *titles = calloc(count ? count : 1, sizeof *titles);
     if (!titles) return false;
     Result r = count ? AM_GetTitleList(&got, MEDIATYPE_SD, count, titles) : 0;
-    for (u32 i = 0; i < got; ++i) if (titles[i] == id) *present = true;
+    if (R_SUCCEEDED(r) && got == count)
+        for (u32 i = 0; i < got; ++i) if (titles[i] == id) *present = true;
     free(titles);
     return R_SUCCEEDED(r) && got == count;
 }
@@ -1397,6 +1429,15 @@ static bool cia_already_installed(Job *j, const char *want, u64 *out) {
     }
     bool present;
     if (!got || strcasecmp(got, want) || !title_present(title, &present) || !present) return false;
+    // FBI may have replaced or downgraded this title since the SD record
+    // was written. A matching old receipt alone cannot prove the current version.
+    json_t *version = json_object_get(j->release, "ciaVersion");
+    json_t *cia = json_object_get(json_object_get(j->release, "assets"), "cia");
+    if (json_is_integer(version) && app_asset(j->app, j->release, "cia") == cia) {
+        AM_TitleInfo info;
+        if (R_FAILED(AM_GetTitleInfo(MEDIATYPE_SD, 1, &title, &info)) ||
+            info.titleID != title || info.version != json_integer_value(version)) return false;
+    }
     *out = title;
     return true;
 }
@@ -1474,6 +1515,7 @@ static bool cia_sink_write(struct CiaSink *k, const u8 *data, size_t len) {
 }
 
 static bool stream_cia(Job *j, JobStep *st, const char *url, const char *path, u64 expected, const char *want) {
+    if (tx.cia_stream_pending) return fail(j, "Multiple CIA installs need separate transactions");
     static u8 block[CIA_BLOCK];
     static mbedtls_sha256_context sha;
     struct CiaSink k = {.j = j, .buf = block};
@@ -1541,7 +1583,7 @@ static bool cia_restore(Job *j) {
     if (!cache || !cache->had_old) return false;
     Job restore = {0};
     JobStep step = {0};
-    bool ok = install_cia(&restore, &step, cache->backup, true);
+    bool ok = install_cia(&restore, &step, cache->backup, true, NULL);
     if (!ok) fail(j, "CIA restore failed; original package retained in " TX_DIR);
     return ok;
 }
@@ -1797,10 +1839,14 @@ static bool tx_settle(json_t *journal, bool *completed) {
             if (reinstall) {
                 Job restore = {0};
                 JobStep step = {0};
-                __atomic_store_n(&restoring, &restore, __ATOMIC_RELEASE);
+                LightLock_Lock(&lock);
+                restoring = &restore;
                 if (quit) restore.cancel = true;
-                ok = install_cia(&restore, &step, package, true);
-                __atomic_store_n(&restoring, NULL, __ATOMIC_RELEASE);
+                LightLock_Unlock(&lock);
+                ok = install_cia(&restore, &step, package, true, NULL);
+                LightLock_Lock(&lock);
+                restoring = NULL;
+                LightLock_Unlock(&lock);
                 if (!ok) printf("Recovery: CIA restore failed: %s\n", restore.error);
             }
         }
@@ -1859,6 +1905,10 @@ static bool match_here(const char *re, const char *s) {
             if (!*t)
                 return false;
         }
+    }
+    if (re[0] == '\\' && re[1] == 'd' && re[2] == '+') {
+        while (*s >= '0' && *s <= '9') if (match_here(re + 3, ++s)) return true;
+        return false;
     }
     char want = re[0];
     int adv = 1;
@@ -2186,6 +2236,78 @@ static bool copy_found(Job *j, JobStep *st, const char *path, const char *want) 
     return false;
 }
 
+// Universal-DB converts downloadRelease into a repository + filename pattern.
+// Resolve that step once, on the job's private script, before budgeting SD space,
+// comparing local copies or streaming a CIA into AM. A retry keeps this URL.
+static bool bind_latest_asset(Job *j, json_t *step, json_t *release) {
+    const char *match = str(step, "match");
+    const char *tag = str(step,"releaseTag"), *published = str(release,"tag_name");
+    if (!match || !*match || strlen(match) > 512 || json_is_true(json_object_get(release, "draft")) ||
+        (tag ? (!published || strcmp(tag,published)) : json_is_true(json_object_get(release, "prerelease"))))
+        return fail(j, "Invalid release metadata");
+    size_t i;
+    json_t *candidate, *selected = NULL;
+    bool ambiguous = false;
+    json_array_foreach(json_object_get(release, "assets"), i, candidate) {
+        const char *name = str(candidate, "name");
+        if (!name || !*name || strlen(name) > 255) continue;
+        if (!strcmp(name, match)) { selected = candidate; ambiguous = false; break; }
+        if (!json_is_true(json_object_get(step,"exact")) && pattern_match(match, name)) {
+            if (selected) ambiguous = true;
+            selected = candidate;
+        }
+    }
+    if (ambiguous) return fail(j, "Multiple release assets match");
+    if (!selected) return fail(j, "Release asset not found");
+    const char *state = str(selected,"state");
+    if (state && strcmp(state,"uploaded")) return fail(j,"Release asset is not ready");
+    const char *source = str(selected, "browser_download_url");
+    json_t *size = json_object_get(selected, "size");
+    json_int_t bytes = json_integer_value(size);
+    if (!source || strncmp(source, "https://github.com/", 19) || strlen(source) >= 2048 ||
+        !json_is_integer(size) || bytes <= 0 || (u64)bytes > FILE_LIMIT) return fail(j, "Invalid release asset");
+    // Only a converted Universal-DB size is an estimate. Curated pins remain authoritative.
+    const char *origin = j->app ? str(j->app->j, "source") : NULL;
+    json_int_t pinned_size = json_integer_value(json_object_get(step,"size"));
+    if ((!origin || strcmp(origin,"universal")) && pinned_size && pinned_size != bytes)
+        return fail(j, "Release size differs from catalog");
+    const char *pin = str(step, "sha256"), *digest = str(selected, "digest");
+    if (pin && (strlen(pin) != 64 || strspn(pin,"0123456789abcdefABCDEF") != 64))
+        return fail(j, "Invalid catalog SHA-256");
+    if (digest && *digest) {
+        if (strncmp(digest,"sha256:",7) || strlen(digest+7) != 64 ||
+            strspn(digest+7,"0123456789abcdefABCDEF") != 64) return fail(j,"Invalid GitHub SHA-256");
+        if (pin && strcasecmp(pin, digest+7)) return fail(j,"Release SHA-256 differs from catalog");
+        if (!pin && json_object_set_new(step, "sha256", json_string(digest+7))) return fail(j,"%s",T("install.outOfRam"));
+    }
+    if (json_object_set(step,"size",size) || json_object_set(step,"url",json_object_get(selected,"browser_download_url")))
+        return fail(j,"%s",T("install.outOfRam"));
+    return true;
+}
+
+static bool resolve_latest(Job *j, json_t *step) {
+    const char *repo = str(step, "repo");
+    char url[384];
+    const char *tag = str(step,"releaseTag");
+    if (!repo || !*repo || !str(step,"match") || json_object_get(step,"zipMember") ||
+        json_is_true(json_object_get(step,"personal")) ||
+        (tag && strcmp(tag,"continuous")) ||
+        !checked(url, sizeof url, "https://api.github.com/repos/%s/releases/%s", repo,
+                 tag ? "tags/continuous" : "latest"))
+        return fail(j, "Missing release source");
+    if (!net_ok) return fail(j, "Wi-Fi");
+    Dl d = {.job = j, .mem_cap = 128 * 1024};
+    d.mem = calloc(1, d.mem_cap);
+    if (!d.mem) return fail(j, "%s", T("install.outOfRam"));
+    CURLcode result = fetch(url, &d, j->error, sizeof j->error);
+    json_t *release = result == CURLE_OK ? json_loadb(d.mem, d.mem_len, JSON_REJECT_DUPLICATES, NULL) : NULL;
+    free(d.mem);
+    if (result != CURLE_OK) return false;
+    bool ok = release ? bind_latest_asset(j, step, release) : fail(j, "Cannot read GitHub release");
+    json_decref(release);
+    return ok;
+}
+
 static bool prepare_downloads(Job *j) {
     u64 wire=0,space=0;
     j->last_download=-1;
@@ -2195,6 +2317,9 @@ static bool prepare_downloads(Job *j) {
         JobStep *step=&j->steps[i];
         if(!step->bytes)continue;
         json_t *s=step->raw,*asset=str(s,"asset")?app_asset(j->app,j->release,str(s,"asset")):s;
+        const char *direct = str(s,"url");
+        if (asset == s && (!direct || !*direct) && str(s,"type") && !strcmp(str(s,"type"),"downloadUrl") &&
+            !resolve_latest(j,s)) return false;
         char local[PATH_CAP];
         char receipt[PATH_CAP];
         int extract_at=archive_sequence(j,i,receipt);
@@ -2286,40 +2411,8 @@ static bool run_step(Job *j, JobStep *st) {
             } else if(errno!=ENOENT)return fail(j,"Cannot inspect personal-resource path");
         }
         const char *direct = str(s, "url");
-        if (direct && *direct) {
-            if (!checked(url, sizeof url, "%s", direct)) return fail(j, "URL too long");
-        }
-        else {
-            const char *repo = str(s, "repo"), *match = str(s, "match");
-            if (!repo || !match) {
-                snprintf(j->error, sizeof j->error, "Missing release source");
-                return false;
-            }
-            if (!checked(url, sizeof url, "https://api.github.com/repos/%s/releases/latest", repo)) return fail(j, "URL too long");
-            char *body = calloc(1, 128 * 1024);
-            if (!body)
-                return false;
-            Dl d = {.job = j, .mem = body, .mem_cap = 128 * 1024};
-            bool ok = fetch(url, &d, j->error, sizeof j->error) == CURLE_OK;
-            json_t *rel = ok ? json_loads(body, 0, NULL) : NULL;
-            free(body);
-            url[0] = 0;
-            size_t ai;
-            json_t *asset;
-            json_array_foreach(json_object_get(rel, "assets"), ai, asset) {
-                const char *name = str(asset, "name");
-                if (name && pattern_match(match, name)) {
-                    const char *source = str(asset, "browser_download_url");
-                    if (source) checked(url, sizeof url, "%s", source);
-                    break;
-                }
-            }
-            json_decref(rel);
-            if (!url[0]) {
-                snprintf(j->error, sizeof j->error, "Release asset not found");
-                return false;
-            }
-        }
+        if (!direct || !*direct) return fail(j, "Missing release source");
+        if (!checked(url, sizeof url, "%s", direct)) return fail(j, "URL too long");
         if (!sd_path(path, sizeof path, str(s, "output"))) return fail(j, "Invalid or oversized catalog path");
         if(unpack && strncmp(path,DATA_DIR "/tmp/",strlen(DATA_DIR "/tmp/")))return fail(j,"Invalid personal archive staging path");
         json_int_t size = json_integer_value(json_object_get(s, "size"));
@@ -2458,12 +2551,9 @@ static bool run_step(Job *j, JobStep *st) {
             AM_TitleInfo info;
             if (!staged || !cia_info(staged, &info)) return fail(j, "Invalid CIA or unsupported non-application title");
             if (!cia_title_ok(j, info.titleID, info.version) || !sha256_file(staged, digest, st, &j->cancel)) return false;
-            tx_mark(TX_CIA_STARTED);
-            if (!install_cia(j, st, staged, tx.had_title)) return false;
-            tx_mark(TX_CIA_FINISHED);
-            tx.cia_attempted = true;
-            j->no_cancel = true;
-            j->cancel = false;
+            if (tx.cia_stream_pending) return fail(j, "Multiple CIA installs need separate transactions");
+            if (!install_cia(j, st, staged, tx.had_title, &tx.cia_stream_handle)) return false;
+            tx.cia_stream_pending = true;
             j->phase = PHASE_STEPS;
         }
         char title[32];
@@ -2648,6 +2738,22 @@ static void delete_tree(const char *path, int depth) {
     rmdir(path);
 }
 
+// An installed archive may contain a default configuration subsequently edited
+// by the player. Before removal read it again, even if its FAT timestamp and
+// length still match the receipt. Legacy inventories only identify the launcher.
+static bool unchanged_for_removal(Job *j, const char *path) {
+    json_t *entry = json_object_get(json_object_get(j->record, "hashes"), path);
+    if (!entry) {
+        const char *ext = strrchr(path, '.');
+        return ext && !strcasecmp(ext, ".3dsx");
+    }
+    const char *expected = json_string_value(entry);
+    JobStep step = {0};
+    char digest[65];
+    return expected && strlen(expected) == 64 && hash_file_bytes(path, digest, &step, &j->cancel) &&
+           !strcasecmp(expected, digest);
+}
+
 // FBI's deletetitle.c: AM_DeleteTitle, then AM_DeleteTicket. "Uninstall only" removes the
 // app (the CIA title, or a 3DSX's own files); "uninstall and delete files" also removes
 // every file the port uses: its data, the files downloaded with it and its folder.
@@ -2673,8 +2779,18 @@ static void run_uninstall(Job *j) {
     if (!title || j->purge) {
         json_array_foreach(json_object_get(j->record, "files"), i, v) {
             const char *path = json_string_value(v);
-            if (path && strncmp(path, "title:", 6) && safe_path(path) && strncasecmp(path, DATA_DIR "/", strlen(DATA_DIR "/")))
-                remove(path);
+            if (!path || !strncmp(path, "title:", 6) || !safe_path(path) ||
+                !strncasecmp(path, DATA_DIR "/", strlen(DATA_DIR "/"))) continue;
+            struct stat st;
+            if (stat(path, &st)) {
+                if (errno != ENOENT) j->warnings++;
+                continue;
+            }
+            if (!S_ISREG(st.st_mode) || (!j->purge && !unchanged_for_removal(j, path))) {
+                j->warnings++;
+                continue;
+            }
+            if (remove(path) && errno != ENOENT) j->warnings++;
         }
     }
     json_array_foreach(j->purge, i, v) {
@@ -2836,6 +2952,37 @@ u64 install_bench_bytes(void) { return bench_job.done_bytes; }
 const char *install_bench_result(void) { return bench_text; }
 #endif
 
+// Queue order follows the serial, even after a long session reuses low slots.
+static Job *first_queued(void) {
+    Job *next = NULL;
+    for (int i = 0; i < njobs; i++)
+        if (jobs[i].state == JOB_QUEUED && (!next || jobs[i].serial < next->serial))
+            next = &jobs[i];
+    return next;
+}
+
+static void release_job(Job *j) {
+    json_decref(j->files);
+    json_decref(j->dirs);
+    json_decref(j->hashes);
+    json_decref(j->record);
+    json_decref(j->release);
+    json_decref(j->script);
+    json_decref(j->purge);
+}
+
+// Called under lock. Never displace an active request or a completion the UI
+// still needs to consume. Both installation and removal use the same policy.
+static int reserve_slot(void) {
+    if (njobs < MAX_JOBS) return njobs;
+    int slot = MAX_JOBS;
+    for (int i = 0; i < njobs; i++)
+        if (jobs[i].reported && jobs[i].state >= JOB_DONE &&
+            (slot == MAX_JOBS || jobs[i].serial < jobs[slot].serial)) slot = i;
+    if (slot < MAX_JOBS) release_job(&jobs[slot]);
+    return slot;
+}
+
 static void worker_main(void *arg) {
     (void)arg;
     tx_recover();  // an installation interrupted last time (power, crash) is settled first
@@ -2848,13 +2995,8 @@ static void worker_main(void *arg) {
 #endif
             // The job is taken under the lock: from here on install_cancel() leaves it to
             // the job's own cancel flag, before that it cancels the queued job at once.
-            Job *next = NULL;
             LightLock_Lock(&lock);
-            for (int i = 0; i < njobs; i++)
-                if (jobs[i].state == JOB_QUEUED) {
-                    next = &jobs[i];
-                    break;
-                }
+            Job *next = first_queued();
             if (next && !quit) next->state = next->cancel ? JOB_CANCELLED : JOB_RUNNING;
             LightLock_Unlock(&lock);
             if (!next || quit)
@@ -2903,8 +3045,9 @@ void install_stop(void) {
     for (int i = 0; i < njobs; i++)
         jobs[i].cancel = true;
     quit = true;
-    Job *restore = __atomic_load_n(&restoring, __ATOMIC_ACQUIRE);
-    if (restore) restore->cancel = true;  // AM is cancelled cleanly; the next start retries
+    LightLock_Lock(&lock);
+    if (restoring) restoring->cancel = true;  // AM is cancelled cleanly; the next start retries
+    LightLock_Unlock(&lock);
     LightEvent_Signal(&wake);
 #ifndef FORGE_INSTALL_HOST_TEST
     reader_stop();
@@ -2932,10 +3075,7 @@ void install_exit(void) {
         socExit();
     free(soc_buf);
     soc_buf = NULL;
-    for (int i = 0; i < njobs; ++i) {
-        json_decref(jobs[i].files); json_decref(jobs[i].dirs); json_decref(jobs[i].hashes);
-        json_decref(jobs[i].record); json_decref(jobs[i].release); json_decref(jobs[i].script);
-    }
+    for (int i = 0; i < njobs; ++i) release_job(&jobs[i]);
     amExit();
 }
 
@@ -3000,23 +3140,21 @@ static Job *install_start_plan(App *a, bool cia, bool experimental, json_t *scri
         }
 
     }
-    LightLock_Lock(&lock);
-    int slot = njobs;
-    if (njobs == MAX_JOBS) { // reuse a finished slot without moving an active Job
-        for (int i = 0; i < njobs; i++)
-            if (jobs[i].state >= JOB_DONE) {
-                json_decref(jobs[i].files);
-                json_decref(jobs[i].dirs);
-                json_decref(jobs[i].hashes);
-                json_decref(jobs[i].record);
-                json_decref(jobs[i].release);
-                json_decref(jobs[i].script);
-                slot = i;
-                break;
-            }
+    // Prepare private copies before evicting any slot. An allocation failure
+    // must not lose a previous receipt or leave a half-initialized job in history.
+    json_t *record = installed_record(a);
+    json_t *snapshot = record ? json_deep_copy(record) : NULL;
+    json_t *release_copy = json_deep_copy(selected), *script_copy = json_deep_copy(script);
+    if ((record && !snapshot) || !release_copy || !script_copy) {
+        json_decref(snapshot); json_decref(release_copy); json_decref(script_copy);
+        toast(T("install.outOfRam"), DANGER);
+        return NULL;
     }
+    LightLock_Lock(&lock);
+    int slot = reserve_slot();
     if (slot == MAX_JOBS) {
         LightLock_Unlock(&lock);
+        json_decref(snapshot); json_decref(release_copy); json_decref(script_copy);
         return NULL;
     }
     Job *j = &jobs[slot];
@@ -3025,20 +3163,15 @@ static Job *install_start_plan(App *a, bool cia, bool experimental, json_t *scri
     j->repair_mask = repair_mask;
     j->app = a;
     // Titles this app is known to use: an earlier installation's, then the catalog's.
-    u64 recorded = record_title(installed_record(a));
+    u64 recorded = record_title(snapshot);
     if (recorded) j->known_titles[j->nknown++] = recorded;
     j->nknown += app_title_ids(a, j->known_titles + j->nknown, 8 - j->nknown);
-    j->record = json_deep_copy(installed_record(a));
+    j->record = snapshot;
     j->cia = cia;
     j->with_files = files;
     j->experimental = app_release_experimental(a, selected);
-    j->release = json_deep_copy(selected);
-    j->script = json_deep_copy(script);
-    if (!j->release || !j->script) {
-        json_decref(j->release); json_decref(j->script);
-        j->release = j->script = NULL; j->state = JOB_FAILED;
-        LightLock_Unlock(&lock); return NULL;
-    }
+    j->release = release_copy;
+    j->script = script_copy;
     const char *tag = str(j->release, "tag");
     snprintf(j->tag, sizeof j->tag, "%s", tag ? tag : "unknown");
     size_t i;
@@ -3155,10 +3288,7 @@ Job *install_active(void) {
     for (int i = 0; i < njobs; i++)
         if (jobs[i].state == JOB_RUNNING)
             return &jobs[i];
-    for (int i = 0; i < njobs; i++)
-        if (jobs[i].state == JOB_QUEUED)
-            return &jobs[i];
-    return NULL;
+    return first_queued();
 }
 
 bool install_busy(App *a) {
@@ -3295,12 +3425,9 @@ Job *install_uninstall(App *a, bool delete_files) {
     json_t *snapshot = json_deep_copy(record);
     if (!snapshot) return NULL;
     LightLock_Lock(&lock);
-    int slot = njobs;
-    if (slot == MAX_JOBS)
-        for (int i = 0; i < njobs; ++i) if (jobs[i].state >= JOB_DONE) { slot = i; break; }
+    int slot = reserve_slot();
     if (slot == MAX_JOBS) { LightLock_Unlock(&lock); json_decref(snapshot); return NULL; }
     Job *j = &jobs[slot];
-    if (slot < njobs) { json_decref(j->files); json_decref(j->dirs); json_decref(j->hashes); json_decref(j->record); json_decref(j->release); json_decref(j->script); json_decref(j->purge); }
     memset(j, 0, sizeof *j);
     j->app = a; j->record = snapshot; j->uninstall = true; j->serial = ++job_serial;
     j->purge = delete_files ? port_files(a) : NULL;

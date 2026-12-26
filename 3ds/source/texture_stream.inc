@@ -72,13 +72,17 @@ static bool decode_bytes(Sheet *s,const unsigned char *data,size_t length){
 }
 static bool decode(Sheet *s,bool use_bank){
     u64 start=osGetTime();size_t n=0;unsigned char *owned=NULL;
+    const size_t limit=4u*1024u*1024u+1024;
     const unsigned char *data=use_bank?bank_entry(s->path,&n):NULL;
-    if(!data)data=owned=asset_read(s->path,&n,4u*1024u*1024u+1024);
+    if(!data)data=owned=asset_read(s->path,&n,limit);
     s->wait_pack=0;
     if(!data){
         // Not in RomFS and its pack is still downloading: remember it, ask for it if visible.
-        int pack=-1;
-        if(asset_state(s->path,&pack)==ASSET_PENDING){s->wait_pack=(short)(pack+1);if(s->urgent)asset_want(pack);}
+        int pack=-1;AssetState state=asset_state(s->path,&pack);
+        if(state==ASSET_PENDING){s->wait_pack=(short)(pack+1);if(s->urgent)asset_want(pack);}
+        // The media worker may have published the pack between read and lookup.
+        // Retry once here: there may never be another generation change.
+        else if(state==ASSET_READY)data=owned=asset_read(s->path,&n,limit);
     }
     bool ok=data&&decode_bytes(s,data,n);free(owned);
     s->loads++;s->decode_ms=(float)(osGetTime()-start);return ok;
@@ -146,7 +150,10 @@ static void retry_waiting(void){
     for(int i=0;i<nwaiting;i++){
         Sheet *s=waiting[i];
         if(s->state!=SHEET_FAILED||!s->wait_pack){waiting[i--]=waiting[--nwaiting];continue;}
-        if(asset_state(s->path,NULL)!=ASSET_READY)continue;
+        // The wait already identifies a pack. Avoid a filesystem query per sheet
+        // on the main thread and keep the request if all queue slots are busy.
+        if(!asset_pack_installed((unsigned)s->wait_pack-1))continue;
+        if(npending>=QMAX){waiting_generation=generation-1;break;}
         waiting[i--]=waiting[--nwaiting];
         char path[sizeof s->path];snprintf(path,sizeof path,"%s",s->path);
         s->state=SHEET_EMPTY;s->wait_pack=0;request(s,path,s->urgent);s->late=true;

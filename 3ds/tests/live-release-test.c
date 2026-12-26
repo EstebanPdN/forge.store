@@ -39,5 +39,53 @@ int main(void){
     assert(!strcmp(str(json_object_get(json_object_get(stable,"assets"),"3dsx"),"url"),"https://github.com/o/r/releases/download/sh-3ds-v0.9.5/SH-3DS-v0.9.5.3dsx"));
     assert(!strcmp(str(json_object_get(json_object_get(stable,"assets"),"cia"),"name"),"SH-3DS-v0.9.5.cia"));
     json_decref(app);json_decref(rels);
+    // An incomplete upload and a missing digest without a sums asset cannot
+    // displace a known-good release. A same-tag replacement must not borrow
+    // the previous digest when a checksum file is available instead.
+    app=base();rels=json_array();r=live("v5.0",false,"2026-11-09");json_array_append_new(rels,r);
+    stable=json_object_get(json_object_get(app,"releases"),"stable");
+    json_t *assets=json_object_get(stable,"assets");cia=json_object_get(assets,"cia");
+    json_object_set_new(stable,"ciaTitle",json_string("000400000f53d190"));
+    json_object_set_new(stable,"ciaVersion",json_integer(150));
+    file=json_array_get(json_object_get(r,"assets"),0);
+    json_object_set_new(file,"size",json_integer(0));assert(!live_release_merge(app,rels));
+    json_object_set_new(file,"size",json_integer(20));
+    json_object_set_new(file,"state",json_string("starter"));assert(!live_release_merge(app,rels));
+    json_object_set_new(file,"state",json_string("uploaded"));
+    json_t *sums=json_incref(json_object_get(assets,"sums"));json_object_del(assets,"sums");
+    json_object_del(file,"digest");assert(!live_release_merge(app,rels));
+    json_object_set_new(assets,"sums",sums);
+    json_object_set_new(r,"tag_name",json_string("v4.0"));
+    json_object_set_new(file,"name",json_string("game-v4.0.cia"));
+    json_object_set_new(file,"size",json_integer(10));
+    json_object_set_new(file,"updated_at",json_string("2026-11-09T03:00:00Z"));
+    assert(live_release_merge(app,rels));
+    stable=json_object_get(json_object_get(app,"releases"),"stable");
+    assert(!json_object_get(json_object_get(json_object_get(stable,"assets"),"cia"),"sha256"));
+    assert(!json_object_get(stable,"ciaVersion") && !strcmp(str(stable,"_previousCiaTitle"),"000400000f53d190"));
+    json_decref(app);json_decref(rels);
+    // A public list with fewer than twelve entries and the known stable
+    // version is conclusive. A full page, bad row, or missing fallback is not.
+    app=base();rels=json_array();r=live("v4.0",false,"2026-11-01T00:00:00Z");
+    json_array_append_new(rels,r);
+    json_t *beta=live("nightly-2.1",true,"2026-11-03T00:00:00Z");
+    json_array_append(rels,beta);assert(live_release_merge(app,rels));
+    json_t *channels=json_object_get(app,"releases");
+    assert(json_object_get(channels,"experimental"));
+    json_array_remove(rels,1);json_array_append_new(rels,json_object());
+    assert(!live_release_merge(app,rels)&&json_object_get(channels,"experimental"));
+    json_array_remove(rels,1);
+    while(json_array_size(rels)<12)json_array_append(rels,r);
+    assert(!live_release_merge(app,rels)&&json_object_get(channels,"experimental"));
+    while(json_array_size(rels)>1)json_array_remove(rels,1);
+    assert(live_release_merge(app,rels)&&!json_object_get(channels,"experimental"));
+    assert(!strcmp(str(json_object_get(app,"withdrawnExperimental"),"tag"),"nightly-2.1"));
+    json_array_append_new(rels,beta);
+    assert(!live_release_merge(app,rels)&&!json_object_get(channels,"experimental"));
+    json_object_set_new(beta,"published_at",json_string("2026-11-08T12:00:00Z"));
+    assert(live_release_merge(app,rels)&&json_object_get(channels,"experimental"));
+    json_object_del(channels,"stable");json_array_clear(rels);
+    assert(!live_release_merge(app,rels)&&json_object_get(channels,"experimental"));
+    json_decref(app);json_decref(rels);
     puts("PASS: live releases, exact retagging, any-case tags, immutable fallback, complete assets, variants, digests, media/drafts, channel dates");
 }

@@ -1,9 +1,11 @@
 #include "install_rules.h"
+#include "universal_rules.h"
 // Catalog, localization, settings and the installed-apps record.
 #include "assets.h"
 #include "forge_mode.h"
 #include "forge_zip.h"
 #include "catalog.h"
+#include "port_downloads.h"
 #include "detect_rules.h"
 #include "install.h"
 #include "remote_image.h"
@@ -301,6 +303,11 @@ static bool hidden_repo(json_t *app) {
     return false;
 }
 
+static void universal_install_rules(App *a) {
+    a->old_ok = universal_old_ok(a->j);
+    universal_prepare(a->j, INSTALL_MAX_STEPS);
+}
+
 bool catalog_load(void) {
     json_error_t e;
     CATALOG = asset_json("romfs:/catalog.json", 0, &e);
@@ -345,6 +352,9 @@ bool catalog_load(void) {
         a->progress = json_is_integer(json_object_get(v,"progress")) ? json_integer_value(json_object_get(v,"progress")) : -1;
         a->stars = json_integer_value(json_object_get(v, "stars"));
         a->has_stars = json_is_integer(json_object_get(v, "stars"));
+        json_t *downloads = json_object_get(v, "downloadCount");
+        a->has_downloads = download_value(downloads);
+        a->downloads = json_integer_value(downloads);
         a->featured = json_is_true(json_object_get(v, "featured"));
         a->color = hexcolor(json_string_value(json_object_get(v, "color")));
         a->dev = a->status && !strcmp(a->status, "development");
@@ -390,7 +400,7 @@ bool catalog_load(void) {
         a->author = json_string_value(json_object_get(v, "author"));
         a->category = "universal";
         a->status = "released";
-        a->old_ok = true;
+        universal_install_rules(a);
         a->folder = "/3ds/";
         a->repo = json_string_value(json_object_get(v, "repo"));
         a->stars = json_integer_value(json_object_get(v, "stars"));
@@ -1857,7 +1867,12 @@ bool app_record_outdated(App *a, json_t *record, json_t *release) {
         size_t i;json_t *s;
         json_array_foreach(app_install_steps(a,false),i,s){
             const char *key=json_string_value(json_object_get(s,"asset"));
-            if(key && !strcmp(key,"3dsx"))catalog_sd_path(json_string_value(json_object_get(s,"output")),path,sizeof path);
+            if (!key || strcmp(key, "3dsx")) continue;
+            const char *output = json_string_value(json_object_get(s, "output"));
+            if (output && !strncmp(output, "%3DSX%/", 7)) {
+                // Match the path expansion in the installer (e.g. Mutiny).
+                if (snprintf(path, sizeof path, "sdmc:/3ds%s", output + 6) >= (int)sizeof path) return false;
+            } else if (!catalog_sd_path(output, path, sizeof path)) return false;
         }
     }
     const char *got=json_string_value(json_object_get(json_object_get(record,"hashes"),path));
@@ -1956,7 +1971,7 @@ bool catalog_apply_universal(json_t *apps){
         const char *id=json_string_value(json_object_get(v,"id"));App *a=NULL;
         for(int i=BUILTIN_APPS;i<total_apps;i++)if(!strcmp(APPS[i].id,id)){a=&APPS[i];break;}
         if(!a){if(total_apps>=MAX_APPS)continue;a=&APPS[total_apps++];memset(a,0,sizeof *a);a->icon=-1;added++;}else updated++;
-        a->j=v;a->retired=false;a->id=id;a->title=json_string_value(json_object_get(v,"title"));a->full=a->title;a->author=json_string_value(json_object_get(v,"author"));a->repo=json_string_value(json_object_get(v,"repo"));a->category="universal";a->status="released";a->folder="/3ds/";a->universal=true;a->old_ok=true;a->pixel_icon=true;release_update_date(v,a->updated);a->stars=json_integer_value(json_object_get(v,"stars"));a->has_stars=json_is_integer(json_object_get(v,"stars"));a->featured=json_is_true(json_object_get(v,"featured"));a->color=hexcolor(json_string_value(json_object_get(v,"color")));a->fx=json_string_value(json_object_get(json_object_get(v,"banner"),"fx"));a->mid.i=a->logo.i=-1;
+        a->j=v;a->retired=false;a->id=id;a->title=json_string_value(json_object_get(v,"title"));a->full=a->title;a->author=json_string_value(json_object_get(v,"author"));a->repo=json_string_value(json_object_get(v,"repo"));a->category="universal";a->status="released";a->folder="/3ds/";a->universal=true;universal_install_rules(a);a->pixel_icon=true;release_update_date(v,a->updated);a->stars=json_integer_value(json_object_get(v,"stars"));a->has_stars=json_is_integer(json_object_get(v,"stars"));a->featured=json_is_true(json_object_get(v,"featured"));a->color=hexcolor(json_string_value(json_object_get(v,"color")));a->fx=json_string_value(json_object_get(json_object_get(v,"banner"),"fx"));a->mid.i=a->logo.i=-1;
     }catalog_universal(S.universal);printf("Universal-DB applied: %d updated, %d added\n",updated,added);return true;
 }
 void catalog_request_icon(App *app){

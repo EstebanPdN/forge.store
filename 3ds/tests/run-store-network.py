@@ -12,12 +12,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
   if '/cache/' in self.path:
    if case=='reset' and state['calls']==1:self.connection.shutdown(2);self.connection.close();return
    if case=='offline':self.send_error(503);return
+   if case=='limited':self.send_error(429);return
    if self.headers.get('If-None-Match')=='"fixture-v1"' and case=='unchanged':
     state['etag']=True;self.send_response(304);self.end_headers();return
    body=b'changed' if case=='changed' else b'cached payload';self.send_response(200);self.send_header('ETag','"fixture-v1"');self.end_headers();self.wfile.write(body);return
-  version=current if case=='current' else '1.3' if case=='older' else '1.10'
+  version=current if case=='current' else '1.3' if case=='older' else '2.0.1'
   tag='v'+version
-  title_version=(1 << 10) | (10 << 4)
+  title_version=(2 << 10) | 1
   payload=(b'3DSX'+b'x'*4092) if case.startswith('hb') else struct.pack('<QH',0 if case=='wrong-title' else 0x000400000F0F5E00,0 if case=='wrong-cia-version' else title_version)+b'x'*4086
   if case=='hb-bad':payload=b'BAD!'+payload[4:]
   if self.path.endswith(('update.json','releases/latest')):
@@ -72,8 +73,8 @@ static int mbedtls_sha256_finish_ret(mbedtls_sha256_context*c,unsigned char*p){C
  personal.write_bytes(b'fixture')
  for case in ('valid','hb-valid'):
   state.update(case=case,calls=0)
-  subprocess.run([str(p/'updater'),case,'0','1'],cwd=p,env=env,check=True)
-  assert state['calls']==0,(case,state)
+  subprocess.run([str(p/'updater'),case,'0','5'],cwd=p,env=env,check=True)
+  assert state['calls']==2,(case,state)
  personal.unlink()
  public_code_catalog=p/'romfs:/forge-code-assets.fme'
  public_code_catalog.write_bytes(b'fixture')
@@ -99,7 +100,9 @@ int main(int argc,char**argv){
  http_cache_init();curl_global_init(CURL_GLOBAL_DEFAULT);char error[128];size_t size;
  const char *url=argc>3?argv[3]:"https://fixture/cache/bundle";
  assert(http_cache_bundled(url,"*/*"));
+ if(argc>4)assert(!http_cache_fresh(url,"*/*",3600));
  char *body=http_cache_get(url,"*/*",1024,atoi(argv[1]),NULL,NULL,&size,error,sizeof error);
+ if(argc>4)assert(strstr(error,argv[4]));
  assert(body&&size==strlen(argv[2])&&!strcmp(body,argv[2]));free(body);
  curl_global_cleanup();return 0;
 }
@@ -117,8 +120,15 @@ int main(int argc,char**argv){
  check_bundle('offline',0,'changed',0)
  disk.write_bytes(b'broken SD cache');check_bundle('offline',0,'bundled payload',0)
  bundle.write_bytes(packed[:-1]+bytes([packed[-1]^1]));check_bundle('fresh',0,'cached payload',1)
+ releases='https://fixture/cache/releases?per_page=12'
+ (p/'romfs:/reader-data'/hashlib.sha256((releases+'*/*').encode()).hexdigest()).write_bytes(packed)
+ for case,reason in [('offline','Stale cache'),('limited','retry later')]:
+  state.update(case=case,calls=0)
+  subprocess.run([str(p/'bundled'),'1','bundled payload',releases,reason],cwd=p,env=env,check=True)
+  assert state['calls']==(2 if case=='offline' else 1)
+ print('PASS: release cache fallback is marked stale or rate limited.')
  print('PASS: bundled pages require no HTTP; newer SD wins; corrupt SD/ROMFS and offline refresh recover.')
- owned='https://api.github.com/repos/EstebanPdN/dusklight-3ds/readme'
+ owned='https://api.github.com/repos/EstebanPdN/twilight-princess-3d/readme'
  owned_key=hashlib.sha256((owned+'*/*').encode()).hexdigest()
  (p/'romfs:/reader-data'/owned_key).write_bytes(packed)
  old=b'old incompatible SD snapshot'

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy a reviewed public build, its checksums and source fingerprints. Never publishes."""
 from pathlib import Path
-import hashlib,json,shutil,re
+import gzip,hashlib,json,shutil,re,subprocess
 from public_build import CATALOG, PACKAGES, check_package
 ROOT=Path(__file__).resolve().parents[1]
 source=ROOT/'3ds/build'; dest=ROOT/'builds/3ds'
@@ -14,7 +14,34 @@ for name in PACKAGES:
         check_package((source/name).read_bytes(), CATALOG.read_bytes())
     except ValueError as error:
         raise SystemExit(f'{name}: {error}') from None
-watched=sorted([* (ROOT/'3ds/source').rglob('*.c'),*(ROOT/'3ds/source').rglob('*.h'),*(ROOT/'3ds/source').rglob('*.inc'),ROOT/'3ds/build.sh',ROOT/'3ds/forge-store.rsf',ROOT/'3ds/tools/stage-romfs.py',ROOT/'3ds/tools/store_packs.py',ROOT/'3ds/tools/vorbis-encode.c',CATALOG])
+# Verify the actual embedded manifests against GitHub's published Git objects.
+# Checking only the local pack directory would accept a never-published pack.
+def verify_resources():
+    romfs = source / 'romfs'
+    packs = gzip.decompress((romfs / 'packs.json').read_bytes())
+    videos = (romfs / 'media.json').read_bytes()
+    for package in PACKAGES:
+        binary = (source / package).read_bytes()
+        for name in ('packs.json', 'media.json'):
+            if (romfs / name).read_bytes() not in binary:
+                raise SystemExit(f'Staged {name} differs from {package}')
+    entries = json.loads(packs)['packs'] + list(json.loads(videos).values())
+    for item in entries:
+        prefix = 'https://raw.githubusercontent.com/EstebanPdN/forge.store/'
+        url = item['url']
+        if not url.startswith(prefix):
+            raise SystemExit(f'Unexpected resource location: {url}')
+        ref, path = url[len(prefix):].split('/', 1)
+        if ref == 'store-packs':
+            ref = 'refs/remotes/origin/store-packs'
+        elif not re.fullmatch('[0-9a-f]{40}', ref):
+            raise SystemExit(f'Expected pinned media commit: {url}')
+        data = subprocess.run(['git', 'show', f'{ref}:{path}'], cwd=ROOT, capture_output=True)
+        if data.returncode or len(data.stdout) != item['bytes'] or hashlib.sha256(data.stdout).hexdigest() != item['sha256']:
+            raise SystemExit(f'Resource unavailable or different: {url}. Fetch origin/store-packs and check its contents.')
+    print(f'Checked {len(entries)} resources against the fetched Git objects')
+verify_resources()
+watched=sorted([* (ROOT/'3ds/source').rglob('*.c'),*(ROOT/'3ds/source').rglob('*.h'),*(ROOT/'3ds/source').rglob('*.inc'),ROOT/'3ds/build.sh',ROOT/'3ds/forge-store.rsf',ROOT/'3ds/tools/stage-romfs.py',ROOT/'3ds/tools/store_packs.py',ROOT/'3ds/tools/compact_textures.py',ROOT/'3ds/tools/media-manifest.py',ROOT/'3ds/tools/vorbis-encode.c',CATALOG])
 oldest=min((source/n).stat().st_mtime for n in PACKAGES)
 if any(p.stat().st_mtime>oldest for p in watched):raise SystemExit('Source changed after compilation; rebuild')
 dest.mkdir(parents=True,exist_ok=True)

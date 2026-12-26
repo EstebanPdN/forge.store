@@ -1,5 +1,23 @@
 # Changelog
 
+## forge.store 2.0
+
+- See the total GitHub downloads for each of my ports on the home screen and in its details, just like on [Esteban’s Forge](https://estebanpdn.github.io/). The count includes all files from public releases and betas.
+- **Twilight Princess 3D v1.2** is in the catalog. Update from v1.0 or v1.1 and keep your save and `/3ds/zeldatp/data.twilight`. If you're coming from a DuskLight beta, follow the [game data guide](https://estebanpdn.github.io/twilight-princess-3d.html#install).
+- A fresh install downloads about **20.64 MB** of store resources by default, down from 45.39 MB in the previous test build. Artwork comes in small packs. After this upgrade, unchanged packs stay on your SD.
+- Open **Screens** to choose a trailer. You can see its size before downloading it, watch it again offline and skip forward or back. Universal-DB artwork downloads when you enable the catalog.
+- Interrupted transfers can resume. If GitHub is busy, the store retries while other downloads continue. Open a game page to check GitHub for newer releases.
+- Improved installation recovery, low-memory downloads on Old 3DS and detection of games installed with FBI.
+
+## forge.store 1.8
+
+- DuskLight became Twilight Princess 3D. The stable release uses a single data.twilight file made with Forge 3DS Converter 2.0 or later.
+
+## forge.store 1.7.1
+
+- Fixed the New 3DS restriction that blocked Starwing (Star Fox) v2.0 downloads on Old 3DS, Old 3DS XL and 2DS.
+- When a new version of forge.store is available, choose Update to continue or Exit to close the store.
+
 ## forge.store 1.7
 
 - Game files already on the SD card are never downloaded again, even under another name, in another folder (such as /roms/) or in another revision the game accepts. Your files are never moved or renamed.

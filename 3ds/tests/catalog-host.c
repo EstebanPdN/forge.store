@@ -1,5 +1,6 @@
 // Actual catalog implementation, real Jansson and host files, SDK/failure fixtures only.
 #include "catalog.h"
+#include "../source/install_rules.h"
 #include <assert.h>
 #include <errno.h>
 #include <sys/stat.h>
@@ -79,7 +80,10 @@ void sheet_free(Sheet *s) {s->state=SHEET_EMPTY;}
 static json_t *J(const char *s) {json_t *j=json_loads(s,JSON_DECODE_ANY,NULL);CHECK(j);return j;}
 static void put(const char *p,const char *s) {FILE *f=fopen(p,"wb");CHECK(f);CHECK(fwrite(s,1,strlen(s),f)==strlen(s));CHECK(!fclose(f));}
 static const char *str(json_t *j,const char *k) {return json_string_value(json_object_get(j,k));}
-static void same(const char *a,const char *b) {CHECK(a && b && !strcmp(a,b));}
+static void same(const char *a,const char *b) {
+    if(!a || !b || strcmp(a,b)) fprintf(stderr,"got %s, expected %s\n",a?a:"(null)",b?b:"(null)");
+    CHECK(a && b && !strcmp(a,b));
+}
 static void version(App *a,const char *s) {
     same(app_installed_version(a),s);
     json_t *disk=load_saved_object(DATA_DIR "/installed.json");
@@ -189,6 +193,16 @@ static void search_and_releases(void) {
     CHECK(catalog_search(" \t\xC2\xA0",out,512)==5);
     const char *ids[]={"alttp","minish","mk64","doom","starwing"};
     for(int i=0;i<5;i++)same(out[i]->id,ids[i]);
+    App *starwing = out[4];
+    json_t *stable = app_release(starwing, false);
+    CHECK(stable && starwing->old_ok);
+    for (int model = 0; model < 2; ++model) {
+        IS_NEW3DS = model;
+        CHECK(install_model_matches(IS_NEW3DS, starwing->old_ok, stable));
+        CHECK(app_has_format(starwing, true) && app_asset(starwing, stable, "cia"));
+        CHECK(app_has_format(starwing, false) && app_asset(starwing, stable, "3dsx"));
+    }
+    IS_NEW3DS = false;
     CHECK(catalog_search("",out,2)==2);CHECK(catalog_search("x",out,-1)==0);CHECK(catalog_filter("all",out,-1)==0);
     // Several Zelda titles tie on search score and are ordered by release date.
     int zelda=catalog_search("  ZÉLDA  ",out,512);
@@ -200,6 +214,53 @@ static void search_and_releases(void) {
     CHECK(found_alttp && found_tp);
     CHECK(catalog_search("Twilight Princess",out,512)>0);
     same(out[0]->id,"dusklight");
+    App *tp=out[0];
+    CHECK(tp->has_downloads && tp->downloads>0);
+    int counted=0;
+    for (int k=0; k<BUILTIN_APPS; k++) {
+        App *app=&APPS[k];
+        if (app->has_downloads) {
+            CHECK(app->repo && !strncmp(app->repo,"EstebanPdN/",11));
+            CHECK(app->downloads==json_integer_value(json_object_get(app->j,"downloadCount")));
+            counted++;
+        }
+    }
+    CHECK(counted==10);
+    CHECK(app_has_format(tp,true));
+    tp->found_title=0x000400000d051000ULL;
+    tp->found_version=1024;
+    CHECK(app_status(tp)==ST_UPDATE);
+    tp->found_version=json_integer_value(json_object_get(app_release(tp,false),"ciaVersion"));
+    CHECK(app_status(tp)!=ST_UPDATE);
+    tp->found_title=0;
+    // Exact CIA IDs used by FBI need not end in zero. The short ID must still
+    // belong to the same app. Never invent an additional title ending in 00.
+    App *sh=NULL,*mutiny=NULL;
+    for(int i=0;i<BUILTIN_APPS;i++){
+        if(!strcmp(APPS[i].id,"silenthill"))sh=&APPS[i];
+        if(!strcmp(APPS[i].id,"mutiny"))mutiny=&APPS[i];
+    }
+    u64 ids_found[4];
+    CHECK(sh && app_title_ids(sh,ids_found,4)==1 && ids_found[0]==0x000400000f53d190ULL);
+    CHECK(!app_title_ids(sh,ids_found,0));
+    json_t *check=J("{\"detect\":{\"ids\":[1004497]},\"releases\":{\"stable\":{\"ciaTitle\":\"000400000f53d190\",\"publishedAt\":\"2026-12-25T14:06:02Z\",\"date\":\"2026-12-25\"}}}");
+    CHECK(detect_outdated(check,"2026-12-25T14:05",0,0));
+    CHECK(!detect_outdated(check,"2026-12-25T14:06",0,0));
+    CHECK(!detect_outdated(check,"2026-12-25",0,0));
+    json_object_set_new(detect_default_release(check),"ciaTitle",json_string("000400000f53d290"));
+    CHECK(detect_titles(check,ids_found,4)==1 && ids_found[0]==0x000400000f53d100ULL);
+    json_decref(check);
+
+    // A new 3DSX under the same release tag is still an update when the
+    // installation script names its destination with Universal-DB variables.
+    CHECK(mutiny && app_has_format(mutiny,false));
+    json_t *rel=app_release(mutiny,false), *asset=app_asset(mutiny,rel,"3dsx");
+    json_t *record=json_pack("{s:s,s:s,s:{s:s}}","version",str(rel,"tag"),"format","3dsx",
+                             "hashes","sdmc:/3ds/mutiny-3ds.3dsx","changed");
+    CHECK(app_record_outdated(mutiny,record,rel));
+    json_object_set(json_object_get(record,"hashes"),"sdmc:/3ds/mutiny-3ds.3dsx",json_object_get(asset,"sha256"));
+    CHECK(!app_record_outdated(mutiny,record,rel));
+    json_decref(record);
     char *a=search_normalize("ÉCOLE JOÃO ПрИВЕТ が 한글"),*b=search_normalize(" école joão привет が 한글 ");same(a,b);free(a);free(b);
     App x={.id="release",.j=J("{\"releases\":{\"stable\":{\"tag\":\"v1\",\"date\":\"2026-01-01\"},\"experimental\":{\"tag\":\"v2\",\"date\":\"2026-02-01\"}},\"install\":{\"3dsx\":[{\"type\":\"downloadUrl\",\"size\":100},null,{}, {\"type\":\"downloadUrl\",\"size\":-5}]}}")};
     CHECK(app_has_channel_choice(&x));CHECK(app_has_experimental(&x));CHECK(app_release_experimental(&x,app_release(&x,true)));

@@ -8,7 +8,7 @@ stream instead of spinning."""
 from pathlib import Path
 import array, math, shutil, subprocess, tempfile
 root = Path(__file__).resolve().parents[1]
-QUALITY = '0.4'
+QUALITY = '0.25'
 source = r'''
 #include "music_stream.h"
 #include <assert.h>

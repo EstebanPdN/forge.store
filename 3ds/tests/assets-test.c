@@ -1,5 +1,5 @@
 // Production assets.c: manifest validation, RomFS-first lookup, bounded pack views,
-// installation by size, publication, gzip JSON, wishes and pruning. One scenario per run
+// pack verification handoff, publication, gzip JSON, wishes and pruning. One scenario per run
 // (the registry is loaded once per process, exactly as on the console).
 #include <jansson.h>
 #include "../source/assets.h"
@@ -38,6 +38,11 @@ static void *reader(void *arg) {
 int main(int argc, char **argv) {
     assert(argc == 2);
     const char *mode = argv[1];
+    if (!strcmp(mode, "invalid") || !strcmp(mode, "nomanifest")) {
+        struct stat st;
+        asset_pack_prune();
+        assert(!stat("packs/old-000000000000.fpk", &st));
+    }
     if (!strcmp(mode, "nomanifest")) {
         // Regression: without packs.json a lookup must not re-enter the registry (deadlock).
         assert(!asset_json("romfs:/missing.json", 0, NULL));
@@ -55,9 +60,12 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (!strcmp(mode, "installed")) {
-        // A pack already on the SD at its final name and size is used at once; one of the
-        // wrong size is not (it is downloaded again).
+        // Disk size alone cannot identify silent corruption. Simulate the worker
+        // accepting the first pack after verification and withholding the second.
         assert(asset_pack_count() == 2);
+        assert(!asset_pack_installed(0) && !asset_pack_installed(1));
+        assert(!asset_fopen("romfs:/gfx/one.ftx"));
+        asset_pack_publish(0);
         assert(asset_pack_installed(0) && !asset_pack_installed(1));
         expect("romfs:/gfx/one.ftx", "first file");
         int pack = -1;
@@ -67,7 +75,10 @@ int main(int argc, char **argv) {
         AssetPack p0, p1;
         assert(asset_pack(0, &p0) && asset_pack(1, &p1));
         assert(!stat(p0.path, &st) && !stat(p1.path, &st));  // current names are kept
-        assert(stat("packs/old-000000000000.fpk", &st) && stat("packs/x.fpk.part", &st));
+        assert(stat("packs/old-000000000000.fpk", &st) && stat("packs/old-000000000000.fpk.part", &st));
+        assert(!stat("packs/user.txt", &st) && !stat("packs/user.fpk", &st));
+        assert(!stat("packs/banners-1-00000000000g.fpk", &st));
+        assert(!stat("packs/old-000000000001.fpk", &st) && S_ISDIR(st.st_mode));
         // Many threads read views of the same pack concurrently.
         pthread_t t[4];
         for (int i = 0; i < 4; i++) assert(!pthread_create(&t[i], NULL, reader, NULL));

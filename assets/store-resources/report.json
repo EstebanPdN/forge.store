@@ -4,18 +4,18 @@
     "handbrake": "HandBrake 1.11.2",
     "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers"
   },
-  "total_bytes": 16044949,
+  "total_bytes": 25799009,
   "files": [
     {
       "file": "alttp-trailer.fvid",
       "key": "alttp/trailer",
-      "bytes": 5941159,
-      "sha256": "b8865ea4d1ca2d1df179c7eec3c377d6d3d6de54014a0495aff971cad1c99e86",
-      "frames": 2733,
+      "bytes": 4764714,
+      "sha256": "0c3cb72fa5eb684bfa2700a9b79377e89b6c1ec29a44aa1ba03d4a878c829000",
+      "frames": 2732,
       "fps": 20,
-      "duration": 136.65,
-      "bitrate_kbps": 347.8,
-      "video_kbps": 248.4,
+      "duration": 136.6,
+      "bitrate_kbps": 279.0,
+      "video_kbps": 179.6,
       "audio_kbps": 96.6,
       "audio": {
         "codec": "IMA ADPCM 4-bit",
@@ -24,22 +24,22 @@
       },
       "rate_control": {
         "mode": "two-pass average bitrate",
-        "handbrake_kbps_at_declared_rate": 25,
-        "target_video_kbps": 250,
-        "cap_bytes": 6000000,
+        "handbrake_kbps_at_declared_rate": 18,
+        "target_video_kbps": 180,
+        "cap_bytes": 4843247,
         "attempts": {
-          "25": 5941159
+          "18": 4764714
         }
       },
       "top": {
-        "keyframes": 115,
+        "keyframes": 110,
         "max_interval_frames": 25,
         "max_interval_seconds": 1.25,
-        "mean_interval_seconds": 1.188,
-        "duplicate_frames": 254,
-        "psnr_y": 42.837373,
-        "psnr_avg": 43.450772,
-        "psnr_min": 39.959366
+        "mean_interval_seconds": 1.242,
+        "duplicate_frames": 355,
+        "psnr_y": 40.050467,
+        "psnr_avg": 40.769258,
+        "psnr_min": 35.519246
       },
       "bottom": null
     },
@@ -130,26 +130,26 @@
     {
       "file": "mk64-trailer.fvid",
       "key": "mk64/trailer",
-      "bytes": 5931857,
-      "sha256": "b5c881b5750c7c3a9fe7fc8432879ea7005ce8e560a46e0533ab66ecdeace613",
+      "bytes": 3693758,
+      "sha256": "e196346da7eb4bda6bd086a9eed02c75eec9c8cb74c359c3687ffff54dc702c2",
       "frames": 2211,
       "fps": 20,
       "duration": 110.55,
-      "bitrate_kbps": 429.3,
-      "video_kbps": 329.8,
-      "audio_kbps": 96.6,
+      "bitrate_kbps": 267.3,
+      "video_kbps": 199.9,
+      "audio_kbps": 64.6,
       "audio": {
         "codec": "IMA ADPCM 4-bit",
-        "rate": 24000,
+        "rate": 16000,
         "channels": 1
       },
       "rate_control": {
         "mode": "two-pass average bitrate",
-        "handbrake_kbps_at_declared_rate": 33,
-        "target_video_kbps": 330,
-        "cap_bytes": 6000000,
+        "handbrake_kbps_at_declared_rate": 20,
+        "target_video_kbps": 200,
+        "cap_bytes": 3824427,
         "attempts": {
-          "33": 5931857
+          "20": 3693758
         }
       },
       "top": {
@@ -157,10 +157,10 @@
         "max_interval_frames": 25,
         "max_interval_seconds": 1.25,
         "mean_interval_seconds": 1.242,
-        "duplicate_frames": 44,
-        "psnr_y": 40.440669,
-        "psnr_avg": 41.129241,
-        "psnr_min": 37.486414
+        "duplicate_frames": 56,
+        "psnr_y": 36.684355,
+        "psnr_avg": 37.443813,
+        "psnr_min": 33.749131
       },
       "bottom": null
     },
@@ -295,6 +295,229 @@
         "psnr_avg": 44.714068,
         "psnr_min": 43.230877
       }
+    },
+    {
+      "file": "alttp-update-ja.fvid",
+      "key": "alttp/update-ja",
+      "bytes": 481208,
+      "sha256": "29bdfbf5946e9e38bcc42c4f0b6e37bfcd5dfaded17d7fe5b73cb2bd1b8056e7",
+      "frames": 335,
+      "fps": 20,
+      "duration": 16.75,
+      "bitrate_kbps": 229.8,
+      "video_kbps": 161.0,
+      "audio_kbps": 64.6,
+      "audio": {
+        "codec": "IMA ADPCM 4-bit",
+        "rate": 16000,
+        "channels": 1
+      },
+      "rate_control": {
+        "mode": "two-pass average bitrate",
+        "handbrake_kbps_at_declared_rate": 17,
+        "target_video_kbps": 170,
+        "cap_bytes": 488708,
+        "attempts": {
+          "16": 463266,
+          "17": 481208
+        }
+      },
+      "top": {
+        "keyframes": 14,
+        "max_interval_frames": 25,
+        "max_interval_seconds": 1.25,
+        "mean_interval_seconds": 1.196,
+        "duplicate_frames": 47,
+        "psnr_y": 42.88337,
+        "psnr_avg": 43.055409,
+        "psnr_min": 38.440358
+      },
+      "bottom": null
+    },
+    {
+      "file": "starwing-trailer.fvid",
+      "key": "starwing/trailer",
+      "bytes": 3237197,
+      "sha256": "ba3bd60da72ee9b4e5d4466bd199952d22718454116a2823b3a268012e2382d8",
+      "frames": 2016,
+      "fps": 20,
+      "duration": 100.8,
+      "bitrate_kbps": 256.9,
+      "video_kbps": 189.5,
+      "audio_kbps": 64.6,
+      "audio": {
+        "codec": "IMA ADPCM 4-bit",
+        "rate": 16000,
+        "channels": 1
+      },
+      "rate_control": {
+        "mode": "two-pass average bitrate",
+        "handbrake_kbps_at_declared_rate": 19,
+        "target_video_kbps": 190,
+        "cap_bytes": 3259109,
+        "attempts": {
+          "19": 3237197
+        }
+      },
+      "top": {
+        "keyframes": 83,
+        "max_interval_frames": 25,
+        "max_interval_seconds": 1.25,
+        "mean_interval_seconds": 1.214,
+        "duplicate_frames": 29,
+        "psnr_y": 38.167635,
+        "psnr_avg": 38.940028,
+        "psnr_min": 35.606506
+      },
+      "bottom": null
+    },
+    {
+      "file": "sm64ds-trailer.fvid",
+      "key": "sm64ds/trailer",
+      "bytes": 2140085,
+      "sha256": "2a30afa26ef24458a76ff484af708a0bc7f073a1dac81794dcb12755fad3c60d",
+      "frames": 1443,
+      "fps": 20,
+      "duration": 72.15,
+      "bitrate_kbps": 237.3,
+      "video_kbps": 169.7,
+      "audio_kbps": 64.6,
+      "audio": {
+        "codec": "IMA ADPCM 4-bit",
+        "rate": 16000,
+        "channels": 1
+      },
+      "rate_control": {
+        "mode": "two-pass average bitrate",
+        "handbrake_kbps_at_declared_rate": 17,
+        "target_video_kbps": 170,
+        "cap_bytes": 2225616,
+        "attempts": {
+          "17": 2140085
+        }
+      },
+      "top": {
+        "keyframes": 58,
+        "max_interval_frames": 25,
+        "max_interval_seconds": 1.25,
+        "mean_interval_seconds": 1.244,
+        "duplicate_frames": 219,
+        "psnr_y": 35.817375,
+        "psnr_avg": 36.280983,
+        "psnr_min": 32.442749
+      },
+      "bottom": null
+    },
+    {
+      "file": "dusklight-trailer.fvid",
+      "key": "dusklight/trailer",
+      "bytes": 4614048,
+      "sha256": "48b2f01570ef73e8cbe014804ee53b0434539619c6a506783be56f79ed160452",
+      "frames": 2761,
+      "fps": 20,
+      "duration": 138.05,
+      "bitrate_kbps": 267.4,
+      "video_kbps": 200.0,
+      "audio_kbps": 64.6,
+      "audio": {
+        "codec": "IMA ADPCM 4-bit",
+        "rate": 16000,
+        "channels": 1
+      },
+      "rate_control": {
+        "mode": "two-pass average bitrate",
+        "handbrake_kbps_at_declared_rate": 20,
+        "target_video_kbps": 200,
+        "cap_bytes": 4669901,
+        "attempts": {
+          "20": 4614048
+        }
+      },
+      "top": {
+        "keyframes": 111,
+        "max_interval_frames": 25,
+        "max_interval_seconds": 1.25,
+        "mean_interval_seconds": 1.244,
+        "duplicate_frames": 61,
+        "psnr_y": 37.936774,
+        "psnr_avg": 38.887924,
+        "psnr_min": 35.884346
+      },
+      "bottom": null
+    },
+    {
+      "file": "dusklight-update-60.fvid",
+      "key": "dusklight/update-60",
+      "bytes": 1844566,
+      "sha256": "5e3fad047dd37a534b51646f95f9d88a9b04b690909710398111c8cd6203e48c",
+      "frames": 1144,
+      "fps": 20,
+      "duration": 57.2,
+      "bitrate_kbps": 258.0,
+      "video_kbps": 190.3,
+      "audio_kbps": 64.6,
+      "audio": {
+        "codec": "IMA ADPCM 4-bit",
+        "rate": 16000,
+        "channels": 1
+      },
+      "rate_control": {
+        "mode": "two-pass average bitrate",
+        "handbrake_kbps_at_declared_rate": 19,
+        "target_video_kbps": 190,
+        "cap_bytes": 1879970,
+        "attempts": {
+          "19": 1844566
+        }
+      },
+      "top": {
+        "keyframes": 46,
+        "max_interval_frames": 25,
+        "max_interval_seconds": 1.25,
+        "mean_interval_seconds": 1.243,
+        "duplicate_frames": 41,
+        "psnr_y": 40.849032,
+        "psnr_avg": 41.742755,
+        "psnr_min": 37.798387
+      },
+      "bottom": null
+    },
+    {
+      "file": "dusklight-beta-teaser.fvid",
+      "key": "dusklight/beta-teaser",
+      "bytes": 851500,
+      "sha256": "e0cded7a180b6d6809bdd755aabcb4fcfb59834ca7a5f293eeb72f985e23fe7c",
+      "frames": 600,
+      "fps": 20,
+      "duration": 30.0,
+      "bitrate_kbps": 227.1,
+      "video_kbps": 159.0,
+      "audio_kbps": 64.6,
+      "audio": {
+        "codec": "IMA ADPCM 4-bit",
+        "rate": 16000,
+        "channels": 1
+      },
+      "rate_control": {
+        "mode": "two-pass average bitrate",
+        "handbrake_kbps_at_declared_rate": 16,
+        "target_video_kbps": 160,
+        "cap_bytes": 857150,
+        "attempts": {
+          "16": 851500
+        }
+      },
+      "top": {
+        "keyframes": 24,
+        "max_interval_frames": 25,
+        "max_interval_seconds": 1.25,
+        "mean_interval_seconds": 1.25,
+        "duplicate_frames": 30,
+        "psnr_y": 40.146407,
+        "psnr_avg": 41.41468,
+        "psnr_min": 37.520436
+      },
+      "bottom": null
     }
   ]
 }

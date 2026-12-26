@@ -1,4 +1,5 @@
 #include "network.h"
+#include "store_version.h"
 #include "reader_cache.h"
 #include "http_cache.h"
 #include <mbedtls/x509.h>
@@ -17,7 +18,7 @@
 // GitHub accept it, so every connection offers it first; the rest of mbedTLS's suites
 // follow, so a server without it still connects.
 static int fast_suites[160];
-static void fast_suites_init(void) {
+void network_prepare(void) {
     static const int first[] = {
         MBEDTLS_TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
         MBEDTLS_TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
@@ -61,7 +62,6 @@ void network_options(CURL *c) {
     while (__atomic_load_n(&network_bulk, __ATOMIC_ACQUIRE) && threadGetCurrent() && threadGetCurrent() != install_worker_thread())
         svcSleepThread(50000000);
 #endif
-    fast_suites_init();
     curl_easy_setopt(c, CURLOPT_SOCKOPTFUNCTION, receive_buffer);
     curl_easy_setopt(c, CURLOPT_SSL_CTX_FUNCTION, fast_tls);
     curl_easy_setopt(c, CURLOPT_CAINFO, "romfs:/cacert.pem");
@@ -71,7 +71,7 @@ void network_options(CURL *c) {
     curl_easy_setopt(c, CURLOPT_REDIR_PROTOCOLS_STR, "https");
     curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(c, CURLOPT_MAXREDIRS, 8L);
-    curl_easy_setopt(c, CURLOPT_USERAGENT, "forge.store/1.1 (Nintendo 3DS)");
+    curl_easy_setopt(c, CURLOPT_USERAGENT, "forge.store/" STORE_VERSION " (Nintendo 3DS)");
     curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 15L);
     curl_easy_setopt(c, CURLOPT_TIMEOUT, 90L);
     curl_easy_setopt(c, CURLOPT_FAILONERROR, 1L);

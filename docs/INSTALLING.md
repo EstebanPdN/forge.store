@@ -11,41 +11,47 @@
 ## Install the CIA (recommended)
 
 1. Open **FBI → Remote Install → Scan QR Code**.
-2. Scan the QR code in the [README](../README.md#download-and-installation). It downloads the same v1.7 CIA as the link below.
+2. Scan the QR code in the [README](../README.md#download-and-installation). It downloads the CIA from the v2.0 release.
 3. Confirm the installation and return to the HOME Menu. **forge.store** appears with its
    own banner.
 
-You can also download [forge-store.cia](https://raw.githubusercontent.com/EstebanPdN/forge.store/41d7309737fafdaecea98ee21faa2823eb0af739/builds/3ds/forge-store.cia),
-check it against [SHA256SUMS](https://raw.githubusercontent.com/EstebanPdN/forge.store/41d7309737fafdaecea98ee21faa2823eb0af739/builds/3ds/SHA256SUMS), copy it to the SD card and install it
+You can also download [forge-store.cia](https://github.com/EstebanPdN/forge.store/releases/download/v2.0/forge-store-v2.0.cia),
+check it against [SHA256SUMS.txt](https://github.com/EstebanPdN/forge.store/releases/download/v2.0/SHA256SUMS.txt), copy it to the SD card and install it
 from FBI. The CIA identity never changes: product `CTR-H-FRGS`, unique ID `0xF0F5E`.
 
 ## Install the 3DSX
 
-Copy [forge-store.3dsx](https://raw.githubusercontent.com/EstebanPdN/forge.store/41d7309737fafdaecea98ee21faa2823eb0af739/builds/3ds/forge-store.3dsx)
+Copy [forge-store.3dsx](https://github.com/EstebanPdN/forge.store/releases/download/v2.0/forge-store-v2.0.3dsx)
 as `sdmc:/3ds/forge-store/forge-store.3dsx` and open it from the Homebrew Launcher.
 
 ## First start
 
-Choose a theme and enter the store. With Wi-Fi available, the **Store resources** package
-starts automatically. Its seven compressed trailers total 16,044,949 bytes. Downloads shows
-one row with combined progress, verification state and errors. Each trailer becomes playable
-as soon as its own file passes its size and SHA-256 check, while the others keep downloading.
+Choose a theme and enter the store. With Wi-Fi on, artwork, bundled GitHub pages
+and five short clips download in the background. On a fresh SD, with Universal-DB
+off, this takes 20.64 MB. The store shows sizes in binary units (19.7 MiB).
 
-Downloads run one at a time in a background worker, and game installations take priority.
-Verified files are reused on later starts. Without a connection, the bundled catalog and
-screenshots remain usable and failed requests can be retried.
+In **Screens**, choose a trailer and tap its download button. Playback starts
+when the file is verified if you're still on that trailer. Leaving its page
+lets the download finish silently. The next time you open it, choose **Play**.
+Universal-DB artwork downloads when you enable that catalog.
+
+Game installations take priority. If a transfer gets interrupted, the store
+checks the partial file and asks for the remaining bytes. If retries run out,
+open **Downloads** and select the failed row. Verified files stay on the SD.
 
 Settings, installed metadata, caches and temporary files live under `sdmc:/3ds/forge-store/`.
 Updating the store never requires deleting that directory.
 
 ## Updating
 
-The v1.7 build linked here checks for updates in the background at launch.
-Press **B** or choose **Not now** to stay on this build. The prompt closes and
-the store keeps running. The next launch checks again.
+Every launch checks for a newer store build in the background. When one is found,
+the touch screen shows its version:
 
-You can also check manually in **Settings → Check for updates**.
-See [Updates and cache](UPDATES-AND-CACHE.md).
+- **Update** downloads, verifies and installs it, then restarts the store.
+- **Exit** closes the store. If installation fails, the store closes and checks again at the next launch.
+
+If the check cannot reach GitHub, the store continues normally. Builds older than the
+updater need one manual update first. Details are in [Updates and cache](UPDATES-AND-CACHE.md).
 
 ## Controls
 

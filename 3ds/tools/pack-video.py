@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Encode the prototype's local videos to FVD2: Theora video + IMA ADPCM audio.
+"""Encode local store videos to FVD2 with Theora video and IMA ADPCM audio.
 
 Pipeline, per catalog video (catalog/forge-store.json):
   1. ffmpeg   exact 3DS-resolution master (FFV1, lossless): 20 fps CFR, BT.601 limited
@@ -331,12 +331,17 @@ def encode_video(app, video, out, work):
 
 
 def main():
+    global AUDIO_RATE, AUDIO_SPF, TRAILER_CAP
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', type=Path, default=ROOT / '3ds/media-next')
     ap.add_argument('--only', nargs='*', help='file stems to encode, e.g. alttp-trailer')
     ap.add_argument('--force', action='store_true', help='re-encode even when the output is newer than its sources')
+    ap.add_argument('--sources', type=Path, help='Local JSON object mapping app-id/video-id to a master path. Never stored in reports.')
     ap.add_argument('--work', type=Path, help='keep masters, HandBrake outputs and logs in this directory')
     a = ap.parse_args()
+    overrides = json.loads(a.sources.read_text()) if a.sources else {}
+    published = ROOT / 'assets/store-resources'
+    reviewed = {r['key']:r for r in json.loads((published/'report.json').read_text())['files']}
     for forbidden in (ROOT / '3ds/media', ROOT / '3ds/romfs', ROOT / 'assets/store-resources'):
         if a.out.resolve() == forbidden or forbidden in a.out.resolve().parents:
             raise SystemExit(f'Refusing to write into {forbidden}: review and publish from 3ds/media-next instead')
@@ -348,15 +353,37 @@ def main():
         for video in app.get('videos', []):
             name = f"{app['id']}-{video['id']}"
             out = a.out / (name + '.fvid')
+            key = app['id'] + '/' + video['id']
+            if a.only and name not in a.only:
+                if out.name in previous: reports.append(previous[out.name])
+                continue
+            if key in overrides:
+                video = dict(video, src=Path(overrides[key]).expanduser().resolve())
+            elif video.get('nativeOnly'):
+                # The camera masters stay outside the repository. Reuse only
+                # verified files, never infer a path or transcode the FVD2 again.
+                if a.force and a.only:
+                    raise SystemExit(f'Supply --sources for the local master of {key}')
+                current = reviewed[key]
+                f = published / current['file']
+                if hashlib.sha256(f.read_bytes()).hexdigest() != current['sha256']:
+                    raise ValueError(f'Wrong checksum for {key}')
+                shutil.copyfile(f,out)
+                reports.append(current)
+                continue
+            AUDIO_RATE = (reviewed.get(key,{}).get('audio') or {}).get('rate',16000)
+            AUDIO_SPF = AUDIO_RATE // FPS
+            TRAILER_CAP = reviewed.get(key,{}).get('rate_control',{}).get('cap_bytes',6_000_000)
             sources = [ROOT / video[k] for k in ('src', 'top', 'bottom') if video.get(k)]
             fresh = out.exists() and out.name in previous and out.stat().st_mtime > max(p.stat().st_mtime for p in sources + [Path(__file__)])
-            if (a.only and name not in a.only) or (fresh and not a.force):
+            if fresh and not a.force and key not in overrides:
                 if out.name in previous: reports.append(previous[out.name])
                 continue
             with tempfile.TemporaryDirectory(prefix='forge-video-') as temp:
                 work = a.work or Path(temp)
                 work.mkdir(parents=True, exist_ok=True)
                 report = encode_video(app, video, out, work)
+                report.pop("handbrake", None)  # commands contain private absolute paths
             reports.append(report)
             print(f"{name}: {report['frames']} frames, {report['bytes'] / 1e6:.2f} MB, video {report['video_kbps']} kbps, "
                   f"keyframes <= {report['top']['max_interval_seconds']} s, PSNR-Y {report['top'].get('psnr_y')} dB", flush=True)

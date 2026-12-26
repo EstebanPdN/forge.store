@@ -15,7 +15,7 @@ Universal-Updater; 3ds/source/detect.c): each release's CIA title and version, r
 the first bytes of its CIA, and the Universal-DB entry of the same repository (title IDs,
 installed files and the name Universal-Updater records it under).
 
-Usage: python3 tools/sync-releases.py [--check] [--stars-only]
+Usage: python3 tools/sync-releases.py [--check] [--stars-only | --downloads-only]
 Needs an authenticated `gh`. Writes catalog/forge-store.json and 3ds/romfs/catalog.json.
 """
 import json, pathlib, re, struct, subprocess, sys, urllib.request
@@ -59,7 +59,17 @@ def releases(repo):
     return json.loads(out.stdout)
 
 
-def retag(asset, live, old, tag, nested=False, single_cia=False):
+def published_asset(asset):
+    return (asset.get('state', 'uploaded') == 'uploaded' and type(asset.get('size')) is int
+            and asset['size'] > 0 and bool(asset.get('name')))
+
+
+def sha256_of(asset):
+    value = asset.get('digest') or ''
+    return value[7:].lower() if re.fullmatch(r'sha256:[a-fA-F0-9]{64}', value) else None
+
+
+def retag(asset, live, old, tag, nested=False, single_cia=False, prior_revision='', has_sums=False):
     name = asset['name']
     # Authors often name files in capitals while the tag is lower case (tag sh-3ds-v0.9.5,
     # file SH-3DS-v0.9.5.cia): the guess matches the tag in any case, as the store does.
@@ -77,20 +87,26 @@ def retag(asset, live, old, tag, nested=False, single_cia=False):
         if len(candidates) != 1:
             return None
         match = candidates[0]
+    if not published_asset(match):
+        return None
     updated = dict(asset, name=match['name'], size=match['size'])
-    if old != tag or name != match['name'] or asset.get('size') != match['size']:
+    changed = (old != tag or name != match['name'] or asset.get('size') != match['size']
+               or match.get('updated_at', '') > prior_revision)
+    if changed:
         updated.pop('sha256', None)
-    digest = match.get('digest') or ''
-    if digest.startswith('sha256:') and len(digest) == 71:
-        updated['sha256'] = digest[7:]
-    if tag != old or updated['name'] != name or updated.get('sha256') != asset.get('sha256'):
+    digest = sha256_of(match)
+    if digest:
+        updated['sha256'] = digest
+    if not has_sums and asset.get('sha256') and not updated.get('sha256'):
+        return None
+    if changed or updated.get('sha256') != asset.get('sha256'):
         updated.pop('sumsName', None)
     if updated.get('url'):
         updated['url'] = match.get('browser_download_url') or updated['url'].replace(old, tag)
     if 'o3ds' in asset:
         if nested:
             return None
-        mapped = retag(asset['o3ds'], live, old, tag, True)
+        mapped = retag(asset['o3ds'], live, old, tag, True, prior_revision=prior_revision, has_sums=has_sums)
         if not mapped:
             return None
         updated['o3ds'] = mapped
@@ -104,9 +120,12 @@ def merge_channel(rels, channel, live, log):
     tag = live['tag_name']
     if not isinstance(known, dict):
         return False
+    if rels.get(channel) and live['published_at'] < (known.get('publishedAt') or known.get('date', '')):
+        return False
     assets = {}
     for key, asset in known.get('assets', {}).items():
-        updated = retag(asset, live, known.get('tag', ''), tag, single_cia=key == 'cia' and 'o3ds' not in asset)
+        updated = retag(asset, live, known.get('tag', ''), tag, single_cia=key == 'cia' and 'o3ds' not in asset,
+                        prior_revision=known.get('assetUpdated', ''), has_sums='sums' in known['assets'])
         if not updated:
             log.append(f'  {channel}: {tag} lacks a match for {asset["name"]}; kept {known.get("tag")}')
             return False
@@ -256,8 +275,10 @@ def follow_pinned(app, live, log):
                 log.append(f'  {key}: {asset["name"]} is gone and has no single successor; kept')
                 return False
             match = same[0]
-        digest = match.get('digest') or ''
-        sha = digest[7:] if digest.startswith('sha256:') and len(digest) == 71 else None
+        sha = sha256_of(match)
+        if not published_asset(match) or not sha:
+            log.append(f'  {key}: waiting for a complete asset and SHA-256')
+            return False
         # Renamed, or replaced under the same name (its pinned hash no longer matches).
         replaced = bool(sha) and sha != asset.get('sha256')
         if match['name'] != asset['name'] or replaced:
@@ -275,6 +296,8 @@ def follow_pinned(app, live, log):
             if asset.get('url'):
                 asset['url'] = asset['url'].replace(old, new)
     rel['date'] = current['published_at'][:10]
+    rel['publishedAt'] = current['published_at']
+    rel['assetUpdated'] = max((a.get('updated_at','') for a in current['assets']), default='')
     rel.pop('ciaTitle', None)
     rel.pop('ciaVersion', None)
     for steps in (app.get('install') or {}).values():
@@ -385,12 +408,47 @@ def sync_stars(data):
     return changed
 
 
+def sync_downloads(data):
+    """Refresh the offline totals for the same public ports as the website."""
+    changed = False
+    for app in data['apps']:
+        if 'downloadCount' not in app:
+            continue
+        repo = app.get('starsRepo') or app['repo']
+        pages = json.loads(subprocess.check_output(
+            ['gh','api','--paginate','--slurp',f'repos/{repo}/releases?per_page=100'], timeout=60))
+        seen, total, has_files = set(), 0, False
+        for page in pages:
+            for release in page:
+                if release['draft'] or release['id'] in seen:
+                    continue
+                seen.add(release['id'])
+                for asset in release['assets']:
+                    if asset['state'] != 'uploaded':
+                        continue
+                    count = asset['download_count']
+                    if type(count) is not int or count < 0 or not asset['name']:
+                        raise ValueError(f'Invalid download count for {repo}')
+                    total += count
+                    has_files = True
+        if not has_files or total > 2**53 - 1:
+            raise ValueError(f'Incomplete download snapshot for {repo}')
+        if total != app['downloadCount']:
+            changed = True
+            app['downloadCount'] = total
+        print(app['id'], total)
+    return changed
+
+
 def main():
     check = '--check' in sys.argv
     data = json.loads(CATALOG.read_text())
-    changed = sync_stars(data)
-    if '--stars-only' not in sys.argv:
-        changed |= sync_catalog(data)
+    if '--downloads-only' in sys.argv:
+        changed = sync_downloads(data)
+    else:
+        changed = sync_stars(data)
+        if '--stars-only' not in sys.argv:
+            changed |= sync_catalog(data)
     if check:
         raise SystemExit(1 if changed else 0)
     if changed:
@@ -404,7 +462,14 @@ def sync_catalog(data):
         rels = app.get('releases')
         if not app.get('repo') or not rels:
             continue
-        live = [r for r in releases(app['repo']) if not r['draft'] and TAG.match(r['tag_name'])
+        try:
+            page = releases(app['repo'])
+        except SystemExit as error:
+            if 'HTTP 404' not in str(error) and 'HTTP 410' not in str(error):
+                raise
+            print(f"{app['id']}: repository unavailable, keeping the last verified catalog entry")
+            continue
+        live = [r for r in page if not r['draft'] and TAG.match(r['tag_name'])
                 and not r['tag_name'].startswith('store-media-')]
         if app.get('releasePinned'):
             log = []
@@ -420,6 +485,17 @@ def sync_catalog(data):
         changed |= merge_channel(rels, 'stable', stable, log)
         stable_release = rels.get('stable', {})
         stable_date = stable_release.get('publishedAt') or stable_release.get('date', '')
+        previous = rels.get('experimental', {})
+        if (previous.get('publishedAt') and len(page) < 12 and stable and stable_release.get('assets')
+                and stable_release.get('tag') == stable['tag_name'] and stable_date == stable['published_at']
+                and not any(r['prerelease'] and r['tag_name'] == previous['tag'] for r in live)):
+            app['withdrawnExperimental'] = {k: previous[k] for k in ('tag', 'publishedAt')}
+            del rels['experimental']
+            changed = True
+            log.append(f"  experimental: {previous['tag']} withdrawn on GitHub")
+        withdrawn = app.get('withdrawnExperimental', {})
+        if pre and pre['tag_name'] == withdrawn.get('tag') and pre['published_at'] <= withdrawn.get('publishedAt', ''):
+            pre = None
         if pre and pre['published_at'] > stable_date:
             changed |= merge_channel(rels, 'experimental', pre, log)
         elif 'experimental' in rels and rels.get('stable') and \

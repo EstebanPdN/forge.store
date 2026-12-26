@@ -33,6 +33,7 @@ static Result hbl_transport(Handle port,unsigned command,unsigned descriptor,con
 static void reset(void){homebrew=true;missing=bad_header=false;connect_rc=am_rc=fail_command=closes=chainloads=ipc_calls=0;config=NULL;launched=title_checked=0;target[0]=argv_path[0]=0;}
 int main(void){
     const char *path="sdmc:/3ds/My App/game.3dsx";reset();assert(hbl_launch(path)==HBL_LAUNCH_OK&&closes==1&&chainloads==0&&ipc_calls==2);assert(!strcmp(target,"/3ds/My App/game.3dsx")&&!strcmp(argv_path,path));
+    reset();assert(hbl_launch("sdmc:/3ds/Upper.3DSX")==HBL_LAUNCH_OK&&closes==1);
     reset();homebrew=false;assert(hbl_launch(path)==HBL_LAUNCH_OK&&chainloads==1&&launched==0x000400000d921e00ULL&&title_checked==launched);
     reset();homebrew=false;config="[boot]\nhbldr_3dsx_titleid = 0004000001234500\n";assert(hbl_launch(path)==HBL_LAUNCH_OK&&launched==0x0004000001234500ULL);
     const char *invalid[]={"hbldr_3dsx_titleid=garbage","hbldr_3dsx_titleid=0004013000001302","hbldr_3dsx_titleid=0004000001234500junk","hbldr_3dsx_titleid=123"};

@@ -50,14 +50,15 @@
     "update.newTitle": "Hay una nueva actualización",
     "install.recovering": "Terminando una instalación interrumpida…",
     "update.newBody": "forge.store {v} está lista para instalarse.",
-    "update.newLater": "También puedes actualizar luego en Ajustes.",
+    "update.newLater": "Actualiza para seguir usando la tienda.",
     "update.yes": "Actualizar",
-    "update.no": "Ahora no",
+    "update.no": "Salir",
     "update.offlineShort": "No se pudo comprobar. Revisa el Wi-Fi e inténtalo de nuevo.",
-    "update.personal": "Esta edición se actualiza a mano.",
+    "update.failureExit": "Falló la actualización. Cerrando…",
     "confirm.files": "Archivos",
     "confirm.filesAll": "{format} + archivos",
-    "confirm.filesApp": "Solo {format}"
+    "confirm.filesApp": "Solo {format}",
+    "detail.dataHere": "pon los datos aquí"
   },
   "en": {
     "native.restoreData": "Download the missing game data again?",
@@ -110,14 +111,15 @@
     "update.newTitle": "There is a new update",
     "install.recovering": "Finishing an interrupted installation…",
     "update.newBody": "forge.store {v} is ready to install.",
-    "update.newLater": "You can also update later from Settings.",
+    "update.newLater": "Update to keep using the store.",
     "update.yes": "Update",
-    "update.no": "Not now",
+    "update.no": "Exit",
     "update.offlineShort": "Could not check. Check Wi-Fi and try again.",
-    "update.personal": "This edition is updated by hand.",
+    "update.failureExit": "Update failed. Closing…",
     "confirm.files": "Files",
     "confirm.filesAll": "{format} + game files",
-    "confirm.filesApp": "Only {format}"
+    "confirm.filesApp": "Only {format}",
+    "detail.dataHere": "put game data here"
   },
   "pt": {
     "native.restoreData": "Quer baixar novamente os dados que faltam?",
@@ -170,14 +172,15 @@
     "update.newTitle": "Há uma nova atualização",
     "install.recovering": "Concluindo uma instalação interrompida…",
     "update.newBody": "forge.store {v} está pronta para instalar.",
-    "update.newLater": "Você também pode atualizar depois em Configurações.",
+    "update.newLater": "Atualize para continuar usando a loja.",
     "update.yes": "Atualizar",
-    "update.no": "Agora não",
+    "update.no": "Sair",
     "update.offlineShort": "Não foi possível verificar. Confira o Wi-Fi e tente de novo.",
-    "update.personal": "Esta edição é atualizada manualmente.",
+    "update.failureExit": "Falha ao atualizar. Fechando…",
     "confirm.files": "Arquivos",
     "confirm.filesAll": "{format} + arquivos",
-    "confirm.filesApp": "Só {format}"
+    "confirm.filesApp": "Só {format}",
+    "detail.dataHere": "dados do jogo aqui"
   },
   "it": {
     "native.restoreData": "Vuoi scaricare di nuovo i dati mancanti?",
@@ -230,14 +233,15 @@
     "update.newTitle": "C'è un nuovo aggiornamento",
     "install.recovering": "Completamento di un'installazione interrotta…",
     "update.newBody": "forge.store {v} è pronto da installare.",
-    "update.newLater": "Puoi aggiornare anche più tardi dalle Impostazioni.",
+    "update.newLater": "Aggiorna per continuare a usare lo store.",
     "update.yes": "Aggiorna",
-    "update.no": "Non ora",
+    "update.no": "Esci",
     "update.offlineShort": "Impossibile controllare. Verifica il Wi-Fi e riprova.",
-    "update.personal": "Questa edizione si aggiorna a mano.",
+    "update.failureExit": "Aggiornamento fallito. Chiusura…",
     "confirm.files": "File",
     "confirm.filesAll": "{format} + file",
-    "confirm.filesApp": "Solo {format}"
+    "confirm.filesApp": "Solo {format}",
+    "detail.dataHere": "dati di gioco qui"
   },
   "fr": {
     "native.restoreData": "Télécharger à nouveau les données manquantes ?",
@@ -290,14 +294,15 @@
     "update.newTitle": "Une nouvelle mise à jour est disponible",
     "install.recovering": "Fin d’une installation interrompue…",
     "update.newBody": "forge.store {v} est prêt à être installé.",
-    "update.newLater": "Vous pouvez aussi mettre à jour plus tard dans les Réglages.",
+    "update.newLater": "Mettez à jour pour continuer à utiliser la boutique.",
     "update.yes": "Mettre à jour",
-    "update.no": "Plus tard",
+    "update.no": "Quitter",
     "update.offlineShort": "Vérification impossible. Vérifiez le Wi-Fi et réessayez.",
-    "update.personal": "Cette édition se met à jour à la main.",
+    "update.failureExit": "Échec de la mise à jour. Fermeture…",
     "confirm.files": "Fichiers",
     "confirm.filesAll": "{format} + fichiers",
-    "confirm.filesApp": "{format} seul"
+    "confirm.filesApp": "{format} seul",
+    "detail.dataHere": "données du jeu ici"
   },
   "de": {
     "native.restoreData": "Fehlende Spieldaten erneut herunterladen?",
@@ -350,14 +355,15 @@
     "update.newTitle": "Es gibt ein neues Update",
     "install.recovering": "Unterbrochene Installation wird abgeschlossen…",
     "update.newBody": "forge.store {v} ist bereit zur Installation.",
-    "update.newLater": "Du kannst auch später in den Einstellungen aktualisieren.",
+    "update.newLater": "Aktualisiere, um den Store weiter zu nutzen.",
     "update.yes": "Aktualisieren",
-    "update.no": "Nicht jetzt",
+    "update.no": "Beenden",
     "update.offlineShort": "Prüfung nicht möglich. Prüfe das WLAN und versuche es erneut.",
-    "update.personal": "Diese Edition wird von Hand aktualisiert.",
+    "update.failureExit": "Update fehlgeschlagen. Store wird beendet…",
     "confirm.files": "Dateien",
     "confirm.filesAll": "{format} + Dateien",
-    "confirm.filesApp": "Nur {format}"
+    "confirm.filesApp": "Nur {format}",
+    "detail.dataHere": "hier Spieldaten ablegen"
   },
   "ru": {
     "native.restoreData": "Скачать недостающие данные заново?",
@@ -410,14 +416,15 @@
     "update.newTitle": "Доступно новое обновление",
     "install.recovering": "Завершение прерванной установки…",
     "update.newBody": "forge.store {v} готов к установке.",
-    "update.newLater": "Обновить можно и позже в настройках.",
+    "update.newLater": "Обновите приложение, чтобы продолжить.",
     "update.yes": "Обновить",
-    "update.no": "Не сейчас",
+    "update.no": "Выйти",
     "update.offlineShort": "Не удалось проверить. Проверьте Wi-Fi и попробуйте снова.",
-    "update.personal": "Эта версия обновляется вручную.",
+    "update.failureExit": "Ошибка обновления. Выход…",
     "confirm.files": "Файлы",
     "confirm.filesAll": "{format} + файлы",
-    "confirm.filesApp": "Только {format}"
+    "confirm.filesApp": "Только {format}",
+    "detail.dataHere": "сюда данные игры"
   },
   "ja": {
     "native.restoreData": "不足しているデータをもう一度ダウンロードしますか？",
@@ -470,13 +477,14 @@
     "update.newTitle": "新しいアップデートがあります",
     "install.recovering": "中断されたインストールを完了しています…",
     "update.newBody": "forge.store {v} をインストールできます。",
-    "update.newLater": "あとで設定からアップデートすることもできます。",
+    "update.newLater": "ストアを使い続けるには更新してください。",
     "update.yes": "アップデート",
-    "update.no": "あとで",
+    "update.no": "終了",
     "update.offlineShort": "確認できませんでした。Wi-Fiを確認してもう一度お試しください。",
-    "update.personal": "このエディションは手動で更新します。",
+    "update.failureExit": "更新に失敗しました。終了します…",
     "confirm.files": "ファイル",
     "confirm.filesAll": "{format}＋ゲームファイル",
-    "confirm.filesApp": "{format}のみ"
+    "confirm.filesApp": "{format}のみ",
+    "detail.dataHere": "ゲームデータを配置"
   }
 }

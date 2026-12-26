@@ -2,8 +2,8 @@
 """Stage the CIA's RomFS from the checked-in 3ds/romfs (which stays unchanged).
 
 - Only my ports' banners stay inside, as one sequential bank instead of many small reads.
-  Every other banner, gallery, poster, install backdrop and bundled GitHub page or image
-  goes into a resource pack (store_packs.py) that the store downloads after it starts.
+  Twilight's gallery and reader-core responses ship offline. Remaining galleries,
+  banners and GitHub pages go into resource packs downloaded after launch.
 - Music and sounds become Ogg Vorbis (32 kHz stereo, decoded by Tremor on the console).
 - Fonts, kerning and the large JSON files are gzip-compressed; the store reads them with
   zlib, which also accepts the plain files.
@@ -18,7 +18,7 @@ tools = ROOT / '3ds/build/tools'
 spec = importlib.util.spec_from_file_location('store_packs', ROOT / '3ds/tools/store_packs.py')
 store_packs = importlib.util.module_from_spec(spec); spec.loader.exec_module(store_packs)
 
-VORBIS_QUALITY = '0.4'  # about 80 kbit/s: transparent on the console speakers, close on headphones
+VORBIS_QUALITY = '0.25'  # stereo 32 kHz, same sample counts and loop points
 GZIP = ('gfx/fonts.bin', 'gfx/kerning.bin', 'catalog.json', 'strings.json', 'universal.json')
 
 if target.exists(): shutil.rmtree(target)
@@ -45,7 +45,10 @@ for folder in store_packs.MOVED:
     assert not (target / folder).exists(), folder
 
 # ---- my ports' banners: one bank ----------------------------------------------------------
-apps = json.loads((source / 'catalog.json').read_text())['apps']
+catalog = json.loads((source / 'catalog.json').read_text())
+if catalog != json.loads((ROOT / 'catalog/forge-store.json').read_text()):
+    raise SystemExit('Bundled catalog differs from catalog/forge-store.json. Sync 3ds/romfs/catalog.json before building.')
+apps = catalog['apps']
 files = store_packs.core_banner_files()
 start = 12 + 72 * len(files); index = bytearray(); payload = bytearray()
 meta = json.loads((target / 'gfx/banners.json').read_text())
@@ -59,7 +62,7 @@ for app in apps:
             data = p.read_bytes(); at = 12 + data[9] * 8
             meta[app['id']]['_bytes'] += struct.unpack_from('<I', data, at)[0]
 for p in files:
-    data = p.read_bytes(); name = p.name.encode(); assert len(name) < 64
+    data = store_packs.packed_bytes(p); name = p.name.encode(); assert len(name) < 64
     index.extend(struct.pack('<64sII', name, start + len(payload), len(data))); payload.extend(data)
 bank = struct.pack('<4sII', b'FBN1', len(files), start + len(payload)) + index + payload
 assert len(bank) <= 8 * 1024 * 1024
@@ -86,6 +89,10 @@ for pcm in sorted((target / 'audio').glob('*.pcm')):
     before += len(raw); after += cached.stat().st_size
 print(f'Audio: {before} → {after} bytes (Ogg Vorbis q{VORBIS_QUALITY})')
 
+# Compact only staged files. The checked-in artwork stays reusable.
+for f in list(target.rglob('*.ftx')) + list((target/'reader-core').iterdir()):
+    f.write_bytes(store_packs.packed_bytes(f))
+
 # ---- gzip ------------------------------------------------------------------------------------
 for rel in GZIP:
     p = target / rel; raw = p.read_bytes()
@@ -93,6 +100,9 @@ for rel in GZIP:
     print(f'{rel}: {len(raw)} → {p.stat().st_size} bytes (gzip)')
 
 # ---- resource packs ------------------------------------------------------------------------------
-manifest = store_packs.build()
+# The current pages live outside reader-data so they never change the hashes
+# of the published page packs. The reader resolves these paths in RomFS first.
+(target / 'reader-core').rename(target / 'reader-data')
+manifest = store_packs.build(stage=target)
 (target / 'packs.json').write_bytes(store_packs.manifest_bytes(manifest))
 print(f"Resource packs: {len(manifest['packs'])} packs, {sum(p['bytes'] for p in manifest['packs'])} bytes downloaded after install")

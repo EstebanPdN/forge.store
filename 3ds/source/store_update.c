@@ -52,7 +52,6 @@ static bool stopped(void) { return __atomic_load_n(&cancelled, __ATOMIC_ACQUIRE)
 static int serial;  // one per check, so a prompt the user closed is not shown again until the next
 void store_update_poll(void) {}
 int store_update_serial(void) { return __atomic_load_n(&serial, __ATOMIC_ACQUIRE); }
-bool store_update_personal(void) { return FORGE_FACTORY_ACTIVATION || access("romfs:/personal-assets.fme", F_OK) == 0; }
 static int progress(void *p, curl_off_t a, curl_off_t b, curl_off_t c, curl_off_t d) {
     bg_wait();
     return stopped();
@@ -164,7 +163,7 @@ static bool install_homebrew(const char *staged) {
     if (strncmp(executable, "sdmc:/", 6) || strstr(executable, "..") || strlen(executable) > 980)
         return false;
     const char *ext = strrchr(executable, '.');
-    if (!ext || strcmp(ext, ".3dsx"))
+    if (!ext || strcasecmp(ext, ".3dsx"))
         return false;
     unsigned char signature[4];
     FILE *f = fopen(staged, "rb");
@@ -229,11 +228,6 @@ static json_t *release_metadata(const char *url, long *status) {
 }
 static void run(void *unused) {
     tidy_homebrew();
-    // The personal edition must never be replaced by the public CIA.
-    if (store_update_personal()) {
-        publish(UPDATE_CURRENT);
-        return;
-    }
     char tag[12], expected[65], download_url[256];
     uint64_t bytes = 0;
     uint16_t version, current;
@@ -332,6 +326,8 @@ static void run(void *unused) {
 }
 static void begin(void) {
     started_at = osGetTime();
+    __atomic_store_n(&received, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&total, 0, __ATOMIC_RELAXED);
     __atomic_store_n(&decision, 0, __ATOMIC_RELEASE);
     __atomic_add_fetch(&serial, 1, __ATOMIC_ACQ_REL);
     publish(UPDATE_CHECKING);

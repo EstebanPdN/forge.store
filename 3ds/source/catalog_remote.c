@@ -197,10 +197,154 @@ static void run(void *ctx) {
     __atomic_store_n(&ready, true, __ATOMIC_RELEASE);
 }
 static const char *date_of(json_t *release) {
-    const char *d = json_string_value(json_object_get(release, "date"));
+    const char *d = json_string_value(json_object_get(release, "publishedAt"));
+    if (d && *d) return d;
+    d = json_string_value(json_object_get(release, "date"));
     return d ? d : "";
 }
-// Main thread only. Running jobs keep their own deep copies of release and script.
+// The detector, not just the displayed path, decides whether the game can launch.
+// A cached transitional entry may mix the stable CIA with beta data or a beta scan.
+static bool twilight_layout(json_t *entry) {
+    const char *folder, *id, *path, *dir, *name, *magic;
+    json_int_t offset, minimum;
+    json_t *req;
+    if (json_unpack(entry, "{s:s,s:[o!]}", "folder", &folder, "requires", &req) ||
+        json_unpack(req, "{s:s,s:s,s:[{s:s,s:[s!],s:I,s:[{s:I,s:[s!]}!]}!]}",
+                    "id", &id, "path", &path, "detect", "dir", &dir, "names", &name,
+                    "minSize", &minimum, "magic", "at", &offset, "any", &magic)) return false;
+    json_t *rule = json_array_get(json_object_get(req, "detect"), 0);
+    const char *format = json_string_value(json_object_get(req, "format"));
+    return !strcmp(folder, "/3ds/zeldatp/") && !strcmp(dir, folder) &&
+           !strcmp(id, "data") && !strcmp(path, "/3ds/zeldatp/data.twilight") &&
+           !strcmp(name, "data.twilight") && !offset && !strcmp(magic, "DUSKDATA") &&
+           minimum >= 1048576 && (!format || !strcmp(format, "cia")) &&
+           !json_object_get(rule, "placeAs") && !json_object_get(rule, "ext");
+}
+
+// Validate a change of SD layout before touching the live release or any borrowed pointers.
+static bool layout_valid(json_t *entry, const char *id) {
+    json_t *plan = json_object_get(entry, "install"), *requirements = json_object_get(entry, "requires");
+    const char *folder = json_string_value(json_object_get(entry, "folder"));
+    char full[1024];
+    if (!folder || folder[0] != '/' || folder[strlen(folder)-1] != '/' ||
+        !catalog_sd_path(folder, full, sizeof full) || !json_object_size(plan) ||
+        (requirements && !json_is_array(requirements))) return false;
+    bool twilight = !strcmp(id, "dusklight");
+    if (twilight && (!json_is_object(json_object_get(json_object_get(entry, "releases"), "stable")) ||
+                     !twilight_layout(entry))) return false;
+    size_t i; json_t *req;
+    json_array_foreach(requirements, i, req) {
+        const char *key = json_string_value(json_object_get(req, "id"));
+        const char *path = json_string_value(json_object_get(req, "path"));
+        if (!key || !*key || !path || strncmp(path, folder, strlen(folder)) ||
+            !app_requirement_path(req, full, sizeof full)) return false;
+        for (size_t k = 0; k < i; ++k)
+            if (json_equal(json_object_get(json_array_get(requirements, k), "id"), json_object_get(req, "id")))
+                return false;
+    }
+    bool creates_folder = false, checks_data = false, installs_cia = false;
+    const char *package = NULL;
+    const char *format; json_t *steps;
+    json_object_foreach(plan, format, steps) {
+        if (!json_array_size(steps) || (twilight && strcmp(format, "cia"))) return false;
+        json_t *step;
+        json_array_foreach(steps, i, step) {
+            const char *type = json_string_value(json_object_get(step, "type"));
+            if (!type) return false;
+            // Twilight's public install is CIA-only. No file operation may
+            // target the player's data or save, even in a mixed cached plan.
+            if (twilight && !strcmp(type, "downloadRelease")) {
+                const char *asset = json_string_value(json_object_get(step, "asset"));
+                if (package || !asset || strcmp(asset, "cia")) return false;
+                package = json_string_value(json_object_get(step, "output"));
+                if (!package || strncmp(package, "%TMP%/", 6) || !package[6] ||
+                    strpbrk(package + 6, "/\\:%") || package[6] == '.') return false;
+            } else if (twilight && (!strcmp(type, "installCia") || !strcmp(type, "deleteFile") ||
+                                    !strcmp(type, "verifySha256"))) {
+                const char *file = json_string_value(json_object_get(step, "file"));
+                if (!package || !file || strcmp(file, package)) return false;
+                if (!strcmp(type, "installCia")) installs_cia = true;
+                if (!strcmp(type, "deleteFile") && !installs_cia) return false;
+            } else if (twilight && strcmp(type, "mkdir") && strcmp(type, "dumpDsp") &&
+                       strcmp(type, "requireFile") && strcmp(type, "checkFile")) return false;
+            if (!strcmp(type,"mkdir")) {
+                const char *dir = json_string_value(json_object_get(step,"directory"));
+                if (!dir || !catalog_sd_path(dir, full, sizeof full)) return false;
+                if (twilight && strcmp(dir, folder)) return false;
+                if (!strcmp(dir, folder)) creates_folder = true;
+            }
+            if (!strcmp(type,"requireFile") || !strcmp(type,"checkFile")) {
+                size_t k; bool found = false;
+                json_array_foreach(requirements, k, req)
+                    if (json_equal(json_object_get(step,"ref"), json_object_get(req,"id"))) found = true;
+                if (!found) return false;
+                if (!twilight || !strcmp(json_string_value(json_object_get(step,"ref")), "data")) checks_data = true;
+            }
+        }
+    }
+    return !twilight || (creates_folder && checks_data && installs_cia);
+}
+
+// An app id alone is not a repository identity. Only use aliases known
+// locally, never an arbitrary starsRepo supplied by a remote snapshot.
+static bool same_repo(json_t *local, json_t *incoming, const char *id) {
+    const char *repo = json_string_value(json_object_get(local,"repo"));
+    const char *other = json_string_value(json_object_get(incoming,"repo"));
+    if (!repo || !other) return repo == other;
+    if (!strcasecmp(repo,other) || !strcasecmp(stars_repo(local),other)) return true;
+    const char *old = "EstebanPdN/dusklight-3ds", *current = "EstebanPdN/twilight-princess-3d";
+    return !strcmp(id,"dusklight") &&
+        ((!strcasecmp(repo,old) && !strcasecmp(other,current)) ||
+         (!strcasecmp(repo,current) && !strcasecmp(other,old)));
+}
+
+static bool asset_ready(json_t *asset) {
+    const char *name = json_string_value(json_object_get(asset,"name"));
+    return name && *name && !strpbrk(name,"/\\") && json_integer_value(json_object_get(asset,"size")) > 0;
+}
+
+// Verify references even when the plan itself did not change. Replacing a
+// release with a partial upload can leave just one of the two models usable.
+static bool plan_complete(json_t *plan, json_t *release, json_t *prior) {
+    json_t *assets = json_object_get(release,"assets");
+    const char *format; json_t *steps;
+    json_object_foreach(plan,format,steps) {
+        bool direct = false, archive = false;
+        size_t i; json_t *step;
+        json_array_foreach(steps,i,step) {
+            const char *type = json_string_value(json_object_get(step,"type"));
+            if (!type) return false;
+            if (!strcmp(type,"downloadUrl")) {
+                json_t *asset = json_object_get(assets,format);
+                if (json_is_string(json_object_get(asset,"sha256")) &&
+                    json_equal(json_object_get(step,"sha256"),json_object_get(asset,"sha256")) &&
+                    json_equal(json_object_get(step,"size"),json_object_get(asset,"size"))) archive = true;
+            } else if (!strcmp(type,"downloadRelease")) {
+                const char *key = json_string_value(json_object_get(step,"asset"));
+                if (!key) return false;
+                json_t *file = json_object_get(assets,key);
+                json_t *old = json_object_get(file,"o3ds");
+                json_t *previous = json_object_get(json_object_get(prior,"assets"),key);
+                if (!asset_ready(file) || (old && !asset_ready(old))) return false;
+                if (json_object_get(previous,"o3ds") && !old && !json_is_false(json_object_get(release,"o3ds"))) return false;
+                if (!json_is_string(json_object_get(file,"sha256")) && !asset_ready(json_object_get(assets,"sums"))) return false;
+                direct = true;
+            } else if (!strcmp(type,"verifySha256") && !asset_ready(json_object_get(assets,"sums"))) return false;
+        }
+        if (!direct && !archive) return false;
+    }
+    return true;
+}
+
+static bool withdrawn_beta(json_t *withdrawal, json_t *release) {
+    const char *date = json_string_value(json_object_get(withdrawal,"publishedAt"));
+    const char *tag = json_string_value(json_object_get(withdrawal,"tag"));
+    return date && strlen(date)>=10 && tag && *tag &&
+           json_equal(json_object_get(withdrawal,"tag"),json_object_get(release,"tag")) &&
+           strcmp(date_of(release),date)<=0;
+}
+
+// Main thread only. Active and queued jobs still read their app's requirements.
 static bool apply(json_t *remote) {
     bool changed = false;
     size_t i; json_t *r;
@@ -209,14 +353,78 @@ static bool apply(json_t *remote) {
         if (!id) continue;
         App *a = NULL;
         for (int k = 0; k < BUILTIN_APPS; k++) if (APPS[k].id && !strcmp(APPS[k].id, id)) { a = &APPS[k]; break; }
-        if (!a || install_busy(a)) continue;
+        if (!a || install_busy(a) || !same_repo(a->j,r,id)) continue;
         json_t *have = json_object_get(a->j, "releases"), *want = json_object_get(r, "releases");
-        bool current_plan=true;
+        // A stale beta catalog cannot supply the installation plan for a stable build.
+        bool current_plan = !json_is_object(json_object_get(have, "stable")) ||
+                            json_is_object(json_object_get(want, "stable"));
+        const char *folder = json_string_value(json_object_get(a->j, "folder"));
+        const char *remote_folder = json_string_value(json_object_get(r, "folder"));
+        json_t *requires = json_object_get(r, "requires"), *previous = json_object_get(a->j, "requires");
+        json_t *plan = json_object_get(r, "install");
+        bool layout_changed = (remote_folder && (!folder || strcmp(folder, remote_folder))) ||
+                              ((requires || previous) && !json_equal(requires, previous));
+        bool plan_changed = plan && !json_equal(plan, json_object_get(a->j,"install"));
+        bool replace_layout = layout_changed || plan_changed;
+        json_t *withdrawal = json_object_get(a->j,"withdrawnExperimental");
+        json_t *incoming_removal = json_object_get(r,"withdrawnExperimental");
+        const char *key; json_t *proposed;
+        bool complete = true;
+        json_object_foreach(want,key,proposed) {
+            if (strcmp(key,"stable") && strcmp(key,"experimental")) continue;
+            if (!strcmp(key,"experimental") && withdrawn_beta(withdrawal,proposed)) continue;
+            const char *tag = json_string_value(json_object_get(proposed,"tag"));
+            if (!tag || !*tag || strlen(date_of(proposed))<10 ||
+                !json_object_size(json_object_get(proposed,"assets")) ||
+                !plan_complete(plan ? plan : json_object_get(a->j,"install"),proposed,json_object_get(have,key))) {
+                complete = false;
+                break;
+            }
+        }
+        if (!complete) continue;
+        // Also validate release-only changes. Otherwise a beta-only cache or
+        // a missing plan could silently attach a CIA to the wrong layout.
+        if (replace_layout || !strcmp(id, "dusklight")) {
+            // Omission is not a request to remove a requirement. An explicit [] is.
+            if (!current_plan || !json_object_size(want) || (previous && !requires) || !layout_valid(r,id)) continue;
+            json_object_foreach(want, key, proposed) {
+                json_t *prior = json_object_get(have, key);
+                if (!strcmp(key, "experimental") && withdrawn_beta(withdrawal, proposed)) continue;
+                if ((strcmp(key, "stable") && strcmp(key, "experimental")) ||
+                    (prior && strcmp(date_of(proposed),date_of(prior)) < 0)) {
+                    current_plan = false;
+                    break;
+                }
+                const char *stamp = json_string_value(json_object_get(prior,"assetUpdated"));
+                const char *incoming = json_string_value(json_object_get(proposed,"assetUpdated"));
+                if (stamp && json_equal(json_object_get(prior,"tag"), json_object_get(proposed,"tag")) &&
+                    (!incoming || strcmp(incoming,stamp)<0)) current_plan = false;
+            }
+            if (!current_plan) continue;
+        }
+        // Stage layout changes on shallow copies. Unchanged strings remain
+        // owned by the new entry, including the pointers cached in App.
+        json_t *staged = NULL;
+        if (replace_layout) {
+            staged = json_copy(a->j);
+            json_t *channels = have ? json_copy(have) : json_object();
+            if (!staged || !channels || json_object_set(staged, "releases", channels) ||
+                json_object_set(staged, "folder", json_object_get(r, "folder")) ||
+                json_object_set(staged, "install", plan) ||
+                (requires && json_object_set(staged, "requires", requires))) {
+                json_decref(channels);
+                json_decref(staged);
+                continue;
+            }
+            have = channels;
+            json_decref(channels);
+        }
         if (json_is_object(have) && json_is_object(want)) {
             const char *channel; json_t *release;
             json_object_foreach(want, channel, release) {
                 if (strcmp(channel, "stable") && strcmp(channel, "experimental")) continue;
                 if (!json_is_string(json_object_get(release, "tag")) || !json_is_object(json_object_get(release, "assets"))) continue;
+                if (!strcmp(channel,"experimental") && withdrawn_beta(withdrawal,release)) continue;
                 json_t *current = json_object_get(have, channel);
                 // Never step back behind a newer release the live per-repo sync already found.
                 if(current && json_equal(current,release))continue;
@@ -225,8 +433,58 @@ static bool apply(json_t *remote) {
                 const char *incoming=json_string_value(json_object_get(release,"assetUpdated"));
                 if(known && json_equal(json_object_get(current,"tag"),json_object_get(release,"tag")) &&
                    (!incoming || strcmp(incoming,known)<0)){current_plan=false;continue;}
-                if (!json_object_set(have, channel, release)) changed = true;
+                // A temporary CIA header lookup failure must not erase a known
+                // title version for the same verified binary (FBI installs).
+                json_t *cia = json_object_get(json_object_get(current, "assets"), "cia");
+                json_t *next = json_object_get(json_object_get(release, "assets"), "cia");
+                if (json_is_string(json_object_get(cia, "sha256")) &&
+                    json_equal(json_object_get(cia, "sha256"), json_object_get(next, "sha256")) &&
+                    !json_is_integer(json_object_get(release, "ciaVersion")) &&
+                    json_is_integer(json_object_get(current, "ciaVersion"))) {
+                    json_object_set(release, "ciaVersion", json_object_get(current, "ciaVersion"));
+                    json_object_set(release, "ciaTitle", json_object_get(current, "ciaTitle"));
+                }
+                // A cached 1.7 catalog mislabels the same Starwing v2.0 binaries as New-only.
+                if (!strcmp(id, "starwing") && !strcmp(channel, "stable") &&
+                    !strcmp(json_string_value(json_object_get(release, "tag")), "v2.0") &&
+                    json_equal(json_object_get(current, "tag"), json_object_get(release, "tag")) &&
+                    json_equal(json_object_get(current, "assets"), json_object_get(release, "assets")) &&
+                    json_is_true(json_object_get(current, "o3ds")) && json_is_false(json_object_get(release, "o3ds")))
+                    json_object_set_new(release, "o3ds", json_true());
+                if (json_object_set(have, channel, release)) {
+                    current_plan = false;
+                    break;
+                }
+                if (!staged) changed = true;
             }
+        }
+        if (staged) {
+            // icon is the original catalog index, even when hidden apps were skipped.
+            json_t *apps = json_object_get(CATALOG, "apps");
+            if (!current_plan || json_array_get(apps, a->icon) != a->j ||
+                json_array_set(apps, a->icon, staged)) {
+                json_decref(staged);
+                continue;
+            }
+            a->j = staged;
+            json_decref(staged);
+            a->folder = json_string_value(json_object_get(a->j, "folder"));
+            a->needs_rom = a->needs_data = false;
+            size_t k; json_t *req;
+            json_array_foreach(requires, k, req) {
+                if (!strcmp(json_string_value(json_object_get(req,"id")), "rom")) a->needs_rom = true;
+                else a->needs_data = true;
+            }
+            changed = true;
+        }
+        // A removed beta must not reappear on a later stale cache hit. Its tag
+        // can be used again if GitHub publishes it with a newer timestamp.
+        if (current_plan && json_is_object(json_object_get(have,"stable")) &&
+            json_is_object(json_object_get(want,"stable")) &&
+            withdrawn_beta(incoming_removal,json_object_get(have,"experimental")) &&
+            !json_object_set(a->j,"withdrawnExperimental",incoming_removal)) {
+            json_object_del(have,"experimental");
+            changed = true;
         }
         // Development percentages: the Action copies them from my website, so an offline
         // or failed website read still gets the last synchronized value.
@@ -240,11 +498,8 @@ static bool apply(json_t *remote) {
         app_refresh_updated(a);  // releases may have been replaced: never keep a pointer into them
         // What identifies the app when it was installed some other way (detect.c).
         json_t *detect = json_object_get(r, "detect");
-        if (json_is_object(detect) && !json_equal(detect, json_object_get(a->j, "detect")))
+        if (current_plan && json_is_object(detect) && !json_equal(detect, json_object_get(a->j, "detect")))
             if (!json_object_set(a->j, "detect", detect)) changed = true;
-        json_t *plan = json_object_get(r, "install");
-        if (current_plan && json_is_object(plan) && json_object_size(plan) && !json_equal(plan, json_object_get(a->j, "install")))
-            if (!json_object_set(a->j, "install", plan)) changed = true;
     }
     return changed;
 }
@@ -291,7 +546,9 @@ bool catalog_remote_pump(bool may_apply) {
     __atomic_store_n(&ready, false, __ATOMIC_RELEASE);
     return changed;
 }
-void catalog_remote_now(void) { if (!worker && !ready) next_at = 0; }
+// next_at belongs to the main thread. Preserve a requested refresh while a
+// previous response or the star worker is still pending.
+void catalog_remote_now(void) { next_at = 0; }
 void catalog_remote_stop(void) { __atomic_store_n(&stop, true, __ATOMIC_RELEASE); }
 void catalog_remote_exit(void) {
     catalog_remote_stop();

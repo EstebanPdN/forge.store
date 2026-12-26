@@ -1,9 +1,6 @@
 // ======================================================================================================
 // UPDATE NOTICE
-// The store opens at once and checks GitHub in the background (store_update.c). When a newer
-// store exists, a large notice covers the lower part of the bottom screen: "There is a new
-// update", Update / Not now. Not now closes it for this session; the next launch checks and
-// asks again. Settings → Check for updates runs the same check by hand.
+// Both editions require a verified public update to continue. B exits the store.
 // ======================================================================================================
 static bool up_open, up_manual, up_fixture;
 static float up_t;
@@ -17,9 +14,7 @@ static void up_close(bool accept) {
 
 /** Settings → Check for updates. */
 static void update_check_now(void) {
-    if (store_update_personal()) { toast(T("update.personal"), AMBER); return; }
     up_manual = true;
-    if (store_update_state() == UPDATE_AVAILABLE) up_seen = -1;  // closed earlier: show it again
     store_update_check();
     toast(T("update.checking"), FORGE);
 }
@@ -42,7 +37,8 @@ static bool update_prompt_update(void) {
             up_seen = store_update_serial();
             sfx("open");
         }
-        return false;
+        // Consume input through the worker handoff, including the frame the notice opens.
+        return up_open || (st == UPDATE_AVAILABLE && store_update_serial() == up_seen);
     }
     if (st != UPDATE_AVAILABLE) { up_open = false; return false; }
     if (NOW - up_t < .3f) return true;  // the notice is still arriving

@@ -314,18 +314,6 @@ static void mode_flags(Mode m) {
     host_am_fail_finish = m == RUN_AM_FAILS;
 }
 
-// `state` with its title line taken from `other`.
-static char *with_title_of(const char *state, const char *other) {
-    const char *t = strstr(state, "\nT "), *u = strstr(other, "\nT ");
-    assert(t && u);
-    size_t head = (size_t)(t - state) + 1, tl = strcspn(t + 1, "\n"), ul = strcspn(u + 1, "\n");
-    char *out = malloc(strlen(state) + ul + 2);
-    memcpy(out, state, head);
-    memcpy(out + head, u + 1, ul);
-    strcpy(out + head + ul, t + 1 + tl);
-    return out;
-}
-
 // Every line of `now` (folders, files and their contents) was already there before.
 static bool only_removed(const char *now, const char *before) {
     for (const char *l = now; *l;) {
@@ -346,21 +334,14 @@ static bool only_removed(const char *now, const char *before) {
 
 // Exactly the previous version, exactly the new one or, for an update over a title installed
 // without forge.store, the new one unrecorded. A failing run can never end committed.
-// Since 1.4.2 a CIA installs while it downloads (FBI's way), before the data files take
-// their places: a cut right after AM commits leaves the new title with the previous files
-// and record, which the next installation completes. An uninstallation only ever removes.
+// AM commits after SD publication for both extracted and streamed CIAs.
+// Even at a power cut we must never get a new title with the old files.
 static bool acceptable(Kind k, Mode m, const char *now, const char *before, const char *after, const char *unrecorded) {
     if (path_exists(TX_DIR) || kept_aside()) return false;
     if (!strcmp(now, before)) return true;
     if (k == S_UNINSTALL) return only_removed(now, before);
     bool cia = k == S_CIA_FRESH || k == S_CIA_UPDATE || k == S_CIA_EXTERNAL;
     if (cia && m != RUN_AM_FAILS && !strcmp(now, unrecorded)) return true;
-    if ((k == S_CIA_FRESH || k == S_CIA_UPDATE || k == S_CIA_EXTERNAL) && m != RUN_AM_FAILS) {
-        char *mixed = with_title_of(before, after);
-        bool same = !strcmp(now, mixed);
-        free(mixed);
-        if (same) return true;
-    }
     return m == RUN_NORMAL && !strcmp(now, after);
 }
 
@@ -687,6 +668,6 @@ int main(void) {
     leftovers();
     many_files();
     if (failed) return 1;
-    puts("PASS: every crash point ends at the previous or the new version (a CIA cut after AM: new title, previous files); the next install succeeds");
+    puts("PASS: every crash point ends at the previous or the new version with matching title and files; the next install succeeds");
     return 0;
 }

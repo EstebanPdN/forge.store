@@ -20,8 +20,6 @@ void store_update_poll(void);
 void store_update_check(void);
 // Increases with every check: an offer the user closed is shown again only by a new check.
 int store_update_serial(void);
-// The personal edition never updates itself (the public CIA would replace it).
-bool store_update_personal(void);
 float store_update_progress(void);
 // Bytes of the current transfer, for speed and remaining time on the main thread.
 void store_update_bytes(uint32_t *received, uint32_t *total);

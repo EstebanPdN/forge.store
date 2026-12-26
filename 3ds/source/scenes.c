@@ -18,6 +18,7 @@
 #include "dsp_dump.h"
 #include "hbl_launch.h"
 #include "catalog_sync.h"
+#include "port_downloads.h"
 #include "rom_find.h"
 #include "universal_sync.h"
 #include "catalog_remote.h"
@@ -75,18 +76,20 @@ static void media_package_refresh(void) {
     bool downloading = false, verifying = false, queued = false, failed = false, cleared = false;
     MediaItem m;
     for (unsigned i = 0, n = media_count(); i < n; i++) {
-        if (!media_item(i, &m)) continue;
+        if (!media_item(i, &m) || !media_in_package(&m) || m.state == MEDIA_DEFERRED) continue;
         p.items++;
         p.bytes += m.total;
         switch (m.state) {
+        case MEDIA_DEFERRED: break;
         case MEDIA_COMPLETED: p.ready++, p.received += m.total; break;
         case MEDIA_DOWNLOADING: downloading = true, p.received += m.received; break;
         case MEDIA_VERIFYING: verifying = true, p.received += m.total; break;  // already on the SD
         case MEDIA_QUEUED: queued = true; break;
         case MEDIA_CLEARED: cleared = true; break;
         case MEDIA_ERROR:
+            if (m.retrying) { queued = true; break; }
             failed = true;
-            if (!p.error[0]) snprintf(p.error, sizeof p.error, "%s", m.error);
+            if (!p.error[0]) snprintf(p.error, sizeof p.error, "%.32s/%.40s · %.80s", m.appid, m.id, m.error);
             break;
         }
     }
@@ -1071,8 +1074,26 @@ static void home_card(App *a, float al, float dy) {
     rrect(x,y,w,68,12,C(TH.glass,.9f*al));
     rrect_outline(x,y,w,68,12,1,C(TH.line,TH.line_a*al));
     icon_at(a,x+8,y+14,40,1,al);
-    text_fit(a->title,x+57,y+8,14,212,C(TH.ink,al));
-    char sub[160],by[96],stars[24];
+    float stats_right = x+w-8;
+    if (a->has_stars) {
+        char value[24];
+        fmt_stars(value, sizeof value, a->stars);
+        u32 gold = C(S.dark?0xffc94a:0xc98a00,al);
+        text(value,stats_right,y+12,10,gold,AL_RIGHT);
+        stats_right -= text_w(value,10)+6;
+        draw_icon("starFill",stats_right,y+19,9,gold);
+        stats_right -= 15;
+    }
+    if (a->has_downloads) {
+        char value[24];
+        format_downloads(value,a->downloads);
+        text_style(value,stats_right,y+12,10,700,0,C(TH.ink,al),AL_RIGHT);
+        stats_right -= text_style_w(value,10,700,0)+8;
+        draw_icon("download",stats_right,y+19,11,C(TH.mint,al));
+        stats_right -= 14;
+    }
+    text_fit(a->title,x+57,y+8,14,fminf(212,stats_right-x-57),C(TH.ink,al));
+    char sub[160],by[96];
     tvars(by,sizeof by,T("home.by"),"author",a->author,NULL,NULL);
     snprintf(sub,sizeof sub,a->platform?(!strcmp(a->platform,"3DS")?"%s · %s":"%s · %s → 3DS"):"%s",by,a->platform);
     text_fit(sub,x+57,y+27,10,212,C(TH.ink_soft,al));
@@ -1083,11 +1104,6 @@ static void home_card(App *a, float al, float dy) {
     if(!a->old_ok) cx+=chip(cx,cy,T("chip.n3dsOnly"),NULL,C(TH.ink_soft,1),C(TH.surface2,1),al)+3;
     if(a->stereo) chip(cx,cy,T("chip.3d"),"depth",C(TH.ink_soft,1),C(TH.surface2,1),al);
     scissor_off();
-    if(a->has_stars) {
-        fmt_stars(stars,sizeof stars,a->stars);
-        text(stars,x+w-8,y+12,10,C(S.dark?0xffc94a:0xc98a00,al),AL_RIGHT);
-        draw_icon("starFill",x+w-14-text_w(stars,10),y+19,9,C(S.dark?0xffc94a:0xc98a00,al));
-    }
     AppStatus st=app_status_view(a); char label[96];
     if(st==ST_BUSY || st==ST_DEV) {
         Job *j=st==ST_BUSY?install_job(a):NULL;
@@ -1103,7 +1119,7 @@ static void home_card(App *a, float al, float dy) {
             rrect(x+w-90,y+53,fmaxf(1,80*p),5,2,C(st==ST_DEV?LAV:FORGE,al));}
         }
     } else {
-        const char *ic="download"; u32 fg=FORGE;
+        const char *ic=a->has_downloads?"sd":"download"; u32 fg=FORGE;
         if(st==ST_INSTALLED || st==ST_UPDATE || st==ST_NEEDS_FILE) {
             snprintf(label,sizeof label,"%s",T(st==ST_INSTALLED?"status.installed":st==ST_UPDATE?"status.update":"status.needsFile"));
             ic=st==ST_INSTALLED?"check":st==ST_UPDATE?"update":"warn"; fg=st==ST_INSTALLED?TH.mint:st==ST_UPDATE?FORGE:AMBER;
@@ -1297,6 +1313,7 @@ static void open_detail(void) {
     if (dapp && dapp != list[sel])
         app_free_shots(dapp);
     dapp = list[sel];
+    catalog_sync_refresh(dapp);
     rom_find_refresh();  // the ROM may have been copied since the last look
     detail_plan_app=NULL;requirement_check_app=NULL;
     detail_parent = scene;
@@ -1446,7 +1463,11 @@ static void start_install(void) {
 }
 
 static json_t *selected_video(void) { return json_array_get(json_object_get(dapp->j, "videos"), shot_i + nvideo); }
-static void play_video(void) {
+static bool video_item(const char *id, MediaItem *out) {
+    int index = media_find(dapp->id, id);
+    return index >= 0 && media_item((unsigned)index, out);
+}
+static void play_video(bool explicit_request) {
     json_t *v = selected_video();
     const char *id = json_string_value(json_object_get(v, "id"));
     if (!id) return;
@@ -1455,17 +1476,29 @@ static void play_video(void) {
         video_wanted = false;
         // The bounded 1.5 MiB gallery stays warm across video playback.
         video_ui_until=NOW+3.2f;video_ui_on=true;video_reveal_touch=false;video_overlay_alpha=video_ui_from=1;video_ui_changed=NOW-1;
-        if (!video_start(path)) toast(video_error(), DANGER);
-    } else {
-        snprintf(wanted_video, sizeof wanted_video, "%s", id);
-        video_wanted = true;
-        media_prioritize(dapp->id, id);
-        MediaItem item; int i = media_find(dapp->id, id);
-        if (i >= 0 && media_item(i, &item) && (item.state == MEDIA_ERROR || item.state == MEDIA_CLEARED)) {
-            video_wanted = false;
-            toast(item.state == MEDIA_ERROR ? item.error : T("media.cleared"), AMBER);
-        } else toast(T("media.downloading"), MINT);
+        if (!video_start(path)) {
+            // If a verified file was removed after startup, let the worker
+            // recover it once. A decoder failure must not create a retry loop.
+            if (explicit_request && media_recheck_video(dapp->id, id)) {
+                snprintf(wanted_video, sizeof wanted_video, "%s", id);
+                video_wanted = true;
+            } else toast(video_error(), DANGER);
+        }
+        return;
     }
+    MediaItem item;
+    if (!video_item(id, &item)) {
+        toast(media_loading() ? T("intro.reading") : T("native.videoDecode"), AMBER);
+        return;
+    }
+    bool retry = item.state == MEDIA_ERROR || item.state == MEDIA_CLEARED;
+    if (!(retry && media_retry(dapp->id,id)) && !media_prioritize(dapp->id,id)) {
+        toast(item.error[0] ? item.error : T("media.cleared"), AMBER);
+        return;
+    }
+    snprintf(wanted_video, sizeof wanted_video, "%s", id);
+    video_wanted = true;
+    toast(T(item.state == MEDIA_VERIFYING ? "media.verifying" : "media.downloading"), MINT);
 }
 
 enum { GALLERY_X=168, GALLERY_W=142, GALLERY_PREVIEW_W=148, GALLERY_NAV_Y=167, GALLERY_NAV_W=32 };
@@ -1479,13 +1512,14 @@ static void detail_update(void) {
     detail_plan_update();
     if (video_wanted) {
         const char *id = shot_i < 0 ? json_string_value(json_object_get(selected_video(), "id")) : NULL;
-        if (!id || strcmp(id, wanted_video)) video_wanted = false;
-        else {
-            char path[256];
-            if (media_ready_path(dapp->id, id, path, sizeof path)) play_video();
-            else { MediaItem item; int i = media_find(dapp->id, id);
-                if (i >= 0 && media_item(i, &item) && (item.state == MEDIA_ERROR || item.state == MEDIA_CLEARED)) video_wanted = false;
-            }
+        MediaItem item;
+        if (dtab != 1 || sheet_on || uninstall_on || !id || strcmp(id, wanted_video) ||
+            !video_item(id, &item) || item.state == MEDIA_CLEARED || item.state == MEDIA_DEFERRED)
+            video_wanted = false;
+        else if (item.state == MEDIA_COMPLETED) play_video(false);
+        else if (item.state == MEDIA_ERROR && !item.retrying) {
+            video_wanted = false;
+            toast(item.error, AMBER);
         }
     }
     if (video_active()) {
@@ -1664,7 +1698,7 @@ static void detail_update(void) {
             return;
         }
         if (shot_i < 0 && (IN.down & KEY_A || hit(GALLERY_X,gallery_play_y,GALLERY_W,28) || hit(10,81,GALLERY_PREVIEW_W,111))) {
-            play_video();
+            play_video(true);
             return;
         }
         if (hit(GALLERY_X,GALLERY_NAV_Y,GALLERY_NAV_W,28))
@@ -1740,6 +1774,7 @@ static void detail_top_overlay(float sa) {
     if(st==ST_NEEDS_FILE){HEAD_CHIP(T("status.needsFile"),"warn",C(S.dark?AMBER:0xfff4d6,S.dark?.18f:1));chips[nc-1].fg=C(S.dark?0xffcc5c:0xa86f00,1);}
     if(st==ST_DEV){snprintf(tmp,sizeof tmp,dapp->progress>=0?"%s · %d %%":"%s",T("status.dev"),dapp->progress);HEAD_CHIP(tmp,"hammer",C(S.dark?0x9d92f0:0xece8ff,S.dark?.16f:1));chips[nc-1].fg=C(S.dark?0x9d92f0:LAV,1);}
     if(rel){snprintf(tmp,sizeof tmp,"%s · %s",json_string_value(json_object_get(rel,"tag")),release_channel_label(rel,sheet_exp));HEAD_CHIP(tmp,sheet_exp?"sparkle":"shield",C(0,.45f));}
+    if(dapp->has_downloads){format_downloads(tmp,dapp->downloads);HEAD_CHIP(tmp,"download",C(0,.45f));}
     if(dapp->has_stars){fmt_stars(tmp,sizeof tmp,dapp->stars);HEAD_CHIP(tmp,"star",C(0,.45f));}
     if(!dapp->old_ok)HEAD_CHIP(T("chip.n3dsOnly"),NULL,C(0,.45f));
     if(dapp->stereo)HEAD_CHIP(json_is_string(json_object_get(json_object_get(dapp->j,"compat"),"stereo"))?"3D β":"3D","depth",C(0,.45f));
@@ -1908,6 +1943,12 @@ static float detail_info(float y, float a) {
         float h2 = facts_box(x + 152, y, 148, T(keys[i + 1]), vals[i + 1], a);
         y += fmaxf(h1, h2) + 4;
     }
+    if (dapp->has_downloads) {
+        char total[24], label[96];
+        format_downloads(total,dapp->downloads);
+        snprintf(label,sizeof label,"%s · GitHub",T("section.downloads"));
+        y += facts_box(x, y, w, label, total, a) + 4;
+    }
     const char *license = json_string_value(json_object_get(dapp->j, "license"));
     if (license)
         y += facts_box(x, y, w, T("detail.license"), license, a) + 4;
@@ -1982,7 +2023,37 @@ static float detail_shots(float y, float a) {
         text_wrap_style(hint,GALLERY_X,body_y,size,600,C(TH.ink_faint,a),GALLERY_W);
     } else {
         gallery_play_y=body_y;
-        button(GALLERY_X,gallery_play_y,GALLERY_W,28,T("video.play"),"play",NULL,BTN_PRIMARY,a);
+        char label[112];
+        const char *action = T("video.play"), *icon = "play";
+        MediaItem item;
+        if (!video_item(json_string_value(json_object_get(m,"id")), &item)) {
+            action = media_loading() ? T("intro.reading") : T("native.videoDecode");
+        } else if (item.retrying && item.retry_seconds) {
+            char seconds[16];
+            snprintf(seconds, sizeof seconds, "%u", item.retry_seconds);
+            tvars(label, sizeof label, T("native.retryIn"), "s", seconds, NULL, NULL);
+            action = label;
+            icon = "download";
+        } else if (item.state == MEDIA_DEFERRED || item.state == MEDIA_CLEARED || item.state == MEDIA_ERROR) {
+            const char *verb = T(item.state == MEDIA_ERROR ? "native.retry" : "action.download");
+            char size[24];
+            if (item.on_demand) snprintf(size, sizeof size, "%.1f MB", item.total / 1048576.0);
+            else fmt_size(size, sizeof size, item.total);
+            snprintf(label, sizeof label, "%s · %s", verb, size);
+            if (text_style_w(label,11,600,0) > GALLERY_W-28) snprintf(label,sizeof label,"%s",size);
+            action = item.total ? label : T("native.videoDecode");
+            icon = "download";
+        } else if (item.state == MEDIA_VERIFYING) {
+            action = T("media.verifying");
+        } else if (item.state == MEDIA_DOWNLOADING || (video_wanted && item.state == MEDIA_QUEUED)) {
+            icon = "download";
+            if (item.state == MEDIA_QUEUED) action = T("status.queued");
+            else {
+                snprintf(label, sizeof label, "%d %%", (int)(item.progress * 100));
+                action = label;
+            }
+        }
+        button(GALLERY_X,gallery_play_y,GALLERY_W,28,action,icon,NULL,BTN_PRIMARY,a);
         circle(84,y+preview_h/2,17,C(0,.45f*a));ring(84,y+preview_h/2,18,2,0,2*M_PI,C(0xffffff,.9f*a));draw_icon("play",85,y+preview_h/2,15,C(0xffffff,a));
     }
     button(GALLERY_X,GALLERY_NAV_Y,GALLERY_NAV_W,28,NULL,"back",NULL,BTN_SURFACE,a);
@@ -2074,15 +2145,18 @@ static float detail_install(float y, float a) {
         bool fresh=!have&&!requirement;
         const char *ic=e->dir?(have?"folder":"folderPlus"):requirement?"rom":e->dsp?"volume":"file";
         char label[PLAN_PATH+2],note[80];snprintf(label,sizeof label,"%s%s",name,e->dir?"/":"");
+        bool game_data=false;
         if(requirement){
             json_t *req=json_array_get(json_object_get(dapp->j,"requires"),e->requirement);
+            const char *id=json_string_value(json_object_get(req,"id"));
+            game_data=id && strcmp(id,"rom");
             const char *found=rom_find_path(req,NULL),*base=found?strrchr(found,'/'):NULL;
             const char *any=json_string_value(json_object_get(req,"accept"));
             if(base)snprintf(label,sizeof label,"%s",base+1);
             else if(any&&any[0]=='*'&&rom_find_ruled(req))snprintf(label,sizeof label,"%s",any);
         }
         if(e->dir)snprintf(note,sizeof note,"%s",T(have?"detail.exists":"detail.newFolder"));
-        else if(requirement)snprintf(note,sizeof note,"%s",T(have?"detail.found":"detail.romHere"));
+        else if(requirement)snprintf(note,sizeof note,"%s",T(have?"detail.found":game_data?"detail.dataHere":"detail.romHere"));
         else if(e->dsp)snprintf(note,sizeof note,"%s",T(have?"detail.exists":"detail.dspAuto"));
         else fmt_size(note,sizeof note,e->size);
         float note_w=fminf(100,text_style_w(note,9,900,0)),h=21;
@@ -2252,6 +2326,17 @@ static void sheet_draw(float a) {
     draw_icon(compatible && !old_experimental?"check":"warn",22,cy+7,10,C(compatible && !old_experimental?TH.mint:AMBER,a));
     text_fit(info,32,cy,10,264,C(TH.ink_soft,a));
     if((!compatible || old_experimental) && cy-dy+17<=182) text_fit(T(!compatible?"confirm.blockedNew":"confirm.expOld"),16,cy+17,10,288,C(AMBER,a));
+    // Universal-DB can describe a launcher replacement or a required data
+    // file. Keep its warning visible before A confirms, even from the Info tab.
+    const char *notice = LJ(json_object_get(dapp->j, "notice"));
+    if (dapp->universal && compatible && notice && *notice && cy-dy <= 90) {
+        float top = cy+25, height = 188+dy-top;
+        rrect(16,top,288,height,8,C(AMBER,.14f*a));
+        text_fit(T("detail.notice"),24,top+4,9,270,C(AMBER,a));
+        scissor(BOT_W,22,top+17,276,height-21);
+        text_wrap(notice,24,top+17,10,C(TH.ink,a),272);
+        scissor_off();
+    }
     button(16,196+dy,CONFIRM_CANCEL_W,28,T("action.cancel"),NULL,"B",BTN_GHOST,a);
     button(CONFIRM_INSTALL_X,196+dy,CONFIRM_INSTALL_W,28,T("action.install"),"download","A",BTN_PRIMARY,compatible?a:.4f*a);
 }
@@ -3282,7 +3367,7 @@ static void settings_bottom(float sa) {
             snprintf(v, sizeof v, "%s", T("settings.run"));
             break;
         case SET_UPDATE:
-            if (store_update_state() == UPDATE_CHECKING && !store_update_personal()) snprintf(v, sizeof v, "…");
+            if (store_update_state() == UPDATE_CHECKING) snprintf(v, sizeof v, "…");
             else snprintf(v, sizeof v, "v%s", STORE_VERSION);
             break;
         default:
@@ -3439,7 +3524,12 @@ void scenes_update(void) {
     if(!test_freeze_media&&media_started){catalog_changed=catalog_remote_pump(true);catalog_changed|=catalog_sync_pump();catalog_changed|=universal_sync_pump(scene==SC_HOME||scene==SC_SEARCH||scene==SC_SETTINGS);detect_pump();}
     if(catalog_changed){
         detect_request();
+        // Remote requirements and their URLs are borrowed only until the next merge.
+        requirement_check_app = NULL;
+        requirement_check = NULL;
+        requirement_tool_count = 0;
         requirement_views_rebuild();
+        install_missing_req = scene == SC_INSTALL && ij && ij->warnings && !ij->uninstall ? app_missing_requirement_view(ij->app) : NULL;
         App *selected=nlist&&sel<nlist?list[sel]:NULL;
         home_list();if(selected)for(int i=0;i<nlist;i++)if(list[i]==selected){sel=i;break;}
         if(scene==SC_HOME)home_select(sel,0,true);
@@ -3491,6 +3581,7 @@ void scenes_update(void) {
     if (trans_phase == 1) {
         previous_scene = scene;
         scene = next_scene;
+        if (previous_scene == SC_DETAIL && scene != SC_DETAIL) video_wanted = false;
         trans_phase = 2;
         trans_t = NOW;
         if (scene == SC_HOME)

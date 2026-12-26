@@ -59,12 +59,19 @@ with tempfile.TemporaryDirectory(prefix='forge-install-test-') as temp:
 
     class Ranges(http.server.BaseHTTPRequestHandler):
         protocol_version = 'HTTP/1.1'
+        def handle(self):
+            # Rejecting a response or restarting a batch closes sibling TLS sockets.
+            try: super().handle()
+            except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
+                if not (state['ignore'] or state['wrong'] or state['cut']): raise
         def log_message(self, *_): pass
         def do_GET(self):
             with lock:
                 state['active'] += 1; state['peak'] = max(state['peak'], state['active'])
             try:
                 rng = self.headers.get('Range')
+                if not rng:
+                    with lock: state['full'] += 1
                 if not rng or state['ignore']:
                     self.send_response(200); self.send_header('Content-Length', str(len(big))); self.end_headers()
                     self.wfile.write(big); return
@@ -73,8 +80,11 @@ with tempfile.TemporaryDirectory(prefix='forge-install-test-') as temp:
                 time.sleep(random.random() * 0.15)  # later pieces often finish first
                 body = big[a:b + 1]
                 self.send_response(206)
-                self.send_header('Content-Range', f'bytes {a}-{b}/{len(big)}')
+                reported_end = b - 1 if state['wrong'] else b
+                self.send_header('Content-Range', f'bytes {a}-{reported_end}/{len(big)}')
                 self.send_header('Content-Length', str(len(body))); self.end_headers()
+                if state['wrong']:
+                    self.wfile.write(body); return
                 if a >= 3 * 1024 * 1024 and not state['cut']:
                     state['cut'] = True; self.wfile.write(body[:300000]); self.wfile.flush()
                     self.close_connection = True; self.connection.shutdown(2); return
@@ -83,10 +93,12 @@ with tempfile.TemporaryDirectory(prefix='forge-install-test-') as temp:
                 with lock: state['active'] -= 1
 
     class Threaded(socketserver.ThreadingMixIn, http.server.HTTPServer):
-        daemon_threads = True
+        daemon_threads = False  # finish all requests before resetting this scenario's counters
 
-    for ignore in (False, True):
-        state.update(active=0, peak=0, cut=False, ranges=0, ignore=ignore)
+    for mode in ('normal', 'ignore', 'wrong', 'low-memory'):
+        env = os.environ.copy()
+        if mode == 'low-memory': env['TEST_NO_PARALLEL_POOL'] = '1'
+        state.update(active=0, peak=0, cut=False, ranges=0, ignore=mode == 'ignore', wrong=mode == 'wrong', full=0)
         (p/'par').mkdir(exist_ok=True)
         for f in (p/'par').glob('**/*'):
             if f.is_file(): f.unlink()
@@ -98,11 +110,13 @@ with tempfile.TemporaryDirectory(prefix='forge-install-test-') as temp:
             thread = threading.Thread(target=server.serve_forever); thread.start()
             try:
                 subprocess.run([str(p/'test'), f'https://localhost:{server.server_port}/big', hashlib.sha256(big).hexdigest(),
-                                str(len(big))], cwd=p/'par', timeout=120, check=True)
+                                str(len(big))], cwd=p/'par', timeout=120, check=True, env=env)
             finally:
                 server.shutdown(); thread.join()
-        if ignore:
-            assert state['ranges'] == 0, state
+        if mode == 'wrong':
+            assert state['ranges'] and state['full'] == 1, state
+        elif mode in ('ignore','low-memory'):
+            assert state['ranges'] == 0 and state['full'] == 1, state
         else:
             assert state['peak'] > 1 and state['cut'] and state['ranges'] >= 10, state
-    print('PASS: parallel ranges: byte-exact out of order, resumed after a cut mid-piece, single stream without Range.')
+    print('PASS: parallel ranges: byte-exact out of order, resumed after a cut mid-piece, single stream on ignored or mismatched ranges and low memory.')

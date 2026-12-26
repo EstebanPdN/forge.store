@@ -6,7 +6,21 @@
 #include <unistd.h>
 static _Atomic bool gate;
 void bg_wait(void){while(gate)usleep(100);}
+// Force the narrow publication window between the first failed read and the
+// decoder's availability check, without relying on host thread scheduling.
+static _Atomic bool publish_after_miss;
+static unsigned char *read_with_publication(const char *path,size_t *n,size_t max){
+ unsigned char *data=asset_read(path,n,max);
+ if(!data && publish_after_miss){
+  assert(!strcmp(path,"romfs:/gfx/late.ftx"));
+  assert(!rename("staged.fpk","packs/late-pack.fpk"));asset_pack_publish(0);
+  publish_after_miss=false;
+ }
+ return data;
+}
+#define asset_read read_with_publication
 #include "../source/texture_stream.inc"
+#undef asset_read
 static void *run_loader(void*p){loader_main(p);return NULL;}
 static void drain(void){
  for(int i=0;i<10000&&npending;i++){sheets_pump();usleep(100);}
@@ -55,8 +69,15 @@ int main(void){
  Sheet late={0};sheet_request(&late,"romfs:/gfx/late.ftx");drain();
  assert(late.state==SHEET_FAILED&&late.wait_pack==1&&nwaiting==1&&asset_take_wanted()==0);
  sheets_pump();assert(late.state==SHEET_FAILED);
- assert(!rename("staged.fpk","packs/late-pack.fpk"));asset_pack_publish(0);
- sheets_pump();assert(late.state==SHEET_QUEUED&&!nwaiting);drain();
+ Sheet raced={0};publish_after_miss=true;
+ assert(sheet_load_now(&raced,"romfs:/gfx/late.ftx")&&!publish_after_miss);
+ assert(raced.state==SHEET_READY&&raced.loads==1&&!raced.wait_pack);sheet_free(&raced);
+ // A saturated queue postpones the wake-up until uploads make room.
+ gate=true;
+ for(int i=0;i<QMAX;i++)sheet_prefetch(&many[i],"sheet.ftx");
+ sheets_pump();assert(late.state==SHEET_FAILED&&nwaiting==1);
+ gate=false;drain();sheets_pump();drain();assert(!nwaiting);
+ for(int i=0;i<QMAX;i++)sheet_free(&many[i]);
  assert(late.state==SHEET_READY&&late.arrived_ms&&late.loads==2);sheet_free(&late);
  Sheet gone={0};sheet_prefetch(&gone,"romfs:/gfx/absent.ftx");drain();
  assert(gone.state==SHEET_FAILED&&!gone.wait_pack&&!nwaiting&&asset_take_wanted()==-1);sheet_free(&gone);

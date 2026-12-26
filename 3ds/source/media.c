@@ -1,6 +1,6 @@
 // Single persistent worker: only verified, atomically published files are playable.
-// It carries the store's resource packs first (in manifest order, or whichever pack the
-// screen is waiting for), then the video previews. Together they are "Store resources".
+// Automatic packs and clips share the queue with explicitly requested trailers
+// and Universal-DB artwork. Verification of an SD cache hit never opts in to a GET.
 #include "media.h"
 #include "assets.h"
 #ifdef MEDIA_HOST_TEST
@@ -16,6 +16,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
+#include <strings.h>
 
 #ifndef MEDIA_CACHE
 #define MEDIA_CACHE DATA_DIR "/cache/videos"
@@ -24,7 +25,7 @@
 #define MEDIA_MANIFEST "romfs:/media.json"
 #endif
 #ifndef MEDIA_RETRY_MS
-#define MEDIA_RETRY_MS 15000u
+#define MEDIA_RETRY_MS 3000u
 #endif
 #define LOAD(x) __atomic_load_n(&(x), __ATOMIC_ACQUIRE)
 #define STORE(x, v) __atomic_store_n(&(x), (v), __ATOMIC_RELEASE)
@@ -39,16 +40,17 @@ typedef struct {
 static struct {
     Thread thread;
     LightLock lock;
-    bool initialized, stop, done, paused, clear_pending;
+    bool initialized, stop, done, paused, clear_pending, universal;
     bool loading, suspended, ready_event;
     unsigned count;
-    int priority, clear_result;
+    uint64_t retry_start;
+    int priority, art_priority, clear_result;
     char error[160];
     Entry entries[MEDIA_MAX_ITEMS];
 } q;
 // Main-thread-only foreground watcher. It never owns the worker.
 static struct {
-    bool pending;
+    bool pending, awaiting_manifest;
     int terminal;
     char app[49], id[49], path[256], error[160];
 } watch;
@@ -94,8 +96,21 @@ static void received(unsigned i, unsigned bytes) {
     unlock();
 }
 // All manifest IO is worker-owned; count is published only after validation.
-// Packs come first. An installed pack (verified before it was renamed into place) is
-// complete at once; hashing tens of megabytes on every launch would only delay art.
+static bool has_expected_size(const Entry *entry, const char *path) {
+    struct stat st;
+    return !stat(path, &st) && S_ISREG(st.st_mode) && st.st_size == entry->view.total;
+}
+static void prepare_item(Entry *e) {
+    char part[272];
+    snprintf(part, sizeof part, "%s.part", e->view.path);
+    bool cached = has_expected_size(e, e->view.path) || has_expected_size(e, part);
+    e->view.state = cached ? MEDIA_VERIFYING : e->view.on_demand ? MEDIA_DEFERRED : MEDIA_QUEUED;
+    e->view.received = cached ? e->view.total : 0;
+    e->eligible = cached || !e->view.on_demand;
+}
+
+// Cached packs contribute their bytes from the first snapshot. The worker checks
+// their contents before publishing them, with priority for art already on screen.
 static unsigned load_packs(void) {
     unsigned count = 0;
     for (unsigned i = 0, n = asset_pack_count(); i < n && count < MEDIA_MAX_ITEMS; i++) {
@@ -109,22 +124,15 @@ static unsigned load_packs(void) {
         snprintf(e->url, sizeof e->url, "%s", pack.url);
         snprintf(e->hash, sizeof e->hash, "%s", pack.sha256);
         e->view.total = pack.bytes;
+        e->view.on_demand = pack.on_demand;
         e->pack = (int)i;
         if (asset_pack_installed(i)) {
             e->view.state = MEDIA_COMPLETED;
             e->view.received = pack.bytes;
-        } else {
-            e->view.state = MEDIA_QUEUED;
-            e->eligible = true;
-        }
+        } else prepare_item(e);
     }
     return count;
 }
-static bool has_expected_size(const Entry *entry, const char *path) {
-    struct stat st;
-    return !stat(path, &st) && S_ISREG(st.st_mode) && st.st_size == entry->view.total;
-}
-
 static void load_manifest(void) {
     unsigned packs = load_packs(), count = packs;
     struct stat st;
@@ -153,6 +161,7 @@ static void load_manifest(void) {
         Entry *e = &q.entries[count]; // invisible while count == 0
         memset(e, 0, sizeof *e);
         e->pack = -1;
+        e->view.on_demand = json_is_true(json_object_get(v, "onDemand"));
         snprintf(e->view.appid, sizeof e->view.appid, "%s", app);
         snprintf(e->view.id, sizeof e->view.id, "%s", id);
         const char *url = json_string_value(json_object_get(v, "url"));
@@ -172,12 +181,7 @@ static void load_manifest(void) {
             // Preserve existing cache filenames. The content hash makes any ambiguous
             // app/id hyphen boundary share only identical verified content.
             snprintf(e->view.path, sizeof e->view.path, MEDIA_CACHE "/%s-%s-%s.fvid", app, id, e->hash);
-            // All locally present previews contribute their bytes from the first snapshot.
-            // The worker still hashes each one before making it available to the player.
-            bool cached = has_expected_size(e, e->view.path);
-            e->view.state = cached ? MEDIA_VERIFYING : MEDIA_QUEUED;
-            e->view.received = cached ? e->view.total : 0;
-            e->eligible = true;
+            prepare_item(e);
         }
         count++;
     }
@@ -187,7 +191,8 @@ publish:
     // A clear requested before the manifest was read applies to the videos only.
     if (q.suspended) for (unsigned i = packs; i < count; i++) {
         q.entries[i].eligible = false;
-        q.entries[i].view.state = MEDIA_CLEARED;
+        q.entries[i].view.state = q.entries[i].view.on_demand ? MEDIA_DEFERRED : MEDIA_CLEARED;
+        q.entries[i].view.requested = false;
         q.entries[i].view.received = 0;
     }
     q.count = count;
@@ -195,10 +200,15 @@ publish:
     unlock();
 }
 
-static bool valid_file(unsigned index, const Entry *job, const char *path) {
-    if (interrupted() || !has_expected_size(job, path)) return false;
+typedef enum { CACHE_MISSING, CACHE_INVALID, CACHE_VALID, CACHE_INTERRUPTED, CACHE_UNREADABLE } CacheCheck;
+static CacheCheck check_file(unsigned index, const Entry *job, const char *path) {
+    struct stat st;
+    if (interrupted()) return CACHE_INTERRUPTED;
+    if (stat(path, &st)) return errno == ENOENT ? CACHE_MISSING : CACHE_UNREADABLE;
+    if (!S_ISREG(st.st_mode)) return CACHE_UNREADABLE;
+    if (st.st_size != job->view.total) return CACHE_INVALID;
     FILE *f = fopen(path, "rb");
-    if (!f) return false;
+    if (!f) return CACHE_UNREADABLE;
     phase(index, MEDIA_VERIFYING);
     mbedtls_sha256_context c;
     mbedtls_sha256_init(&c);
@@ -206,28 +216,77 @@ static bool valid_file(unsigned index, const Entry *job, const char *path) {
     unsigned bytes = 0;
     unsigned char buf[16384], digest[32];
     size_t n;
-    while (!rc && !interrupted() && (bg_wait(), n = fread(buf, 1, sizeof buf, f))) {
+    bool aborted = false;
+    while (!rc) {
+        bg_wait();
+        if (interrupted()) { aborted = true; break; }
+        n = fread(buf, 1, sizeof buf, f);
+        if (!n) break;
         rc = mbedtls_sha256_update_ret(&c, buf, n);
         bytes += n;
         received(index, bytes);
     }
-    bool ok = !rc && !interrupted() && !ferror(f) && bytes == job->view.total && !mbedtls_sha256_finish_ret(&c, digest);
-    fclose(f);
+    bool ok = !rc && !aborted && !ferror(f) && bytes == job->view.total && !mbedtls_sha256_finish_ret(&c, digest);
+    if (fclose(f)) ok = false;
     mbedtls_sha256_free(&c);
+    if (aborted || interrupted()) return CACHE_INTERRUPTED;
+    if (!ok) return CACHE_UNREADABLE;
     char hex[65];
-    if (ok) {
-        for (int k = 0; k < 32; k++) snprintf(hex + k * 2, 3, "%02x", digest[k]);
-        ok = !strcmp(hex, job->hash);
-    }
-    return ok;
+    for (int k = 0; k < 32; k++) snprintf(hex + k * 2, 3, "%02x", digest[k]);
+    return strcmp(hex, job->hash) == 0 ? CACHE_VALID : CACHE_INVALID;
 }
-typedef struct { FILE *file; unsigned index, bytes, total; bool io_error; } Transfer;
+// Only a partial named for the current content is eligible. Never append to
+// a legacy unversioned pack or a file left by a different media revision.
+static unsigned partial_bytes(const Entry *job, const char *tmp) {
+    const char *path = job->view.path;
+    size_t n = strlen(path), digits = job->pack >= 0 ? 12 : 64;
+    const char *suffix = job->pack >= 0 ? ".fpk" : ".fvid";
+    size_t tail = strlen(suffix) + digits + 1;
+    if (n < tail || path[n-tail] != '-' || strncasecmp(path+n-tail+1, job->hash, digits) ||
+        strcasecmp(path+n-strlen(suffix), suffix)) return 0;
+    struct stat st;
+    if (stat(tmp, &st) || !S_ISREG(st.st_mode) || st.st_size <= 0 || (uint64_t)st.st_size >= job->view.total) return 0;
+    return (unsigned)st.st_size;
+}
+
+typedef struct {
+    FILE *file;
+    unsigned index, bytes, total, offset;
+    bool io_error, aborted, partial, matched;
+} Transfer;
+
+// Header callbacks are length-delimited and may include redirects. Accept a
+// resumed body only for the exact remaining interval of this manifest entry.
+static size_t transfer_header(char *data, size_t size, size_t count, void *opaque) {
+    Transfer *t = opaque;
+    if (size && count > SIZE_MAX / size) return 0;
+    size_t n = size * count;
+    const char *end = data + n;
+    if (n >= 5 && !memcmp(data, "HTTP/", 5)) {
+        const char *status = memchr(data + 5, ' ', n - 5);
+        t->partial = status && end - status >= 5 && !memcmp(status, " 206", 4) &&
+                     (status[4] == ' ' || status[4] == '\r' || status[4] == '\n');
+        t->matched = false;
+    } else if (n >= 14 && !strncasecmp(data, "Content-Range:", 14)) {
+        const char *value = data + 14;
+        while (value < end && (*value == ' ' || *value == '\t')) value++;
+        while (end > value && strchr(" \t\r\n",end[-1])) end--;
+        char expected[64];
+        int len = snprintf(expected, sizeof expected, "bytes %u-%u/%u",t->offset,t->total-1,t->total);
+        t->matched = t->partial && len > 0 && (size_t)len < sizeof expected && end-value == len &&
+                     !strncasecmp(value,expected,(size_t)len);
+        t->partial = false;
+    }
+    return n;
+}
 static size_t receive(char *data, size_t size, size_t count, void *opaque) {
     Transfer *t = opaque;
     if (size && count > SIZE_MAX / size) return 0;
     size_t n = size * count;
     bg_wait();  // HOME Menu or sleep: the SD card and the network are theirs
-    if (interrupted() || t->bytes > t->total || n > t->total - t->bytes) return 0;
+    if (interrupted()) { t->aborted = true; return 0; }
+    if (t->offset && !t->matched) return 0;
+    if (t->bytes > t->total || n > t->total - t->bytes) return 0;
     size_t written = fwrite(data, 1, n, t->file);
     if (written != n) t->io_error = true;
     t->bytes += written;
@@ -235,6 +294,18 @@ static size_t receive(char *data, size_t size, size_t count, void *opaque) {
     return written;
 }
 static int progress(void *unused, curl_off_t a, curl_off_t b, curl_off_t c, curl_off_t d) { return interrupted(); }
+// Keep all attempts on GitHub and retain the original byte count and SHA-256.
+// The public raw host and repository redirects can return independent 5xx errors.
+#define RAW_STORE "https://raw.githubusercontent.com/EstebanPdN/forge.store/"
+#define REPO_STORE "https://github.com/EstebanPdN/forge.store/raw/"
+static const char *resource_url(const char *url, unsigned attempt, char *out, size_t cap) {
+    if (!attempt || strncmp(url, RAW_STORE, sizeof RAW_STORE - 1)) return url;
+    const char *file = url + sizeof RAW_STORE - 1;
+    const char *ref = (attempt >= 2 && !strncmp(file,"store-packs/",12)) ? "refs/heads/" : "";
+    const char *host = attempt & 1 ? REPO_STORE : RAW_STORE;
+    int n = snprintf(out,cap,"%s%s%s",host,ref,file);
+    return n > 0 && (size_t)n < cap ? out : url;
+}
 static bool transient(CURLcode result, long code) {
     return code == 408 || code == 429 || code >= 500 || result == CURLE_COULDNT_RESOLVE_HOST ||
            result == CURLE_COULDNT_RESOLVE_PROXY || result == CURLE_COULDNT_CONNECT ||
@@ -246,30 +317,72 @@ static void run_item(unsigned index) {
     lock(); job = q.entries[index]; unlock();
     char tmp[272], error[160] = {0};
     snprintf(tmp, sizeof tmp, "%s.part", job.view.path);
-    bool ok = false, retryable = false, attempted = false;
+    unsigned offset = 0;
+    bool server_busy = false;
+    bool ok = false, retryable = false, attempted = false, aborted = false, discard_tmp = false;
     mkdir(DATA_DIR "/cache", 0777); mkdir(MEDIA_CACHE, 0777); mkdir(DATA_DIR "/packs", 0777);
-    if (valid_file(index, &job, job.view.path)) { ok = true; goto done; }
-    if (interrupted()) goto done;
-    // Never expose stale/corrupt content; remove only this entry's own cache path.
-    if (remove(job.view.path) && errno != ENOENT) {
-        snprintf(error, sizeof error, "Cannot remove invalid cache file"); goto done;
+    // A pause, SD read failure or failed rename is not evidence of corruption.
+    // A complete .part left at power loss can be published without another GET.
+    for (int staged = 0; staged < 2; staged++) {
+        const char *path = staged ? tmp : job.view.path;
+        CacheCheck status = check_file(index, &job, path);
+        if (status == CACHE_INTERRUPTED || interrupted()) { aborted = true; goto done; }
+        if (status == CACHE_UNREADABLE) {
+            snprintf(error, sizeof error, "Cannot read resource from SD"); goto done;
+        }
+        if (status == CACHE_VALID) {
+            if (staged && rename(tmp, job.view.path)) {
+                snprintf(error, sizeof error, "Could not save verified file"); goto done;
+            }
+            ok = true;
+            if (!staged) unlink(tmp);
+            goto done;
+        }
+        if (staged && status == CACHE_INVALID && (offset = partial_bytes(&job, tmp)) != 0) break;
+        if (status == CACHE_INVALID && unlink(path) && errno != ENOENT) {
+            snprintf(error, sizeof error, "Cannot remove invalid cache file"); goto done;
+        }
     }
-    remove(tmp);
+    // The user can ask for a trailer while its old SD copy is being checked.
+    // Decide under the same lock as the request, after checking both cache paths.
+    lock();
+    Entry *live = &q.entries[index];
+    if (!media_in_package(&live->view)) {
+        live->eligible = false;
+        live->view.state = MEDIA_DEFERRED;
+        live->view.received = 0;
+        unlock();
+        return;
+    }
+    unlock();
+start_transfer:
+    if (interrupted()) { aborted = true; goto done; }
     FS_ArchiveResource r;
     if (R_SUCCEEDED(FSUSER_GetArchiveResource(&r, SYSTEM_MEDIATYPE_SD)) &&
-        (uint64_t)r.freeClusters * r.clusterSize < (uint64_t)job.view.total + 1024 * 1024) {
+        (uint64_t)r.freeClusters * r.clusterSize < (uint64_t)(job.view.total - offset) + 1024 * 1024) {
         snprintf(error, sizeof error, "Not enough space on SD"); goto done;
     }
-    Transfer transfer = {.index = index, .total = job.view.total};
-    transfer.file = fopen(tmp, "wb");
+    Transfer transfer = {.index = index, .total = job.view.total, .bytes = offset, .offset = offset};
+    transfer.file = fopen(tmp, offset ? "ab" : "wb");
     if (!transfer.file) { snprintf(error, sizeof error, "Cannot write to SD"); goto done; }
+    discard_tmp = !offset;
     CURL *c = curl_easy_init();
     if (!c) { fclose(transfer.file); snprintf(error, sizeof error, "Network initialization failed"); goto done; }
     phase(index, MEDIA_DOWNLOADING);
-    lock(); q.entries[index].view.attempts++; unlock(); attempted = true;
+    received(index, offset);
+    if (!attempted) { lock(); q.entries[index].view.attempts++; unlock(); attempted = true; }
+    char range[32];
+    if (offset) {
+        snprintf(range, sizeof range, "%u-%u", offset, job.view.total - 1);
+        curl_easy_setopt(c, CURLOPT_RANGE, range);
+        curl_easy_setopt(c, CURLOPT_HEADERFUNCTION, transfer_header);
+        curl_easy_setopt(c, CURLOPT_HEADERDATA, &transfer);
+    }
     char detail[CURL_ERROR_SIZE] = {0};
     network_options(c);
-    curl_easy_setopt(c, CURLOPT_URL, job.url);
+    char alternate[512];
+    const char *url = resource_url(job.url, job.view.attempts, alternate, sizeof alternate);
+    curl_easy_setopt(c, CURLOPT_URL, url);
     curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(c, CURLOPT_TIMEOUT, 0L);
     curl_easy_setopt(c, CURLOPT_LOW_SPEED_LIMIT, 128L);
@@ -284,27 +397,53 @@ static void run_item(unsigned index) {
     curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &code);
     curl_easy_cleanup(c);
     bool closed = fclose(transfer.file) == 0;
-    if (interrupted()) goto done;
+    aborted = transfer.aborted || result == CURLE_ABORTED_BY_CALLBACK || interrupted();
+    // Closed prefixes survive pauses, shutdown and transport cuts. No partial
+    // is exposed to a decoder or pack reader before the full SHA-256 passes.
+    discard_tmp = !closed || transfer.io_error || !transfer.bytes;
+    if (aborted) goto done;
     if (!closed || transfer.io_error) { snprintf(error, sizeof error, "Cannot write to SD"); goto done; }
-    if (result != CURLE_OK || code != 200) {
+    if (offset && (code == 200 || code == 416 || (code == 206 && !transfer.matched) || result == CURLE_RANGE_ERROR))
+        goto restart_full;
+    if (result != CURLE_OK || code != (offset ? 206 : 200)) {
+        server_busy = code == 503;
         retryable = transient(result, code);
         snprintf(error, sizeof error, "HTTP %ld: %.130s", code, detail[0] ? detail : curl_easy_strerror(result));
         goto done;
     }
-    if (!valid_file(index, &job, tmp)) { snprintf(error, sizeof error, "Size or SHA-256 mismatch"); goto done; }
-    if (interrupted()) goto done;
+    if (transfer.bytes != transfer.total) {
+        retryable = true;
+        snprintf(error, sizeof error, "Incomplete download"); goto done;
+    }
+    CacheCheck status = check_file(index, &job, tmp);
+    discard_tmp = status == CACHE_INVALID;
+    if (status == CACHE_INTERRUPTED || interrupted()) { aborted = true; goto done; }
+    if (status == CACHE_INVALID && offset) goto restart_full;
+    if (status != CACHE_VALID) {
+        snprintf(error, sizeof error, "%s", discard_tmp ? "Size or SHA-256 mismatch" : "Cannot verify download on SD"); goto done;
+    }
     if (rename(tmp, job.view.path)) { snprintf(error, sizeof error, "Could not save verified file"); goto done; }
     ok = true;
+    goto done;
+restart_full:
+    // Only a resumed transfer enters this path. One bounded restart with a
+    // fresh file also works when the retry budget was about to run out.
+    offset = 0;
+    discard_tmp = false;
+    if (unlink(tmp) && errno != ENOENT) { snprintf(error,sizeof error,"Cannot restart partial download"); goto done; }
+    received(index,0);
+    goto start_transfer;
 done:
-    remove(tmp);
+    if (discard_tmp) unlink(tmp);
+    unsigned saved_bytes = !ok && !discard_tmp ? partial_bytes(&job, tmp) : 0;
     bool still_cached = job.view.state == MEDIA_VERIFYING && !attempted && has_expected_size(&job, job.view.path);
     lock();
     Entry *e = &q.entries[index];
-    if (interrupted()) {
+    if (aborted || interrupted()) {
         if (attempted && e->view.attempts) e->view.attempts--;
         if (!LOAD(q.clear_pending) || e->pack >= 0) {
             e->view.state = still_cached ? MEDIA_VERIFYING : MEDIA_QUEUED;
-            e->view.received = still_cached ? e->view.total : 0;
+            e->view.received = still_cached ? e->view.total : saved_bytes;
         }
     } else if (ok) {
         if (e->pack >= 0) asset_pack_publish((unsigned)e->pack);  // art waiting for it loads now
@@ -315,27 +454,47 @@ done:
         q.ready_event = true;
     } else {
         e->view.state = MEDIA_ERROR;
+        e->view.received = saved_bytes;
         snprintf(e->view.error, sizeof e->view.error, "%s", error[0] ? error : "Media operation failed");
-        e->eligible = retryable && e->view.attempts < 3;
-        e->retry_at = e->eligible ? now_ms() + MEDIA_RETRY_MS * (e->view.attempts == 1 ? 1 : 4) : 0;
+        // A saturated raw host can reject a burst of requests. Let the rest
+        // of the queue progress between bounded, increasingly spaced attempts.
+        bool official = !strncmp(e->url, RAW_STORE, sizeof RAW_STORE - 1);
+        unsigned limit = server_busy && official ? 8 : 3;
+        unsigned shift = e->view.attempts > 4 ? 3 : e->view.attempts ? e->view.attempts - 1 : 0;
+        e->eligible = retryable && e->view.attempts < limit;
+        e->retry_at = e->eligible ? now_ms() + (MEDIA_RETRY_MS << shift) : 0;
     }
+    if (!e->eligible && q.priority == (int)index) q.priority = -1;
+    if (e->eligible && e->view.requested && e->pack < 0 && q.priority < 0) q.priority = (int)index;
     unlock();
 }
 static void clear_files(void) {
     bool ok = true;
-    DIR *d = opendir(MEDIA_CACHE);
-    if (!d && errno != ENOENT) ok = false;
-    if (d) {
+    // Do not unlink files while traversing the FAT directory: an entry after a
+    // deleted one can be missed. Reopen between small, bounded batches.
+    while (ok && !LOAD(q.stop)) {
+        DIR *d = opendir(MEDIA_CACHE);
+        if (!d) { ok = errno == ENOENT; break; }
+        char names[12][256];
+        unsigned count = 0;
         struct dirent *e;
-        while ((e = readdir(d))) {
+        errno = 0;
+        while (count < 12 && (e = readdir(d))) {
             size_t len = strlen(e->d_name);
             if (e->d_name[0] == '.' || len < 5 ||
-                (strcmp(e->d_name + len - 5, ".fvid") && strcmp(e->d_name + len - 5, ".part"))) continue;
-            char path[512];
-            snprintf(path, sizeof path, MEDIA_CACHE "/%s", e->d_name);
-            if (remove(path)) ok = false;
+                (strcmp(e->d_name + len - 5, ".fvid") &&
+                 (len < 10 || strcmp(e->d_name + len - 10, ".fvid.part")))) continue;
+            if (len >= sizeof names[0]) { ok = false; continue; }
+            memcpy(names[count++], e->d_name, len + 1);
         }
-        closedir(d);
+        if (errno) ok = false;
+        if (closedir(d)) ok = false;
+        for (unsigned i = 0; i < count; i++) {
+            char path[sizeof MEDIA_CACHE + sizeof names[0] + 1];
+            snprintf(path, sizeof path, MEDIA_CACHE "/%.255s", names[i]);
+            if (unlink(path) && errno != ENOENT) ok = false;
+        }
+        if (count < 12) break;
     }
     lock();
     q.clear_result = ok ? 1 : -1;
@@ -343,6 +502,16 @@ static void clear_files(void) {
     STORE(q.clear_pending, false);
     unlock();
 }
+// Called with the queue locked. A repeated request never restarts a transfer.
+static void request_locked(Entry *e) {
+    e->view.requested = true;
+    if (e->view.state == MEDIA_DEFERRED && e->url[0]) {
+        e->view.state = MEDIA_QUEUED;
+        e->view.attempts = 0;
+        e->eligible = true;
+    }
+}
+
 static void worker(void *unused) {
     load_manifest();
     asset_pack_prune();
@@ -353,19 +522,31 @@ static void worker(void *unused) {
             uint64_t now = now_ms();
             int wanted = asset_take_wanted();
             lock();
-            // Art the screen is waiting for jumps the queue (it never aborts a transfer).
-            for (unsigned i = 0; wanted >= 0 && i < q.count; i++)
-                if (q.entries[i].pack == wanted && q.entries[i].eligible && q.entries[i].view.state == MEDIA_QUEUED)
-                    q.priority = (int)i;
+            // Explicit playback takes priority over newly visible artwork. Keep
+            // the artwork request pending until the video has had its turn.
+            bool universal = LOAD(q.universal);
+            for (unsigned i = 0; i < q.count; i++) {
+                Entry *e = &q.entries[i];
+                if (e->pack < 0) continue;
+                if (e->pack == wanted || (universal && e->view.on_demand)) request_locked(e);
+                if (e->pack == wanted && e->eligible &&
+                    (e->view.state == MEDIA_QUEUED || e->view.state == MEDIA_VERIFYING))
+                    q.art_priority = (int)i;
+            }
             for (unsigned i = 0; i < q.count; i++) {
                 Entry *e = &q.entries[i];
                 if (e->eligible && (e->view.state == MEDIA_QUEUED || e->view.state == MEDIA_VERIFYING ||
                     (e->view.state == MEDIA_ERROR && now >= e->retry_at))) {
-                    if (next < 0 || (int)i == q.priority) next = (int)i;
-                    if ((int)i == q.priority) break;
+                    // A missing pack can spend seconds waiting on DNS while
+                    // offline. Let cached art become available before that wait.
+                    if ((int)i == q.priority) { next = (int)i; break; }
+                    if (next < 0 || (int)i == q.art_priority ||
+                        (next != q.art_priority && e->view.state == MEDIA_VERIFYING && q.entries[next].view.state != MEDIA_VERIFYING))
+                        next = (int)i;
                 }
             }
             if (next == q.priority) q.priority = -1;
+            if (next == q.art_priority) q.art_priority = -1;
             unlock();
         }
         bg_wait();
@@ -376,24 +557,29 @@ static void worker(void *unused) {
 }
 
 bool media_start(void) {
-    if (q.initialized) return q.thread && !LOAD(q.stop);
-    bool initially_paused = LOAD(q.paused);
-    memset(&q, 0, sizeof q);
-    q.paused = initially_paused;
-    LightLock_Init(&q.lock);
-    q.initialized = q.loading = true;
-    q.priority = -1;
+    if (LOAD(q.stop)) return false;
+    if (q.thread) return true;
+    if (!q.initialized) {
+        LightLock_Init(&q.lock);
+        q.initialized = true;
+        q.priority = q.art_priority = -1;
+    } else if (now_ms() < q.retry_start) return false;
+    q.error[0] = 0;
+    q.loading = true;
     s32 priority = 0x30;
     svcGetThreadPriority(&priority, CUR_THREAD_HANDLE);
     q.thread = threadCreate(worker, NULL, 64 * 1024, priority + 2, -2, false);
     if (!q.thread) {
         q.loading = false;
+        q.retry_start = now_ms() + 3000;
         snprintf(q.error, sizeof q.error, "Not enough memory for media worker");
         return false;
     }
     return true;
 }
 void media_pump(void) {
+    // Only the main thread reads the live settings.
+    STORE(q.universal, S.universal);
     if (q.thread && LOAD(q.done) && threadJoin(q.thread, 0) == 0) {
         threadFree(q.thread); q.thread = NULL;
     }
@@ -408,7 +594,8 @@ bool media_item(unsigned i, MediaItem *out) {
         *out = q.entries[i].view;
         out->progress = out->total ? fminf(1, out->received / (float)out->total) : 0;
         uint64_t now = now_ms(), at = q.entries[i].retry_at;
-        out->retry_seconds = out->state == MEDIA_ERROR && q.entries[i].eligible && at > now ? (unsigned)((at - now + 999) / 1000) : 0;
+        out->retrying = out->state == MEDIA_ERROR && q.entries[i].eligible;
+        out->retry_seconds = out->retrying && at > now ? (unsigned)((at - now + 999) / 1000) : 0;
     }
     unlock(); return ok;
 }
@@ -417,10 +604,30 @@ int media_find(const char *app, const char *id) {
     lock(); int i = find_locked(app, id); unlock(); return i;
 }
 bool media_prioritize(const char *app, const char *id) {
-    if (!q.initialized) return false;
+    if (!q.initialized || LOAD(q.stop)) return false;
     lock(); int i = find_locked(app, id);
-    bool ok = i >= 0 && q.entries[i].eligible && !LOAD(q.clear_pending);
-    if (ok && (q.entries[i].view.state == MEDIA_QUEUED || q.entries[i].view.state == MEDIA_VERIFYING)) q.priority = i;
+    bool ok = i >= 0 && !LOAD(q.clear_pending);
+    if (ok) {
+        Entry *e = &q.entries[i];
+        request_locked(e);
+        ok = e->eligible || e->view.state == MEDIA_COMPLETED;
+        if (e->eligible && e->view.state != MEDIA_DOWNLOADING) q.priority = i;
+    }
+    unlock(); return ok;
+}
+bool media_recheck_video(const char *app, const char *id) {
+    if (!q.initialized || LOAD(q.stop)) return false;
+    lock(); int i = find_locked(app,id);
+    bool ok = i >= 0 && q.entries[i].pack < 0 && !LOAD(q.clear_pending) &&
+              q.entries[i].view.state == MEDIA_COMPLETED;
+    if (ok) {
+        Entry *e = &q.entries[i];
+        e->view.state = MEDIA_VERIFYING;
+        e->view.attempts = 0;
+        e->eligible = true;
+        e->view.requested = true;
+        q.priority = i;
+    }
     unlock(); return ok;
 }
 static bool retry_locked(unsigned i) {
@@ -436,7 +643,7 @@ bool media_retry(const char *app, const char *id) {
     if (!q.initialized || LOAD(q.stop)) return false;
     lock(); int i = find_locked(app, id);
     bool ok = i >= 0 && !LOAD(q.clear_pending) && retry_locked((unsigned)i);
-    if (ok) q.priority = i;
+    if (ok) { request_locked(&q.entries[i]); q.priority = i; }
     unlock(); return ok;
 }
 void media_retry_all(void) {
@@ -444,7 +651,7 @@ void media_retry_all(void) {
     lock();
     if (!LOAD(q.clear_pending)) {
         q.suspended = false;
-        for (unsigned i = 0; i < q.count; i++) retry_locked(i);
+        for (unsigned i = 0; i < q.count; i++) if (media_in_package(&q.entries[i].view)) retry_locked(i);
     }
     unlock();
 }
@@ -490,11 +697,13 @@ bool media_clear(void) {
     for (unsigned i = 0; i < q.count; i++) {
         if (q.entries[i].pack >= 0) continue;
         q.entries[i].eligible = false;
-        q.entries[i].view.state = MEDIA_CLEARED;
+        q.entries[i].view.state = q.entries[i].view.on_demand ? MEDIA_DEFERRED : MEDIA_CLEARED;
+        q.entries[i].view.requested = false;
         q.entries[i].view.received = 0;
         q.entries[i].retry_at = 0;
     }
     unlock();
+    if (watch.pending) watch.terminal = -2;
     watch.path[0] = 0;
     return true;
 }
@@ -520,7 +729,8 @@ bool media_request(const char *app, const char *id) {
     snprintf(watch.app, sizeof watch.app, "%s", app);
     snprintf(watch.id, sizeof watch.id, "%s", id);
     watch.pending = true;
-    media_prioritize(app, id);
+    watch.awaiting_manifest = media_loading();
+    if (!watch.awaiting_manifest) media_prioritize(app, id);
     return true;
 }
 bool media_busy(void) { return watch.pending; }
@@ -528,14 +738,20 @@ void media_cancel(void) { if (watch.pending) watch.terminal = -2; }
 int media_poll(void) {
     if (!watch.pending) return 0;
     int result = watch.terminal;
+    if (!result && LOAD(q.stop)) result = -2;
     if (!result && media_loading()) return 0;
     if (!result) {
+        if (watch.awaiting_manifest) {
+            watch.awaiting_manifest = false;
+            media_prioritize(watch.app, watch.id);
+        }
         int i = media_find(watch.app, watch.id);
         MediaItem item;
         if (i < 0 || !media_item((unsigned)i, &item)) {
             snprintf(watch.error, sizeof watch.error, "Video unavailable"); result = -1;
         } else if (item.state == MEDIA_COMPLETED && media_ready_path(watch.app, watch.id, watch.path, sizeof watch.path)) result = 1;
-        else if (item.state == MEDIA_ERROR) { snprintf(watch.error, sizeof watch.error, "%s", item.error); result = -1; }
+        else if (item.state == MEDIA_DEFERRED) result = -2;
+        else if (item.state == MEDIA_ERROR && !item.retrying) { snprintf(watch.error, sizeof watch.error, "%s", item.error); result = -1; }
         else if (item.state == MEDIA_CLEARED) result = -2;
     }
     if (result) watch.pending = false;

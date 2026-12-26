@@ -1,11 +1,11 @@
 # Estado actual
 
-Actualizado: 2026-11-12. La referencia mantenida es web V2; V1 permanece intacta.
-La aplicación nativa ya está implementada, con validación separada de la web simulada.
+Aplicación nativa 2.0, compilación 2026122507.
+Se conserva el diseño V2 y la interfaz de ambas pantallas.
 
-- Repositorio solicitado: `EstebanPdN/forge.store`, público, sin releases.
-- Vídeos: FVD2/Theora + IMA ADPCM; siete archivos, 16.044.949 bytes, un único paquete visible.
-- Publicación: código, recursos revisados y binarios en `builds/3ds`; sin volcados ni cachés personales.
+- Los recursos públicos se distribuyen desde la rama `store-packs`.
+- Hay cinco clips y ocho vídeos promocionales. La descarga inicial de recursos es de 20,64 MB con Universal-DB desactivado.
+- La compilación pública y la privada se comprueban por separado. La activación personal se conserva únicamente en el Mac.
 - Documentación vigente: [índice](README.md), [compilación](BUILDING.md), [verificación](VERIFICATION.md).
 - Las auditorías y capturas anteriores se conservan localmente; no representan la aprobación del build actual.
 - No se declara paridad visual total ni validación física completa.

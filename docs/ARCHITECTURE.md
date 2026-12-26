@@ -63,17 +63,16 @@ exactly zero**: the 3DS kernel can return a positive timeout code.
 ## Runtime flow
 
 1. Load bundled settings/catalog/art and initialize services, graphics and audio.
-2. Check for store updates with a five-second UI deadline. A verified newer build waits for
-   confirmation, then downloads, installs and requests restart. Rejecting it fades to black
-   and exits; a current/unavailable result fades into the introduction. The choice has no timeout.
+2. Check GitHub for store updates in the background. The update prompt waits for
+   confirmation, then downloads, verifies, installs and requests restart.
 3. Warm Forge banners behind black for up to six seconds, finishing early when ready.
    Present the introduction/theme choice and bring Home into view. Start one persistent media
    worker once Home is usable; low-priority GitHub prefetch begins during the introduction,
    after the update gate. Keep pumping queues and input.
-4. Download each missing resource pack, then each video, to a private `.part` path, hash it and
-   rename it atomically. A pack the screen is waiting for goes next; its art appears (fading in)
-   without any action.
-5. Downloads aggregates all packs and videos into one Store resources row. Each verified item can
+4. Download automatic packs and clips one at a time. A requested trailer takes priority
+   at the next transfer boundary, then visible art. Verify cached files and partial
+   downloads before publishing them. Universal-DB artwork follows the catalog setting.
+5. Downloads aggregates automatic packs, clips and requested videos into one Store resources row. Each verified item can
    be used independently while the rest continues.
 6. Clear requests first stop the player; after the decoder releases its file, the media worker
    removes cache files. The same session stays cleared until an explicit retry or next launch.

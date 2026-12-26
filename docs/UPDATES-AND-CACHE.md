@@ -10,24 +10,22 @@ Both launchers check GitHub’s latest stable release and select the versioned C
 connection), the store reads the compact update manifest attached to the latest release. A
 release the API does describe but that is not valid (pre-release, malformed tag) is final.
 
-- When a newer store exists, a notice covers the lower part of the bottom screen: **There is
-  a new update**, with **Update** (A) and **Not now** (B). Not now closes it until the next
-  launch, which checks and asks again.
+- When a new version is available, choose **Update** (A) to continue or **Exit** (B) to close the store.
 - **Settings → Check for updates** (the last option) runs the same check by hand and reports
   that the store is current, that it could not check, or shows the notice.
 - Metadata is limited to 16 KiB. Each request has 20 seconds to connect and 30 in total; the
   check tries three times, ten seconds apart. Until 1.6 it had 2.5 and 4.5 seconds and gave
   up after five, which a slow connection or an Old 3DS could not meet: the update was never offered.
-- The personal edition never updates itself: the public CIA would replace it.
+- The personal edition follows the same public update feed. Updating replaces it with the public build.
 - Release tags use numeric versions compatible with the CIA title-version format.
   Both the asset size and SHA-256 are checked.
 - Updates require a newer version. The touch screen shows the version from the release.
   No binary request, staging file or installation starts before **Update**. This decision has
   no timeout; HOME/exit can cancel the waiting worker. Once accepted, the update screen shows the
-  download and installation; a failure returns to the store.
+  download and installation. A failure closes the store.
 - After confirmation, the complete file is staged on SD, flushed,
   and checked against its declared size and hash before installation. Failed downloads leave
-  the running application available; the next launch checks again.
+  the installed version intact. The next launch checks again.
 - CIA updates require both the staged CIA and the running title to match the store's fixed
   title ID, `000400000F0F5E00`. The staged CIA version must match the release tag. Installation uses AM's overwrite transaction and finalizes only
   after every byte was written. It never deletes the installed title to make room.
@@ -67,32 +65,15 @@ Old builds that predate this updater need one manual CIA/3DSX installation to ga
 
 ## Resource packs
 
-The CIA carries what the store needs to look complete from the first second: fonts, the
-interface, every app icon, my ports' banners, music and sounds (about 11 MB). Everything else
-is downloaded after the first start, in the background, as resource packs:
+The [delivery and encoding guide](MEDIA.md) describes the pack index and publishing checks.
+A single worker reads cached packs first, verifying size and SHA-256 on the SD before
+making each one available to the renderer. Visible artwork gets priority. Unrequested
+trailers and optional Universal-DB artwork stay out of the automatic byte count.
 
-1. banners of the other curated apps,
-2. galleries, video posters and install backdrops, one pack per app (my ports first),
-3. Universal-DB banners, most-starred first,
-4. the bundled GitHub pages, then their images,
-
-followed by the video previews. `3ds/tools/store_packs.py` groups the files of `3ds/romfs`
-into packs of about 1 MB in that order. A pack is the plain concatenation of its files; its
-name carries the start of its SHA-256, so unchanged content keeps its name. The compact
-index (`romfs:/packs.json`) lists every file with its offset and length.
-
-- Packs are published on the `store-packs` branch, which only ever gains files. Old store
-  versions keep finding the packs they name.
-- The media worker downloads a pack to `.part`, checks its size and SHA-256 and renames it to
-  `sdmc:/3ds/forge-store/packs/`. A pack at its final name and size is trusted at the next
-  launch without hashing it again. Packs the current manifest no longer names are removed.
-- `assets.c` reads RomFS first, then a bounded view inside an installed pack. An image whose
-  pack has not arrived reports *pending*: the screen shows its normal fallback (the app's
-  colour, an empty gallery slot), asks the worker to fetch that pack next, and loads the
-  image by itself once the pack is installed. Banners fade in.
-- Until the GitHub pack arrives, bundled pages are read like any other repository.
-- Clearing the store resources removes videos only. Packs belong to the store.
-- An update downloads only the packs whose content changed.
+The worker verifies a completed `.part` before promotion and can resume a partial file
+under the same hash. A wrong range or checksum on a resumed file triggers a clean
+restart. Missing or invalid pack manifests disable pruning. Clearing the video cache
+keeps the artwork and pauses automatic video downloads until retry or the next launch.
 
 ## Catalog synchronization
 
@@ -108,7 +89,23 @@ Three layers keep the catalog on the releases each repository publishes, with no
    for the apps the store ships. Art and text stay bundled.
 3. **Store, from each repository.** `catalog_sync.c` cycles through the repositories' release
    lists every 30 minutes; GitHub answers unchanged lists with 304. A rate limit pauses it for
-   ten minutes instead of stopping it.
+   ten minutes instead of stopping it. Opening a game page also requests a priority
+   check with a one-second cache lifetime. The background cycle uses five minutes.
+   Release timestamps arbitrate same-day updates. A new installation folder is
+   committed together with its validated requirements, plan and matching assets.
+   A complete release list with a valid stable version can withdraw a missing beta.
+   A stale or truncated response cannot establish a withdrawal.
+
+Home and the port details show the website’s **All files** total for the ten public
+ports that have a `downloadCount` in the catalog. The total includes uploaded assets
+from public releases and prereleases, including QR images and extras. It counts file
+downloads, not unique players. The MB badge is the separate install size.
+
+Run `python3 tools/sync-releases.py --downloads-only` before a build to refresh
+the offline snapshot. With Wi-Fi the store updates each total during release checks
+and on opening a port. Only the first page can update release selection. Later pages
+contribute counts only. Incomplete reads, duplicate pages and API failures leave the
+last complete number in place. On a cold offline launch the bundled snapshot applies.
 
 The catalog includes a GitHub star count for each curated repository. The Action
 updates the bundled counts, including pinned ports and projects without releases.
@@ -180,9 +177,10 @@ even when its own cleanup fails too, is settled by the next installation without
 Recovery is silent. `3ds/tests/run-install-recovery.py` cuts the power before every SD and AM
 mutation of real installations, updates and uninstallations (also with the record commit or AM
 failing, so the cut lands inside the rollback), then cuts it again at every mutation of the
-recovery itself, and checks that each one ends at the previous or the new version. A CIA cut
-right after AM commits may end with the new title and the previous files; the next
-installation completes it. An uninstallation only ever removes.
+recovery itself. Both streamed and extracted CIA updates publish the staged files before
+the final AM commit. The host assertions require a matching title and data after recovery.
+A physical interruption between two different builds sharing a title version still
+needs hardware testing.
 
 ## Installing and uninstalling CIAs (since 1.4.2)
 
@@ -191,8 +189,8 @@ written to the `AM_StartCiaInstall` handle as it arrives, with no temporary file
 copy and no second read. The title ID comes from the CIA header (FBI's `cia_get_title_id`);
 the catalog's SHA-256 is computed on the way. The store verifies the download and places
 the game's files on the SD card before `AM_FinishCiaInstall` makes the streamed CIA visible.
-The installed record keeps that digest under `title:<id>`, so the same CIA is never
-downloaded again. Plans run the game's folders first, then its data files, then the CIA.
+The installed record keeps the digest under `title:<id>`. Before skipping a CIA,
+the installer checks the console's installed version against the expected version. Plans run the game's folders first, then its data files, then the CIA.
 Progress is the bytes downloaded over the bytes to download.
 
 Uninstalling deletes the title and its ticket (`AM_DeleteTitle`, `AM_DeleteTicket`, as in
@@ -224,7 +222,7 @@ retains ETag, Last-Modified and the last successful validation time; a shared lo
 publication and invalidation across workers. Readers open complete files without waiting behind
 cache pruning; FAT replacement preserves the prior file until promotion succeeds.
 
-The store also prepares 148 public metadata, README, release and commit responses for
+The store also prepares 168 public metadata, README, release and commit responses for
 the curated repositories and profile (a resource pack). Foreground reads use CRC-verified SD data or
 the prepared response immediately; a failed refresh falls back to the last usable copy.
 The background pass revalidates metadata, while catalog synchronization owns release refreshes
@@ -232,7 +230,7 @@ and keeps pinned multi-file packages on their reviewed version.
 
 My repository README pages always use the prepared snapshot, ignoring SD copies and background refreshes, once its pack is installed. They change only with a store update. Their prepared artwork is included locally; missing raw images from my repositories fail immediately instead of waiting for the network. Other foreground pages use available local data immediately, regardless of age.
 Background metadata freshness is six hours, commits one day, and READMEs/images seven days.
-Bundled timestamps also count as fresh, avoiding a first-launch request burst. Background validation uses
+Bundled timestamps can satisfy ordinary page reads. Release lists need an SD validation timestamp. Background validation uses
 `If-None-Match` or `If-Modified-Since`; a 304 updates freshness without replacing the body.
 Only successful, bounded responses are published, and API JSON must parse. A failed image
 decode invalidates that cached payload. A usable prior response remains available during

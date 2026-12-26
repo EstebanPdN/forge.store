@@ -13,7 +13,7 @@ Dependencies:
   Tremor (`libvorbisidec`), Ogg, bzip2, LZMA, LZ4, Zstandard and zlib.
 - On the build host, libvorbis (Homebrew `libvorbis`) to encode music and sounds.
 - devkitPro tools: `3dsxtool`, `smdhtool`, `bannertool`, `makerom`.
-- Python 3, CMake and zsh on the build host.
+- Python 3.10+, CMake, zsh and libdeflate (tested with 1.26) on the build host.
 
 The verified local toolchain uses devkitARM GCC 16.1.0. libwebp 1.6.0 is pinned in
 `3ds/vendor/` and compiled offline as a decoder-only static library by `build-webp.sh`.
@@ -39,7 +39,7 @@ the console. Keep both the personal manifest and the activation key out of publi
 A personal FBI install QR can pass a fresh AES key through its URL fragment. On first launch
 the store authenticates the manifest with that key and saves the activation on the SD card.
 Keep the QR private and open the store before scanning another FBI download.
-Personal builds skip the public self-update feed.
+Personal builds update to the next public version.
 For an offline edition that carries its own decryption key, also set `FORGE_DEFAULT_ACTIVATION` to the matching
 FMK1 activation file. Both packages carry the activation and can open the personal catalog
 on first launch with a fresh SD card. This build requires the matching embedded
@@ -66,6 +66,9 @@ CommonCrypto, so the full queue suite is macOS-specific.
 python3 tools/check-repository.py
 python3 3ds/tests/catalog-host.py
 python3 3ds/tests/run-catalog-stars.py
+python3 3ds/tests/run-catalog-sync.py
+python3 3ds/tests/run-download-contracts.py
+python3 3ds/tests/run-compact-textures.py
 python3 3ds/tests/run-install-integrity.py
 python3 3ds/tests/run-install-recovery.py
 python3 3ds/tests/run-detect.py
@@ -124,8 +127,7 @@ The native HOME Menu model, resource budgets and checks are documented in
 
 Before publishing a build, return to `FORGE_DEBUG=0`, rebuild, run repository checks and use
 `tools/package-build.py` to copy exactly the reviewed binaries and hashes into `builds/3ds/`.
-Publish its resource packs first with `python3 3ds/tools/store_packs.py publish` (it only adds
-new packs to the `store-packs` branch) and check them with `store_packs.py verify`.
+Fetch the current store-packs branch before packaging. Packaging checks the embedded manifests against the fetched Git objects. Publish any new resource packs first with `python3 3ds/tools/store_packs.py publish` after explicit authorization (only new resource packs and verified videos are added to the `store-packs` branch) and check them with `store_packs.py verify`.
 Increase `STORE_BUILD` and set `STORE_VERSION` in `3ds/source/store_version.h` for each published update. Packaging
 also writes the compact `update.json` used by the automatic startup check. Publish it together
 with both binaries and the full manifest; see [Updates and cache](UPDATES-AND-CACHE.md).

@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#define MB (1024*1024)
+
 static const char *s(json_t *j,const char *k){const char *p=json_string_value(json_object_get(j,k));return p?p:"";}
 static void put(json_t *j,const char *k,const char *v){json_object_set_new(j,k,json_string(v?v:""));}
 static const char *out(const char *p){return !strncmp(p,"sdmc:",5)?p+5:p;}
@@ -28,8 +28,8 @@ static json_t *downloads(json_t *value){
     }return o;
 }
 // Size hints only: a bounded, non-recursive subset for literal names, anchors,
-// escaped dots and .* patterns. Unsupported expressions use the web's first-size
-// fallback; install asset selection remains the installer's independent check.
+// escaped dots and .* patterns. Unknown lengths must stay unknown: a UI estimate
+// is not a valid byte count for an integrity check.
 static bool size_match(const char *re,const char *name){
     size_t n=strlen(name);if(n>1024||strlen(re)>512)return false;bool a[1025],b[1025];bool anchored=*re=='^';if(anchored)re++;
     for(size_t i=0;i<=n;i++)a[i]=!anchored||i==0;
@@ -40,11 +40,11 @@ static bool size_match(const char *re,const char *name){
     }for(size_t i=0;i<=n;i++)if(a[i])return true;return false;
 }
 static json_int_t guess(const char *name,json_t *d){
-    if(!*name)return 2*MB;
+    if(!*name)return -1;
     json_t *hit=json_object_get(d,base(name));
     if(hit){json_t *n=json_object_get(hit,"size");return json_is_integer(n)?json_integer_value(n):-1;}
     {const char *k;json_t *v;json_object_foreach(d,k,v)if(size_match(name,k)){json_t *n=json_object_get(v,"size");return json_is_integer(n)?json_integer_value(n):-1;}}
-    const char *k;json_t *v;json_object_foreach(d,k,v){json_t *n=json_object_get(v,"size");return json_is_integer(n)?json_integer_value(n):-1;}return 2*MB;
+    return -1;
 }
 static bool supported(const char *t){const char *types[]={"downloadFile","downloadRelease","extractFile","installCia","deleteFile","mkdir","rmdir","move"};for(int i=0;i<8;i++)if(!strcmp(t,types[i]))return true;return false;}
 static json_t *size_json(json_int_t n){return n<0?json_null():json_integer(n);}
@@ -52,7 +52,7 @@ static json_t *step(json_t *v,json_t *d,bool native_safe,bool *unsupported){
     const char *type=s(v,"type");json_t *r=json_object();put(r,"type",type);
     if(!strcmp(type,"downloadFile")||!strcmp(type,"downloadRelease")){
         bool release=!strcmp(type,"downloadRelease");const char *file=s(v,"file"),*path=out(s(v,"output"));char name[1024];snprintf(name,sizeof name,"%s",base(release?path:file));if(!release){char *q=strchr(name,'?');if(q)*q=0;}
-        put(r,"type","downloadUrl");put(r,"name",name);put(r,"url",release?"":file);put(r,"output",path);json_int_t hint=guess(release?file:base(file),d);if(hint>=0)json_object_set_new(r,"size",json_integer(hint));
+        put(r,"type","downloadUrl");put(r,"name",name);put(r,"url",release?"":file);put(r,"output",path);json_int_t hint=guess(release?file:name,d);if(hint>=0)json_object_set_new(r,"size",json_integer(hint));
         if(release){if(native_safe){put(r,"repo",s(v,"repo"));put(r,"match",file);}else{char url[2048];snprintf(url,sizeof url,"https://github.com/%s/releases/latest",s(v,"repo"));put(r,"url",url);}}
     }else if(!strcmp(type,"extractFile")){
         const char *file=out(s(v,"file")),*target=out(s(v,"output"));char path[2048],archive[1024];snprintf(archive,sizeof archive,"%s",base(file));

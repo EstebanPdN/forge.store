@@ -59,9 +59,9 @@ void reader_image_save(const char *url,const unsigned char *rgba,int w,int h) {
     mkdir(IMAGE_DIR,0777);
     // At most 128 files (<=45 MiB worst case). Evict on the background worker.
     DIR *dir=opendir(IMAGE_DIR);struct dirent *e;unsigned count=0;char oldest[256]={0};time_t age=0;
-    if(dir){while((e=readdir(dir))) if(strlen(e->d_name)==69 && !strcmp(e->d_name+64,".rimg")) {
+    if(dir){while((e=readdir(dir))) if(strlen(e->d_name)==69 && strspn(e->d_name,"0123456789abcdef")==64 && !strcmp(e->d_name+64,".rimg")) {
         count++;char p[256];snprintf(p,sizeof p,IMAGE_DIR "/%.69s",e->d_name);struct stat st;
-        if(!stat(p,&st) && (!oldest[0]||st.st_mtime<age)){age=st.st_mtime;snprintf(oldest,sizeof oldest,"%s",p);}
+        if(!stat(p,&st) && S_ISREG(st.st_mode) && (!oldest[0]||st.st_mtime<age)){age=st.st_mtime;snprintf(oldest,sizeof oldest,"%s",p);}
     }closedir(dir);}
     if(count>=128&&oldest[0]) remove(oldest);
     unsigned raw=w*h*4;uLongf size=compressBound(raw);unsigned char *z=malloc(size);

@@ -1,69 +1,48 @@
 # Store resources
 
-The first visit to Home starts one persistent background worker. Downloads exposes that
-worker's seven entries as **one package**, with byte-weighted progress. Transfers are
-sequential; game installation pauses the package. The UI never needs to wait for all videos
-before a completed, verified video can play.
+The native store opens with its interface, icons, fonts, sounds, my ports’ banners and the Twilight gallery in RomFS. Other artwork, GitHub pages and short gameplay clips arrive in the background. **Downloads** shows one combined progress bar. Game installations take priority.
 
-## Published set
+## What downloads
 
-`assets/store-resources/report.json` records encoder versions, duration, frame count,
-bitrate, quality measurements, byte length and SHA-256 for each reviewed file.
-The set contains 6,010 frame records and **16,044,949 bytes**, down from 100,523,582 bytes
-in the original MJPEG/PCM set (84.0% smaller). Trailers are under 6 MB each and split-screen
-clips under 1.2 MB. Browser MP4 previews remain in their existing per-port asset folders.
+| Selection | Files fetched on an empty SD | Payload |
+| --- | ---: | ---: |
+| Default catalog and five gameplay clips | 37 packs + 5 clips | 20,640,328 bytes |
+| Enable Universal-DB | 18 more artwork packs | 8,859,969 bytes |
+| Select all eight trailers and announcements | 8 individual videos | 21,627,076 bytes |
+| Everything | 68 | 51,127,373 bytes |
 
-`hosting.json` pins native resources to a Git commit in **EstebanPdN/forge.store**.
-`media-manifest.py` verifies the reviewed files and writes both the public manifest and
-`3ds/romfs/media.json`. URLs are anonymous HTTPS raw-file links. There are no resource
-releases and no dependency on a game's latest release ordering.
+Sizes refer to build 2026122505, excluding the application, SD cluster rounding, protocol headers, retries and unrelated dynamic requests. A second pass over a fully verified cache requested zero resource bytes in the host test. The first upgrade from the old pack layout needs the new compressed packs once.
 
-## Integrity and state
+In **Screens**, the button shows the cost before fetching a trailer. Playback starts after verification if the same trailer is still selected. Switching screens lets the download finish without opening the player. Clearing videos removes those cached files. Artwork and other verified packs remain available.
 
-- Worker-owned `.part` writes are never playable. Exact size and SHA-256 must match before
-  atomic rename to a hash-named cache file.
-- Existing cached files are reverified, so stale/corrupt content does not count as ready.
-- Retryable failures receive bounded retries; permanent failures are shown, not retried forever.
-- Opening a detail view may prioritize its video. Leaving it detaches the watcher without
-  cancelling the background package.
-- Settings cleanup first waits for decoder stop, then removes files in the worker and reports
-  the actual result. Cleanup does not immediately trigger another automatic download.
-- The next launch or an explicit retry restarts cleared entries.
+| Game | Video selection |
+| --- | --- |
+| A Link to the Past | v4.0 trailer, Light World clip, Japanese v4.1 announcement |
+| Mario Kart 64 | v2.0 trailer and Luigi Raceway clip |
+| Starwing | v2.0 trailer and Corneria clip |
+| Super Mario 64 DS | v1 launch video |
+| Twilight Princess 3D | v1.0 trailer, v1.1 performance announcement and the earlier Beta 03 teaser |
+| The Minish Cap | Minish Woods clip |
+| Legend of Doom | Forest clip |
 
-Public queue APIs are documented in `3ds/source/media.h`. The package view is aggregated in
-`scenes.c` and drawn in `panels.inc`. Files download separately under one visible package;
-there is no large ZIP that must be fully downloaded and extracted before playback.
+## Incremental updates
 
-## Encoding and decoding
+`3ds/tools/store_packs.py` groups new objects in batches targeting 512 KiB. It keeps Universal-DB art separate. `assets/store-resources/pack-index.json` records the accepted pack names, file hashes and byte ranges. A changed file gets a new range in a new pack. Unchanged files stay in their immutable packs. Reordering the catalog does not change the pack assignments. Each video has its own hash, URL and SD filename.
 
-The `FVD2` container keeps the `.fvid` extension. Its version-1 binary header, setup packets,
-keyframe index and frame records are documented at the top of `3ds/tools/pack-video.py`.
-The video payload is Theora 4:2:0 at 20 frames/s, 400 × 240 top and optional 320 × 240 bottom.
-Trailers use mono 24 kHz IMA ADPCM. Each audio record stores its own predictor/index for seeking.
+A fresh installation can still fetch superseded bytes inside a shared historical pack. Once none of its members are referenced the entire pack drops out of the manifest. The client removes obsolete store packs only after loading a valid manifest. The current registry accepts 96 packs and 128 total entries. Packaging fails if the pack budget is exceeded. Review consolidation before that limit, as consolidating a group requires that group to be downloaded again.
 
-FFmpeg first creates lossless native-resolution masters. HandBrake encodes Theora; FFmpeg
-remuxes without another video encode. A declared 2 fps intermediate gives HandBrake a short
-25-frame keyframe interval; FVD2 restores the actual 20 fps timing. The target decoder never
-plays at 2 fps. Pixel clips preserve reviewed nearest-neighbor sampling; trailers use bilinear
-resampling. All encoding/quality details remain in the report and generator.
+The worker verifies cached files in the background. Downloads write to `.part` and publish only after a size and SHA-256 check. A matching partial transfer requests the remaining range. An ignored or invalid range and a resumed digest failure trigger a bounded restart. If GitHub replies 503, retries back off and let other entries run. The player cannot open a partial file.
 
-The native decoder works off-thread with bounded frame/sound buffers. Sound is queued ahead
-of pictures. Duplicate frames reuse existing GPU textures. Under load, it skips conversion
-and may jump to a keyframe to keep the clock responsive; this is a performance tradeoff,
-not a guarantee of full frame rate on physical hardware. Seeking rebuilds references from
-the correct keyframe and publishes only the requested generation. Legacy FVID/MJPEG support
-remains available, although the current download manifest contains only FVD2.
+## Formats
 
-## Rebuilding or updating the set
+The FVD2 video stream uses Theora 4:2:0 at 20 fps, 400 × 240 on top and optionally 320 × 240 below. A 60 FPS label describes the game. Trailers retain their original audio in mono IMA ADPCM at 16 or 24 kHz. The top of `3ds/tools/pack-video.py` documents the file layout. Frame records carry seekable audio state and reuse duplicate pictures. The native decoder publishes bounded queues to the renderer and DSP.
 
-```sh
-3ds/tools/.venv/bin/python -I 3ds/tools/pack-video.py --force
-3ds/tools/.venv/bin/python -I 3ds/tools/check-media.py --dir 3ds/media-next
-3ds/tools/.venv/bin/python -I 3ds/tests/run-video-test.py --all --media 3ds/media-next
-```
+FTX1 and RIM1 use zlib-compatible compression. The build retains the original dimensions and trials a limited green-channel rounding only for large, opaque, single-image RGB565 sheets. It keeps the change only when it saves at least 5% over the lossless trial and passes the quality bound. Text, alpha textures and RIM1 pixels stay lossless. FGZ2 compresses individual prepared GitHub responses, retaining the uncompressed length, timestamp and CRC. The same loader still reads FGH2.
 
-Output initially stays in ignored `3ds/media-next/` for review. After inspection, copy the
-seven files and a path-sanitized report into `assets/store-resources/`, commit those assets,
-then update `hosting.json` with that commit and their verified hashes. Rebuild the native
-manifest and application. Never point the native manifest at an untested codec or change
-files at a pinned URL. Publication is an explicit maintainer action; no release workflow runs.
+## Preparing a change
+
+1. Use the native catalog and its identical RomFS copy. For a trailer, add the localized title and poster to its game. Keep master files outside the repository. An optional local JSON map for `pack-video.py --sources` maps `game/video` keys to source paths. Use `--only game-video` for one encode. Without a master, native-only entries reuse their verified FVD2 file. Inspect the new encode before replacing a reviewed file.
+2. Update the matching file record in `report.json` and its hash-named entry in `hosting.json`. Run `python 3ds/tools/media-manifest.py` and `python 3ds/tools/pack-video-posters.py --check`. Regenerate changed posters without the check flag when necessary.
+3. Run `python 3ds/tools/check-media.py`, `python 3ds/tests/run-video-test.py --all`, `python 3ds/tests/run-compact-textures.py`, `python 3ds/tests/run-assets.py` and `python 3ds/tests/run-media-queue.py`.
+4. Fetch `origin/store-packs` and run `python 3ds/tools/store_packs.py preview`. Check the proposed additions. The command only prepares local Git objects. When authorized, `python 3ds/tools/store_packs.py publish` appends the verified packs and videos, checks the remote commit and advances the local index. Commit that index with the corresponding local source changes. Never overwrite or remove a previously published object.
+5. Verify the resource URLs, build with `zsh 3ds/build.sh` and run `python tools/package-build.py` for the reviewed public binaries. It checks both embedded manifests against the fetched Git objects. Publishing the app is a separate action.

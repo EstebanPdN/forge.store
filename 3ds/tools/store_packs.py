@@ -19,7 +19,10 @@ its name and is never downloaded twice. Packs are published on the `store-packs`
   python3 3ds/tools/store_packs.py verify    # check every URL serves the exact bytes
 """
 from pathlib import Path
-import gzip, hashlib, json, subprocess, sys, tempfile, urllib.request
+import gzip, hashlib, importlib.util, json, re, subprocess, sys, urllib.request, zlib
+spec = importlib.util.spec_from_file_location('compact_textures', Path(__file__).with_name('compact_textures.py'))
+textures = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(textures)
 
 ROOT = Path(__file__).resolve().parents[2]
 ROMFS = ROOT / '3ds/romfs'
@@ -27,7 +30,11 @@ OUT = ROOT / '3ds/build/store-packs'
 REPO = 'EstebanPdN/forge.store'
 BRANCH = 'store-packs'
 BASE_URL = f'https://raw.githubusercontent.com/{REPO}/{BRANCH}/'
-TARGET = 1024 * 1024  # bytes per pack before starting the next one of the same kind
+TARGET = 512 * 1024
+LOCK = ROOT / 'assets/store-resources/pack-index.json'
+# Frozen groups let a single changed file take its own download. The others
+# still point at their verified byte ranges in the last published packs.
+DEFAULT_OUT = OUT
 # RomFS folders that move entirely into packs (banner/ is split: my ports stay inside).
 MOVED = ('gfx/universal', 'gfx/shots', 'gfx/install', 'video', 'reader-art', 'reader-data')
 
@@ -105,30 +112,139 @@ def plan():
     return packs
 
 
-def build():
-    """Writes every pack into 3ds/build/store-packs and returns the manifest."""
+def packed_bytes(path):
+    raw = path.read_bytes()
+    if path.parent.name in ('reader-data', 'reader-core') and raw[:4] == b'FGH2':
+        data = zlib.compress(raw[20:], 9)
+        if len(data) < len(raw)-20:
+            return b'FGZ2' + raw[4:20] + data
+    return textures.compact(path, raw)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def store_blob(name, data):
+    dest = OUT / name
+    if not dest.exists() or dest.read_bytes() != data:
+        tmp = dest.with_suffix('.tmp')
+        tmp.write_bytes(data)
+        tmp.replace(dest)
+
+
+def reuse_bytes(group, blobs):
+    # A clean checkout can rebuild a complete group offline. A partially
+    # superseded group also needs its original immutable bytes.
+    name = group['file']
+    for folder in (OUT, DEFAULT_OUT):
+        path = folder / name
+        if path.is_file():
+            data = path.read_bytes()
+            if digest(data) == group['sha256']:
+                return data
+    data = b''.join(blobs.get(k, b'') for k, _, _ in group['files'])
+    if digest(data) != group['sha256']:
+        try:
+            data = git('show', 'refs/remotes/origin/' + BRANCH + ':' + name)
+        except subprocess.CalledProcessError:
+            raise SystemExit(f'Need the original {name}. Fetch origin/store-packs before rebuilding.')
+    if digest(data) != group['sha256']:
+        raise ValueError(f'Bad frozen pack: {name}')
+    return data
+
+
+def assemble(blobs, previous):
+    """Return only reachable byte ranges. Published pack files stay immutable."""
+    packs, used, seen = [], set(), set()
+    def add(group, data):
+        name = group['file']
+        if name != group['id'] + '-' + digest(data)[:12] + '.fpk' or Path(name).name != name:
+            raise ValueError('Unexpected pack name: ' + name)
+        if (group['url'] != BASE_URL + name or group['bytes'] != len(data) or
+                group['sha256'] != digest(data)):
+            raise ValueError('Inconsistent pack metadata')
+        if group['id'] in used or len(group['id']) > 48:
+            raise ValueError('Duplicate or long pack id')
+        used.add(group['id'])
+        for rel, off, size in group['files']:
+            if rel in seen or data[off:off+size] != blobs[rel]:
+                raise ValueError('Bad pack mapping: '+rel)
+            seen.add(rel)
+        store_blob(name, data)
+        packs.append(group)
+
+    for old in previous.get('packs', []):
+        refs = [ref for ref in old['files'] if ref[0] in blobs and
+                previous['hashes'][ref[0]] == digest(blobs[ref[0]])]
+        if not refs: continue
+        data = reuse_bytes(old, blobs)
+        add(dict(old, files=refs), data)
+
+    def flush(bucket, rows):
+        if not rows: return
+        data, refs = bytearray(), []
+        for rel in rows:
+            blob = blobs[rel]
+            refs.append([rel, len(data), len(blob)])
+            data.extend(blob)
+        sha = digest(data)
+        pack_id = bucket + '-' + sha[12:20]
+        name = pack_id + '-' + sha[:12] + '.fpk'
+        item = dict(id=pack_id, file=name, url=BASE_URL+name, sha256=sha, bytes=len(data), files=refs)
+        if bucket == 'udb': item['onDemand'] = True
+        add(item, data)
+
+    # Keep the optional catalog separate. An open gallery should not wait
+    # for unrelated banners, nor should reordering a title fan out updates.
+    buckets = {}
+    for rel in blobs:
+        if rel in seen: continue
+        bucket = ('udb' if rel.startswith('gfx/universal/') else
+                  'pages' if rel.startswith('reader-data/') else
+                  'images' if rel.startswith('reader-art/') else
+                  'banners' if rel.startswith('gfx/banner/') else 'gallery')
+        buckets.setdefault(bucket, []).append(rel)
+    for bucket, paths in buckets.items():
+        rows, total = [], 0
+        for rel in paths:
+            if rows and total + len(blobs[rel]) > TARGET:
+                flush(bucket, rows)
+                rows, total = [], 0
+            rows.append(rel)
+            total += len(blobs[rel])
+        flush(bucket, rows)
+    if seen != set(blobs): raise ValueError('Incomplete asset plan')
+    if len(packs)>96:
+        raise ValueError('Pack limit reached. Review a consolidated baseline before packaging.')
+    return {'format':1, 'packs':packs}
+
+
+def build(*, stage=None):
     OUT.mkdir(parents=True, exist_ok=True)
-    manifest = {'format': 1, 'packs': []}
-    names = set()
+    blobs = {}
     for pack_id, files in plan():
-        data, index = bytearray(), []
         for f in files:
-            blob = f.read_bytes()
-            index.append([f.relative_to(ROMFS).as_posix(), len(data), len(blob)])
-            data += blob
-        sha = hashlib.sha256(data).hexdigest()
-        name = f'{pack_id}-{sha[:12]}.fpk'
-        names.add(name)
-        target = OUT / name
-        if not target.exists() or target.read_bytes() != data:
-            target.write_bytes(data)
-        manifest['packs'].append({'id': pack_id, 'file': name, 'url': BASE_URL + name,
-                                  'sha256': sha, 'bytes': len(data), 'files': index})
-    for stale in OUT.glob('*.fpk'):
-        if stale.name not in names:
-            stale.unlink()
-    (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=1) + '\n')
+            rel = f.relative_to(ROMFS)
+            if pack_id == 'app-dusklight':
+                if stage is not None:
+                    dest = stage / rel
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(packed_bytes(f))
+                continue
+            blobs[rel.as_posix()] = packed_bytes(f)
+    before = json.loads(LOCK.read_text()) if LOCK.is_file() else {}
+    manifest = assemble(blobs, before)
+    # Always leave the tracked lock alone on ordinary builds. Publishing or
+    # explicitly accepting a checked baseline advances it to this generation.
+    candidate = dict(manifest, hashes={k:digest(v) for k,v in blobs.items()})
+    (OUT/'pack-index.json').write_text(json.dumps(candidate, ensure_ascii=False, separators=(',',':'))+'\n')
+    (OUT/'manifest.json').write_text(json.dumps(manifest, indent=1)+'\n')
     return manifest
+
+
+def freeze():
+    LOCK.write_bytes((OUT/'pack-index.json').read_bytes())
 
 
 def manifest_bytes(manifest):
@@ -141,42 +257,71 @@ def git(*args, input=None, env=None):
                           capture_output=True).stdout
 
 
-def publish():
-    """Adds the current packs to the store-packs branch (append-only) and pushes it."""
+def payloads(manifest):
+    """Only reviewed public packs and hash-named FVD2 files. Never stage a directory."""
+    out = {}
+    for pack in manifest['packs']:
+        name = pack['file']
+        if not re.fullmatch(r'[a-z0-9-]+-[a-f0-9]{12}\.fpk', name) or pack['url'] != BASE_URL + name:
+            raise ValueError('Unexpected pack destination')
+        if any(not rel.startswith(('gfx/', 'video/', 'reader-data/', 'reader-art/'))
+               or '..' in rel or rel.startswith('/') for rel, _, _ in pack['files']):
+            raise ValueError('Unreviewed file in public pack')
+        out[name] = (OUT / name, pack)
+    media = ROOT / 'assets/store-resources'
+    for key, entry in json.loads((ROMFS / 'media.json').read_text()).items():
+        if not entry['url'].startswith(BASE_URL): continue  # existing immutable clip
+        source = key.replace('/', '-')
+        name = source + '-' + entry['sha256'][:16] + '.fvid'
+        if not re.fullmatch(r'[a-z0-9-]+-[a-f0-9]{16}\.fvid', name) or entry['url'] != BASE_URL + name:
+            raise ValueError('Unexpected video destination')
+        out[name] = (media / (source + '.fvid'), entry)
+    for name, (source, meta) in out.items():
+        data = source.read_bytes()
+        if source.is_symlink() or len(data) != meta['bytes'] or digest(data) != meta['sha256']:
+            raise ValueError(f'Public asset changed: {name}')
+        if name.endswith('.fvid') and data[:4] != b'FVD2':
+            raise ValueError(f'Invalid public video: {name}')
+    return out
+
+
+def publish(dry_run=False):
+    """Append only the audited immutable objects, never source, credentials or builds."""
     manifest = build()
-    subprocess.run(['git', 'fetch', 'origin', f'{BRANCH}:refs/remotes/origin/{BRANCH}'], cwd=ROOT,
-                   capture_output=True)
-    try:
-        parent = git('rev-parse', '--verify', f'refs/remotes/origin/{BRANCH}').decode().strip()
-        tree = git('ls-tree', parent).decode()
-    except subprocess.CalledProcessError:
-        parent, tree = None, ''
-    existing = {line.split('\t', 1)[1] for line in tree.splitlines()}
-    new = [p for p in manifest['packs'] if p['file'] not in existing]
-    if not new:
-        print(f'{BRANCH}: all {len(manifest["packs"])} packs already published')
-        return
-    entries = tree.splitlines()
-    for p in new:
-        blob = git('hash-object', '-w', str(OUT / p['file'])).decode().strip()
-        entries.append(f"100644 blob {blob}\t{p['file']}")
-    readme = ('# forge.store resource packs\n\nImmutable art and data that forge.store downloads after '
-              'installation. Each file name carries the start of its SHA-256; files are only ever added.\n')
-    if 'README.md' not in existing:
-        blob = git('hash-object', '-w', '--stdin', input=readme.encode()).decode().strip()
-        entries.append(f'100644 blob {blob}\tREADME.md')
-    new_tree = git('mktree', input=('\n'.join(sorted(entries, key=lambda e: e.split('\t', 1)[1])) + '\n').encode()).decode().strip()
-    message = f'Add {len(new)} resource pack{"s" if len(new) != 1 else ""}'
-    commit = git('commit-tree', new_tree, *(['-p', parent] if parent else []), '-m', message).decode().strip()
-    subprocess.run(['git', 'push', 'origin', f'{commit}:refs/heads/{BRANCH}'], cwd=ROOT, check=True)
-    git('update-ref', f'refs/remotes/origin/{BRANCH}', commit)
-    print(f'{BRANCH}: published {len(new)} new packs ({sum(p["bytes"] for p in new)} bytes) at {commit[:12]}')
+    resources = payloads(manifest)
+    git('fetch', 'origin', f'{BRANCH}:refs/remotes/origin/{BRANCH}')
+    parent = git('rev-parse', '--verify', f'refs/remotes/origin/{BRANCH}').decode().strip()
+    entries = git('ls-tree', parent).decode().splitlines()
+    existing = {line.split('\t', 1)[1]:line.split('\t', 1)[0].split()[-1] for line in entries}
+    added = []
+    for name, (path, item) in resources.items():
+        blob = git('hash-object', '-w', '--no-filters', str(path)).decode().strip()
+        if name in existing:
+            if existing[name] != blob: raise ValueError(f'Immutable path collision: {name}')
+            continue
+        entries.append(f"100644 blob {blob}\t{name}")
+        added.append(name)
+        print(f"ADD {name} {item['bytes']}")
+    tree = git('mktree', input=('\n'.join(sorted(entries)) + '\n').encode()).decode().strip()
+    changes = git('diff', '--name-status', parent, tree).decode().splitlines()
+    if set(changes) != {'A\t' + name for name in added}:
+        raise ValueError('Resource tree changed unexpectedly')
+    print(f'{len(added)} additions, {len(resources)} verified assets, parent {parent[:12]}, tree {tree}')
+    if dry_run: return
+    if added:
+        message = f'Add {len(added)} immutable store resources'
+        commit = git('commit-tree', tree, '-p', parent, '-m', message).decode().strip()
+        subprocess.run(['git', 'push', 'origin', f'{commit}:refs/heads/{BRANCH}'], cwd=ROOT, check=True)
+        git('fetch', 'origin', f'{BRANCH}:refs/remotes/origin/{BRANCH}')
+        git('merge-base', '--is-ancestor', commit, f'refs/remotes/origin/{BRANCH}')
+    freeze()
 
 
 def verify():
     """Downloads every pack from its public URL and checks its size and SHA-256."""
     manifest = json.loads((OUT / 'manifest.json').read_text())
-    for p in manifest['packs']:
+    entries = payloads(manifest)
+    for _, p in entries.values():
         request = urllib.request.Request(p['url'], headers={'User-Agent': 'forge.store-pack-check'})
         with urllib.request.urlopen(request, timeout=60) as response:
             data = response.read()
@@ -191,8 +336,8 @@ if __name__ == '__main__':
         m = build()
         total = sum(p['bytes'] for p in m['packs'])
         print(f"{len(m['packs'])} packs, {total} bytes, {sum(len(p['files']) for p in m['packs'])} files")
-    elif command == 'publish':
-        publish()
+    elif command in ('publish', 'preview'):
+        publish(dry_run=command == 'preview')
     elif command == 'verify':
         verify()
     else:

@@ -9,6 +9,7 @@
 #include "assets.h"
 #include <dirent.h>
 #include <errno.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <zlib.h>
 
@@ -95,10 +96,15 @@ static void load(void) {
         json_array_size(packs) > ASSET_PACKS_MAX) goto fail;
     json_array_foreach(packs, index, p) {
         json_t *files = json_object_get(p, "files");
-        if (!json_is_array(files)) goto fail;
+        if (!json_array_size(files) || json_array_size(files) > MAX_FILES - total) goto fail;
         total += json_array_size(files);
         size_t i; json_t *f;
-        json_array_foreach(files, i, f) names += strlen(json_string_value(json_array_get(f, 0)) ?: "") + 1;
+        json_array_foreach(files, i, f) {
+            const char *rel = json_string_value(json_array_get(f, 0));
+            if (!safe_name(rel, 160, true) || *rel == '/' || json_array_size(f) != 3 ||
+                !json_is_integer(json_array_get(f, 1)) || !json_is_integer(json_array_get(f, 2))) goto fail;
+            names += strlen(rel) + 1;
+        }
     }
     if (!total || total > MAX_FILES) goto fail;
     R.files = calloc(total, sizeof *R.files);
@@ -119,17 +125,21 @@ static void load(void) {
             strncmp(url, "https://raw.githubusercontent.com/", 34) || !hex64(sha) || !json_is_integer(bytes) ||
             size < 1 || size > 64 * 1024 * 1024)
             goto fail;
+        // FAT is case-insensitive. Two entries must never share a destination.
+        for (size_t k = 0; k < index; k++)
+            if (!strcasecmp(R.file[k], file) || !strcasecmp(R.packs[k].id, id)) goto fail;
         snprintf(pack->id, sizeof pack->id, "%s", id);
         snprintf(pack->url, sizeof pack->url, "%s", url);
         snprintf(pack->sha256, sizeof pack->sha256, "%s", sha);
         snprintf(pack->path, sizeof pack->path, ASSET_PACK_DIR "/%s", file);
         snprintf(R.file[index], sizeof R.file[index], "%s", file);
         pack->bytes = (unsigned)size;
+        pack->on_demand = json_is_true(json_object_get(p, "onDemand"));
         size_t i; json_t *f;
         json_array_foreach(json_object_get(p, "files"), i, f) {
             const char *rel = json_string_value(json_array_get(f, 0));
             json_int_t offset = json_integer_value(json_array_get(f, 1)), length = json_integer_value(json_array_get(f, 2));
-            if (!safe_name(rel, 160, true) || offset < 0 || length < 1 || offset + length > size || lookup(rel)) goto fail;
+            if (offset < 0 || length < 1 || offset > size || length > size - offset || lookup(rel)) goto fail;
             size_t n = strlen(rel) + 1;
             memcpy(at, rel, n);
             Entry *e = &R.files[R.nfiles];
@@ -139,10 +149,8 @@ static void load(void) {
             while (R.table[k] >= 0) k = (k + 1) & (TABLE - 1);
             R.table[k] = (int)R.nfiles++;
         }
-        // A pack is published only after its SHA-256 matched, under a name that contains
-        // that hash, so a file of the right size at the final path is trusted.
-        struct stat st;
-        R.installed[index] = !stat(pack->path, &st) && S_ISREG(st.st_mode) && st.st_size == size;
+        // The media worker verifies the contents off the rendering thread. A matching
+        // file length alone cannot tell us whether the card retained every byte.
     }
     R.npacks = (unsigned)json_array_size(packs);
     json_decref(root);
@@ -201,8 +209,8 @@ static view_pos view_seek(void *cookie, view_pos offset, int whence) {
     View *v = cookie;
     long base = whence == SEEK_SET ? 0 : whence == SEEK_CUR ? v->pos : whence == SEEK_END ? v->size : -1;
     if (base < 0) { errno = EINVAL; return -1; }
+    if (offset < -base || offset > v->size - base) { errno = EINVAL; return -1; }
     long target = base + (long)offset;
-    if (target < 0 || target > v->size) { errno = EINVAL; return -1; }
     v->pos = target;
     return (view_pos)target;
 }
@@ -305,25 +313,35 @@ void asset_pack_publish(unsigned index) {
     __atomic_store_n(&R.installed[index], true, __ATOMIC_RELEASE);
     __atomic_add_fetch(&R.generation, 1, __ATOMIC_ACQ_REL);
 }
+// A pack name has an ID, a dash, 12 digest digits and .fpk. Keep current
+// .part files too: the worker may be able to verify one left before a rename.
+static bool obsolete_pack(const char *name) {
+    if (!safe_name(name, 100, false) || name[0] == '.') return false;
+    size_t n = strlen(name);
+    if (n >= 5 && !strcasecmp(name + n - 5, ".part")) n -= 5;
+    if (n <= 17 || strncasecmp(name + n - 4, ".fpk", 4) || name[n - 17] != '-') return false;
+    if (strspn(name + n - 16, "0123456789abcdefABCDEF") != 12) return false;
+    for (unsigned i = 0; i < R.npacks; i++)
+        if (strlen(R.file[i]) == n && !strncasecmp(name, R.file[i], n)) return false;
+    return true;
+}
 void asset_pack_prune(void) {
     ensure();
+    if (!R.npacks) return; // no valid manifest: we cannot tell which packs are obsolete
     DIR *d = opendir(ASSET_PACK_DIR);
     if (!d) return;
     struct dirent *e;
     char doomed[16][128];
     unsigned n = 0;
     while ((e = readdir(d)) && n < 16) {
-        if (e->d_name[0] == '.') continue;
-        bool keep = false;
-        for (unsigned i = 0; i < R.npacks && !keep; i++) keep = !strcmp(e->d_name, R.file[i]);
-        size_t len = strlen(e->d_name);
-        if (!keep && len < sizeof doomed[n]) memcpy(doomed[n++], e->d_name, len + 1);
+        if (obsolete_pack(e->d_name)) memcpy(doomed[n++], e->d_name, strlen(e->d_name) + 1);
     }
     closedir(d);
     // Deleting while iterating is unreliable on the 3DS SD; a later launch prunes the rest.
     for (unsigned i = 0; i < n; i++) {
         char path[sizeof ASSET_PACK_DIR + sizeof doomed[i] + 1];
         snprintf(path, sizeof path, ASSET_PACK_DIR "/%.127s", doomed[i]);
-        remove(path);
+        struct stat st;
+        if (!stat(path, &st) && S_ISREG(st.st_mode)) remove(path);
     }
 }

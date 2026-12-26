@@ -201,7 +201,7 @@ def main():
     else:
         manifest = json.loads((ROOT / '3ds/romfs/media.json').read_text())
         for key, entry in manifest.items():
-            data = (ROOT / 'assets/store-resources' / entry['url'].rsplit('/', 1)[1]).read_bytes()
+            data = (ROOT / 'assets/store-resources' / (key.replace('/', '-') + '.fvid')).read_bytes()
             assert len(data) == entry['bytes'] and hashlib.sha256(data).hexdigest() == entry['sha256'], key
             reports.append(check(data, key))
         output = a.json or ROOT / '3ds/build/gen/media-check.json'

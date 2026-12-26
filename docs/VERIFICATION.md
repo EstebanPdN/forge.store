@@ -4,6 +4,14 @@ Publication candidate: **1.0** (internal build 2026111602), native C implementat
 a claim of complete parity or hardware qualification. Exact public binary hashes and the
 source/media fingerprints are in [`builds/3ds/manifest.json`](../builds/3ds/manifest.json).
 
+## Local build 2026122505
+
+- Compared against build 2026122504, with a clean cache in both runs. Automatic resource payload fell from 45,393,555 to 20,640,328 bytes (54.5%). Including Universal-DB and the original seven videos, the new set is 37,958,769 bytes, including the additional posters. Selecting all six additional videos brings the total to 51,127,373 bytes.
+- Native image decoding tests covered 621 FTX sheets and 217 RIM1 files. The worst RGB PSNR bound for 397 sheets with rounding was 43.23 dB. The video tests checked 14,308 records in 13 streams against FFmpeg under address, undefined-behaviour and thread sanitizers. This is a decoder comparison, independent of encoder quality.
+- Replayed the production worker against Git objects with a temporary SD. The cold pass made 42 automatic requests. After selecting all videos and enabling Universal-DB the count reached 68. Repeating the same selections on a warm SD made zero requests. A modified page, gallery image or Universal-DB banner produced only the replacement payload. Reordering and removal added no downloads.
+- Eight Twilight installation cases used the released v1.1 CIA with a simulated title service. The recovery harness injected 2,058 cuts. The model-selection tests evaluated CIA and 3DSX choices for both generations, the built-in catalog and a live Universal-DB conversion. These tests do not establish that every application runs on a physical console.
+- Atlas / Azahar showed the New 3DS installation confirmation, Twilight's gallery, per-video download size, playback and seek. GitHub intermittently returned HTTP 503. The queue recovered and the download completed. Physical Old and New 3DS playback, power loss, HOME, SD timing and Wi-Fi throughput still need device testing.
+
 ## forge.store 1.0
 
 - **Compilation:** `zsh 3ds/build.sh` with `FORGE_DEBUG=0`; packaged with `tools/package-build.py`.

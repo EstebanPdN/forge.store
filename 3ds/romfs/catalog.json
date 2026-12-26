@@ -204,6 +204,24 @@
           "bottom": "assets/ports/alttp/video/light-world-bottom.mp4",
           "poster": "assets/ports/alttp/video/light-world.webp",
           "duration": 9.3
+        },
+        {
+          "id": "update-ja",
+          "kind": "trailer",
+          "title": {
+            "es": "v4.1 en japonés",
+            "en": "v4.1 in Japanese",
+            "pt": "v4.1 em japonês",
+            "it": "v4.1 in giapponese",
+            "fr": "v4.1 en japonais",
+            "de": "v4.1 auf Japanisch",
+            "ru": "v4.1 на японском",
+            "ja": "v4.1 日本語対応"
+          },
+          "nativeOnly": true,
+          "poster": "assets/ports/alttp/video/update-ja.webp",
+          "duration": 16.8,
+          "audio": true
         }
       ],
       "shots": [
@@ -979,7 +997,8 @@
           "%3DSX%/zelda3-3ds-v4.2-E2.3dsx"
         ],
         "uu": "zelda-alttp-3ds"
-      }
+      },
+      "downloadCount": 144164
     },
     {
       "id": "minish",
@@ -1582,7 +1601,8 @@
           "%3DSX%/tmc-3ds-v2.2.3dsx"
         ],
         "uu": "zelda-tmc-3ds"
-      }
+      },
+      "downloadCount": 138935
     },
     {
       "id": "mk64",
@@ -2353,7 +2373,8 @@
           "%3DSX%/mk64-3ds-v2.1-E2.3dsx"
         ],
         "uu": "mario-kart-64-3ds"
-      }
+      },
+      "downloadCount": 56594
     },
     {
       "id": "doom",
@@ -2716,7 +2737,8 @@
         "files": [
           "/3ds/legend-of-doom/legend-of-doom-3ds.3dsx"
         ]
-      }
+      },
+      "downloadCount": 8798
     },
     {
       "id": "starwing",
@@ -2743,6 +2765,24 @@
         "logoScale": 1.02
       },
       "videos": [
+        {
+          "id": "trailer",
+          "kind": "trailer",
+          "title": {
+            "es": "Tráiler v2.0",
+            "en": "v2.0 trailer",
+            "pt": "Trailer da v2.0",
+            "it": "Trailer v2.0",
+            "fr": "Bande-annonce v2.0",
+            "de": "Trailer zu v2.0",
+            "ru": "Трейлер v2.0",
+            "ja": "v2.0 トレーラー"
+          },
+          "nativeOnly": true,
+          "poster": "assets/ports/starwing/video/trailer.webp",
+          "duration": 100.8,
+          "audio": true
+        },
         {
           "id": "corneria",
           "kind": "gameplay",
@@ -2938,7 +2978,7 @@
         "stable": {
           "tag": "v2.0",
           "date": "2026-12-17",
-          "o3ds": false,
+          "o3ds": true,
           "assets": {
             "3dsx": {
               "name": "Starwing-3DS.3dsx",
@@ -3271,7 +3311,8 @@
         "ids": [
           390539
         ]
-      }
+      },
+      "downloadCount": 4713
     },
     {
       "id": "mutiny",
@@ -3585,7 +3626,8 @@
         "ids": [
           1002769
         ]
-      }
+      },
+      "downloadCount": 1099
     },
     {
       "id": "sm64ds",
@@ -3625,6 +3667,26 @@
             "ru": "Пауза (сборка 24)",
             "ja": "ポーズ（ビルド24）"
           }
+        }
+      ],
+      "videos": [
+        {
+          "id": "trailer",
+          "kind": "trailer",
+          "title": {
+            "es": "Tráiler v1.0",
+            "en": "v1.0 trailer",
+            "pt": "Trailer da v1.0",
+            "it": "Trailer v1.0",
+            "fr": "Bande-annonce v1.0",
+            "de": "Trailer zu v1.0",
+            "ru": "Трейлер v1.0",
+            "ja": "v1.0 トレーラー"
+          },
+          "nativeOnly": true,
+          "poster": "assets/ports/sm64ds/video/trailer.webp",
+          "duration": 72.1,
+          "audio": true
         }
       ],
       "tagline": {
@@ -3862,7 +3924,8 @@
           1004389
         ]
       },
-      "starsRepo": "EstebanPdN/super-mario-64-3ds"
+      "starsRepo": "EstebanPdN/super-mario-64-3ds",
+      "downloadCount": 21192
     },
     {
       "id": "celeste3ds",
@@ -4559,7 +4622,8 @@
         ]
       },
       "page": "https://estebanpdn.github.io/red-viper-color.html",
-      "stars": 9
+      "stars": 9,
+      "downloadCount": 2260
     },
     {
       "id": "worms",
@@ -4971,7 +5035,8 @@
           998743
         ]
       },
-      "stars": 3
+      "stars": 3,
+      "downloadCount": 893
     },
     {
       "id": "dusklight",
@@ -4986,7 +5051,7 @@
       },
       "color": "#3b2f5c",
       "status": "released",
-      "repo": "EstebanPdN/dusklight-3ds",
+      "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
       "stars": 150,
       "icon": "assets/ports/dusklight/icon.webp",
@@ -4995,152 +5060,194 @@
         "bgPos": "50% 40%",
         "mid": "assets/ports/dusklight/mid.webp",
         "logo": "assets/ports/dusklight/logo.webp",
-        "fx": "twilight"
+        "fx": "twilight",
+        "logoScale": 1.1
       },
       "shots": [
         {
           "caption": {
-            "es": "Pantalla de título",
-            "en": "Title screen",
-            "pt": "Tela de título",
-            "it": "Schermata del titolo",
-            "fr": "Écran titre",
-            "de": "Titelbildschirm",
-            "ru": "Титульный экран",
-            "ja": "タイトル画面"
+            "es": "La pradera de Hyrule",
+            "en": "Hyrule Field",
+            "pt": "O campo de Hyrule",
+            "it": "La piana di Hyrule",
+            "fr": "La plaine d’Hyrule",
+            "de": "Die Ebene von Hyrule",
+            "ru": "Поля Хайрула",
+            "ja": "ハイラル平原"
           },
-          "top": "assets/ports/dusklight/shots/beta01-03-top.webp",
-          "bottom": "assets/ports/dusklight/shots/beta01-03-bottom.webp"
+          "top": "assets/ports/dusklight/shots/hyrule-field-map-top.webp",
+          "bottom": "assets/ports/dusklight/shots/hyrule-field-map-bottom.webp"
         },
         {
           "caption": {
-            "es": "El puente al atardecer",
-            "en": "The bridge at sunset",
-            "pt": "A ponte ao pôr do sol",
-            "it": "Il ponte al tramonto",
-            "fr": "Le pont au crépuscule",
-            "de": "Die Brücke bei Sonnenuntergang",
-            "ru": "Мост на закате",
-            "ja": "夕暮れの橋"
+            "es": "Apuntar con el arco",
+            "en": "Aiming the bow",
+            "pt": "Mirar com o arco",
+            "it": "Mirare con l’arco",
+            "fr": "Viser à l’arc",
+            "de": "Mit dem Bogen zielen",
+            "ru": "Прицеливание из лука",
+            "ja": "弓で狙う"
           },
-          "top": "assets/ports/dusklight/shots/beta01-02-top.webp",
-          "bottom": "assets/ports/dusklight/shots/beta01-02-bottom.webp"
+          "top": "assets/ports/dusklight/shots/bow-aiming-top.webp"
         },
         {
           "caption": {
-            "es": "Selección de partida",
-            "en": "Quest logs",
-            "pt": "Seleção de partida",
-            "it": "Selezione del salvataggio",
-            "fr": "Choix du fichier",
-            "de": "Spielstand auswählen",
-            "ru": "Выбор сохранения",
-            "ja": "冒険の記録"
+            "es": "Objetos",
+            "en": "Items",
+            "pt": "Itens",
+            "it": "Oggetti",
+            "fr": "Objets",
+            "de": "Gegenstände",
+            "ru": "Предметы",
+            "ja": "アイテム"
           },
-          "top": "assets/ports/dusklight/shots/beta01-04-top.webp",
-          "bottom": "assets/ports/dusklight/shots/beta01-04-bottom.webp"
+          "top": "assets/ports/dusklight/shots/hyrule-field-items-top.webp",
+          "bottom": "assets/ports/dusklight/shots/hyrule-field-items-bottom.webp"
         },
         {
           "caption": {
-            "es": "La cascada",
-            "en": "The waterfall",
-            "pt": "A cachoeira",
-            "it": "La cascata",
-            "fr": "La cascade",
-            "de": "Der Wasserfall",
-            "ru": "Водопад",
-            "ja": "滝"
+            "es": "La colección",
+            "en": "The collection",
+            "pt": "A coleção",
+            "it": "La collezione",
+            "fr": "La collection",
+            "de": "Die Sammlung",
+            "ru": "Коллекция",
+            "ja": "コレクション"
           },
-          "top": "assets/ports/dusklight/shots/beta01-05-top.webp",
-          "bottom": "assets/ports/dusklight/shots/beta01-05-bottom.webp"
+          "top": "assets/ports/dusklight/shots/hyrule-field-collection-top.webp",
+          "bottom": "assets/ports/dusklight/shots/hyrule-field-collection-bottom.webp"
+        }
+      ],
+      "videos": [
+        {
+          "id": "trailer",
+          "kind": "trailer",
+          "title": {
+            "es": "Tráiler v1.0",
+            "en": "v1.0 trailer",
+            "pt": "Trailer da v1.0",
+            "it": "Trailer v1.0",
+            "fr": "Bande-annonce v1.0",
+            "de": "Trailer zu v1.0",
+            "ru": "Трейлер v1.0",
+            "ja": "v1.0 トレーラー"
+          },
+          "nativeOnly": true,
+          "poster": "assets/ports/dusklight/video/trailer.webp",
+          "duration": 138.1,
+          "audio": true
         },
         {
-          "caption": {
-            "es": "Conversación al anochecer",
-            "en": "A conversation at dusk",
-            "pt": "Conversa ao anoitecer",
-            "it": "Dialogo al crepuscolo",
-            "fr": "Conversation au crépuscule",
-            "de": "Gespräch in der Dämmerung",
-            "ru": "Разговор в сумерках",
-            "ja": "夕暮れの会話"
+          "id": "update-60",
+          "kind": "trailer",
+          "title": {
+            "es": "v1.1 a 60 FPS",
+            "en": "v1.1 at 60 FPS",
+            "pt": "v1.1 a 60 FPS",
+            "it": "v1.1 a 60 FPS",
+            "fr": "v1.1 à 60 FPS",
+            "de": "v1.1 mit 60 FPS",
+            "ru": "v1.1 при 60 FPS",
+            "ja": "v1.1 60 FPS"
           },
-          "top": "assets/ports/dusklight/shots/beta01-06-top.webp",
-          "bottom": "assets/ports/dusklight/shots/beta01-06-bottom.webp"
+          "nativeOnly": true,
+          "poster": "assets/ports/dusklight/video/update-60.webp",
+          "duration": 57.2,
+          "audio": true
+        },
+        {
+          "id": "beta-teaser",
+          "kind": "trailer",
+          "title": {
+            "es": "Beta 03 · Pantalla táctil",
+            "en": "Beta 03 · Touch screen",
+            "pt": "Beta 03 · Tela tátil",
+            "it": "Beta 03 · Touch screen",
+            "fr": "Bêta 03 · Écran tactile",
+            "de": "Beta 03 · Touchscreen",
+            "ru": "Бета 03 · Сенсорный экран",
+            "ja": "ベータ03・タッチ画面"
+          },
+          "nativeOnly": true,
+          "poster": "assets/ports/dusklight/video/beta-teaser.webp",
+          "duration": 30.0,
+          "audio": true
         }
       ],
       "tagline": {
-        "es": "La versión completa, a 30 FPS y en 3D, para New Nintendo 3DS.",
-        "en": "The full version, at 30 FPS and in 3D, for New Nintendo 3DS.",
-        "pt": "A versão completa, a 30 FPS e em 3D, para New Nintendo 3DS.",
-        "it": "La versione completa, a 30 FPS e in 3D, per New Nintendo 3DS.",
-        "fr": "La version complète, à 30 FPS et en 3D, pour New Nintendo 3DS.",
-        "de": "Die Vollversion mit 30 FPS und in 3D für New Nintendo 3DS.",
-        "ru": "Полная версия: 30 FPS и 3D, для New Nintendo 3DS.",
-        "ja": "30 FPSと立体視3Dに対応した完成版。Newニンテンドー3DS向け。"
+        "es": "Hasta 60 FPS sin 3D en New Nintendo 3DS.",
+        "en": "Up to 60 FPS with 3D off on New Nintendo 3DS.",
+        "pt": "Até 60 FPS sem 3D no New Nintendo 3DS.",
+        "it": "Fino a 60 FPS senza 3D su New Nintendo 3DS.",
+        "fr": "Jusqu’à 60 FPS sans 3D sur New Nintendo 3DS.",
+        "de": "Bis zu 60 FPS ohne 3D auf dem New Nintendo 3DS.",
+        "ru": "До 60 кадров/с без 3D на New Nintendo 3DS.",
+        "ja": "Newニンテンドー3DSで3Dオフ時に最大60 FPS。"
       },
       "description": {
-        "es": "La primera versión estable del port que se llamaba DuskLight: todas las salas a 30 FPS de media, 3D estereoscópico, puntería con giroscopio y una pantalla inferior táctil con mapa, objetos y colección. Con el disco europeo tienes cinco idiomas: inglés, alemán, francés, español e italiano.",
-        "en": "The first stable version of the port once called DuskLight: every room averages 30 FPS, stereoscopic 3D, gyroscope aiming and a touch lower screen with map, items and collection. With the European disc you get five languages: English, German, French, Spanish and Italian.",
-        "pt": "A primeira versão estável do port que se chamava DuskLight: todas as salas a 30 FPS em média, 3D estereoscópico, mira por giroscópio e uma tela inferior de toque com mapa, itens e coleção. Com o disco europeu você tem cinco idiomas: inglês, alemão, francês, espanhol e italiano.",
-        "it": "La prima versione stabile del port che si chiamava DuskLight: tutte le stanze a 30 FPS di media, 3D stereoscopico, mira con giroscopio e uno schermo inferiore touch con mappa, oggetti e collezione. Con il disco europeo hai cinque lingue: inglese, tedesco, francese, spagnolo e italiano.",
-        "fr": "La première version stable du portage qui s’appelait DuskLight : 30 FPS en moyenne dans toutes les salles, 3D stéréoscopique, visée au gyroscope et un écran inférieur tactile avec carte, objets et collection. Avec le disque européen, tu as cinq langues : anglais, allemand, français, espagnol et italien.",
-        "de": "Die erste stabile Version des Ports, der früher DuskLight hieß: alle Räume im Schnitt mit 30 FPS, stereoskopisches 3D, Zielen per Gyroskop und ein Touchscreen mit Karte, Items und Sammlung. Mit der europäischen Disc hast du fünf Sprachen: Englisch, Deutsch, Französisch, Spanisch und Italienisch.",
-        "ru": "Первая стабильная версия порта, который раньше назывался DuskLight: в среднем 30 FPS в каждой комнате, стереоскопическое 3D, прицеливание гироскопом и сенсорный нижний экран с картой, предметами и коллекцией. С европейским диском доступны пять языков: английский, немецкий, французский, испанский и итальянский.",
-        "ja": "DuskLightの名で公開していた移植の初の安定版です。すべての部屋で平均30 FPS、立体視3D、ジャイロ照準、マップ・アイテム・コレクションを表示するタッチ操作の下画面に対応。欧州版ディスクなら英語、ドイツ語、フランス語、スペイン語、イタリア語の5言語で遊べます。"
+        "es": "El mapa sigue a Link al acercar la vista. Cada partida recuerda los objetos asignados a I y II. Puedes activar el giroscopio al fijar un objetivo.",
+        "en": "Zoom in on the map to follow Link. Each save slot remembers your items on I and II. You can enable motion controls while locked on.",
+        "pt": "Aproxime o mapa para seguir Link. Cada partida salva os itens de I e II. Você pode ativar os controles de movimento ao travar a mira.",
+        "it": "Ingrandisci la mappa per seguire Link. Ogni salvataggio ricorda gli oggetti assegnati a I e II. Puoi attivare il giroscopio mentre agganci un bersaglio.",
+        "fr": "Zoomez sur la carte pour suivre Link. Chaque sauvegarde mémorise les objets assignés à I et II. Vous pouvez activer le gyroscope pendant le verrouillage.",
+        "de": "Beim Heranzoomen folgt die Karte Link. Jeder Spielstand merkt sich die Gegenstände auf I und II. Beim Anvisieren lässt sich die Bewegungssteuerung aktivieren.",
+        "ru": "При увеличении карта следует за Линком. Каждое сохранение запоминает предметы на кнопках I и II. При захвате цели можно включить гироскоп.",
+        "ja": "地図を拡大するとリンクを追跡します。IとIIに割り当てたアイテムをセーブデータごとに記憶します。注目中のジャイロ操作も設定できます。"
       },
       "features": {
         "es": [
-          "30 FPS en todas las salas",
+          "Pantalla completa y menú de opciones",
           "3D estereoscópico",
           "Puntería con giroscopio",
           "Mapa, objetos y colección táctiles",
           "Cinco idiomas con el disco europeo"
         ],
         "en": [
-          "30 FPS in every room",
+          "Full screen and options menu",
           "Stereoscopic 3D",
           "Gyroscope aiming",
           "Touch map, items and collection",
           "Five languages with the European disc"
         ],
         "pt": [
-          "30 FPS em todas as salas",
+          "Tela cheia e menu de opções",
           "3D estereoscópico",
           "Mira por giroscópio",
           "Mapa, itens e coleção por toque",
           "Cinco idiomas com o disco europeu"
         ],
         "it": [
-          "30 FPS in tutte le stanze",
+          "Schermo intero e menu opzioni",
           "3D stereoscopico",
           "Mira con giroscopio",
           "Mappa, oggetti e collezione touch",
           "Cinque lingue con il disco europeo"
         ],
         "fr": [
-          "30 FPS dans toutes les salles",
+          "Plein écran et menu des options",
           "3D stéréoscopique",
           "Visée au gyroscope",
           "Carte, objets et collection tactiles",
           "Cinq langues avec le disque européen"
         ],
         "de": [
-          "30 FPS in allen Räumen",
+          "Vollbild und Optionsmenü",
           "Stereoskopisches 3D",
           "Zielen per Gyroskop",
           "Karte, Items und Sammlung per Touch",
           "Fünf Sprachen mit der europäischen Disc"
         ],
         "ru": [
-          "30 FPS во всех комнатах",
+          "Полный экран и меню настроек",
           "Стереоскопическое 3D",
           "Прицеливание гироскопом",
           "Сенсорные карта, предметы и коллекция",
           "Пять языков с европейским диском"
         ],
         "ja": [
-          "全部屋で30 FPS",
+          "全画面表示と設定メニュー",
           "立体視3D",
           "ジャイロ照準",
           "タッチ操作のマップ・アイテム・コレクション",
@@ -5155,51 +5262,51 @@
       "folder": "/3ds/zeldatp/",
       "releases": {
         "stable": {
-          "tag": "v1.1",
-          "date": "2026-12-25",
+          "tag": "v1.2",
+          "date": "2026-12-26",
           "o3ds": false,
           "assets": {
             "cia": {
-              "name": "Twilight-Princess-3D-v1.1.cia",
-              "size": 16339392,
-              "sha256": "d837ff75c24c35e39f7fdfe8217f43c003d899c4b6ef9bc6312346245992318f"
+              "name": "Twilight-Princess-3D-v1.2.cia",
+              "size": 16368064,
+              "sha256": "65133fb229883a5ee2d0be1d6b97bbd1fc8288612a32c375556d4ef7e618e05c"
             },
             "sums": {
               "name": "SHA256SUMS.txt",
               "size": 96,
-              "sha256": "801cad4d9d1f3b76f153324cc4a0633b39c44dbd62f90715f05deefc1662aa8f"
+              "sha256": "a08013c83ef7239f95c120c758044440549f2148d612a8126f58d0a51d6fa095"
             }
           },
           "notes": {
             "es": [
-              "Hasta 60 FPS con el 3D desactivado, pantalla completa y nuevas opciones. Conserva los datos y la partida de v1.0."
+              "El mapa sigue a Link al acercar la vista. Cada partida recuerda los objetos asignados a I y II. Puedes activar el giroscopio al fijar un objetivo."
             ],
             "en": [
-              "Up to 60 FPS with 3D off, full screen and a new options page. Keep your v1.0 game data and save."
+              "Zoom in on the map to follow Link. Each save slot remembers your items on I and II. You can enable motion controls while locked on."
             ],
             "pt": [
-              "Até 60 FPS sem 3D, tela cheia e novas opções. Os dados e o progresso da v1.0 continuam válidos."
+              "Aproxime o mapa para seguir Link. Cada partida salva os itens de I e II. Você pode ativar os controles de movimento ao travar a mira."
             ],
             "it": [
-              "Fino a 60 FPS senza 3D, schermo intero e nuove opzioni. Puoi usare i dati e il salvataggio della v1.0."
+              "Ingrandisci la mappa per seguire Link. Ogni salvataggio ricorda gli oggetti assegnati a I e II. Puoi attivare il giroscopio mentre agganci un bersaglio."
             ],
             "fr": [
-              "Jusqu’à 60 FPS sans 3D, plein écran et nouvelles options. Les données et la sauvegarde de la v1.0 restent compatibles."
+              "Zoomez sur la carte pour suivre Link. Chaque sauvegarde mémorise les objets assignés à I et II. Vous pouvez activer le gyroscope pendant le verrouillage."
             ],
             "de": [
-              "Bis zu 60 FPS ohne 3D, Vollbild und neue Optionen. Spieldaten und Spielstand aus v1.0 bleiben kompatibel."
+              "Beim Heranzoomen folgt die Karte Link. Jeder Spielstand merkt sich die Gegenstände auf I und II. Beim Anvisieren lässt sich die Bewegungssteuerung aktivieren."
             ],
             "ru": [
-              "До 60 кадров/с без 3D, полный экран и новые настройки. Данные и сохранение v1.0 совместимы."
+              "При увеличении карта следует за Линком. Каждое сохранение запоминает предметы на кнопках I и II. При захвате цели можно включить гироскоп."
             ],
             "ja": [
-              "3Dオフで最大60 FPS、全画面表示と設定画面に対応。v1.0のゲームデータとセーブを引き続き使用できます。"
+              "地図を拡大するとリンクを追跡します。IとIIに割り当てたアイテムをセーブデータごとに記憶します。注目中のジャイロ操作も設定できます。"
             ]
           },
-          "assetUpdated": "2026-12-25T22:41:42Z",
-          "publishedAt": "2026-12-25T22:47:02Z",
+          "assetUpdated": "2026-12-26T05:44:44Z",
+          "publishedAt": "2026-12-26T07:24:59Z",
           "ciaTitle": "000400000d051000",
-          "ciaVersion": 1045
+          "ciaVersion": 1060
         }
       },
       "requires": [
@@ -5296,7 +5403,7 @@
           853264
         ]
       },
-      "starsRepo": "EstebanPdN/twilight-princess-3d"
+      "downloadCount": 36111
     },
     {
       "id": "starhaven",
@@ -6933,54 +7040,6 @@
           "ciaVersion": 1024,
           "assetUpdated": "2026-08-16T09:33:38Z",
           "publishedAt": "2026-08-15T16:57:44Z"
-        },
-        "experimental": {
-          "tag": "nightly-2.1",
-          "date": "2026-10-02",
-          "assets": {
-            "cia": {
-              "name": "GeometryDash3DS.cia",
-              "size": 48026560,
-              "url": "https://github.com/AleFunky/gd3ds/releases/download/nightly-2.1/GeometryDash3DS.cia",
-              "sha256": "0d121bf2d473c8eb395e8fd53d82329e6d2690c994015fcf7f5fdc89d4cf4157"
-            },
-            "3dsx": {
-              "name": "GeometryDash3DS.3dsx",
-              "size": 48454892,
-              "url": "https://github.com/AleFunky/gd3ds/releases/download/nightly-2.1/GeometryDash3DS.3dsx",
-              "sha256": "247719661195b3f54a2b03623002313cb5d5e9b89ce8e7ad5d15f9ae5127761e"
-            }
-          },
-          "notes": {
-            "es": [
-              "Consulta el historial completo en GitHub."
-            ],
-            "en": [
-              "Read the full changelog on GitHub."
-            ],
-            "pt": [
-              "Leia o changelog completo no GitHub."
-            ],
-            "it": [
-              "Leggi il changelog completo su GitHub."
-            ],
-            "fr": [
-              "Consultez le journal complet sur GitHub."
-            ],
-            "de": [
-              "Das vollständige Changelog findest du auf GitHub."
-            ],
-            "ru": [
-              "Полный список изменений — на GitHub."
-            ],
-            "ja": [
-              "詳しい更新履歴はGitHubでご覧ください。"
-            ]
-          },
-          "assetUpdated": "2026-12-17T17:28:15Z",
-          "publishedAt": "2026-10-02T23:55:24Z",
-          "ciaTitle": "000400000bb41c00",
-          "ciaVersion": 1024
         }
       },
       "install": {
@@ -7020,6 +7079,10 @@
           "%3DSX%/GeometryDash3DS.3dsx"
         ],
         "uu": "Geometry Dash 3DS"
+      },
+      "withdrawnExperimental": {
+        "tag": "nightly-2.1",
+        "publishedAt": "2026-10-02T23:55:24Z"
       }
     },
     {
@@ -8427,6 +8490,7 @@
           868562
         ],
         "files": [
+          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"

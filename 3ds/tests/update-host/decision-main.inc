@@ -31,7 +31,7 @@ int main(int argc,char **argv) {
     assert(store_update_state()!=UPDATE_CHECKING);
     if(store_update_state()==UPDATE_AVAILABLE){
         assert(*store_update_version());
-        assert(!strcmp(store_update_version(),"1.10"));
+        assert(!strcmp(store_update_version(),"2.0.1"));
         svcSleepThread(100000000);
         assert(store_update_state()==UPDATE_AVAILABLE);
         assert(access(DATA_DIR "/store-update.part",F_OK)&&!starts&&!writes);

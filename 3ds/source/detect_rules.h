@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 
@@ -19,16 +20,35 @@ static inline uint64_t detect_title_of(json_int_t unique) {
     return 0x0004000000000000ULL | ((uint64_t)unique << 8);
 }
 
-/** Titles listed in the catalog's "detect": {"ids": [...]}; duplicates removed. */
+// The short Universal-DB ID omits the final byte. Prefer a known full CIA
+// title for that ID (e.g. Silent Hill ends in 0x90). Never grant ownership
+// of another application's title just because it appeared in a release.
+static inline uint64_t detect_exact_title(json_t *release) {
+    const char *text = json_string_value(json_object_get(release, "ciaTitle"));
+    if (!text) text = json_string_value(json_object_get(release, "_previousCiaTitle"));
+    if (!text || strlen(text) != 16 || strspn(text, "0123456789abcdefABCDEF") != 16) return 0;
+    uint64_t title = strtoull(text, NULL, 16);
+    return title >> 32 == 0x00040000 ? title : 0;
+}
+
 static inline int detect_titles(json_t *app, uint64_t *out, int max) {
     int n = 0;
     size_t i;
-    json_t *v;
+    json_t *v, *rels = json_object_get(app, "releases");
+    uint64_t exact[2] = {detect_exact_title(json_object_get(rels, "stable")),
+                         detect_exact_title(json_object_get(rels, "experimental"))};
     json_array_foreach(json_object_get(json_object_get(app, "detect"), "ids"), i, v) {
-        uint64_t title = json_is_integer(v) ? detect_title_of(json_integer_value(v)) : 0;
-        bool seen = !title;
-        for (int k = 0; k < n && !seen; k++) seen = out[k] == title;
-        if (!seen && n < max) out[n++] = title;
+        uint64_t base = json_is_integer(v) ? detect_title_of(json_integer_value(v)) : 0;
+        if (!base) continue;
+        bool matched = false;
+        for (int j = 0; j < 3 && n < max; j++) {
+            uint64_t title = j < 2 ? exact[j] : base;
+            if ((title & ~0xffULL) != base || (j == 2 && matched)) continue;
+            matched = true;
+            int k = 0;
+            while (k < n && out[k] != title) k++;
+            if (k == n) out[n++] = title;
+        }
     }
     return n;
 }
@@ -133,11 +153,13 @@ static inline json_t *detect_default_release(json_t *app) {
 }
 
 /** When the app's default release was published, as precisely as the catalog
- * knows: Universal-DB's update time, else the release date. */
+ * knows: Universal-DB update time, GitHub publication time, then date. */
 static inline bool detect_available(json_t *app, char out[DETECT_STAMP]) {
     const char *at = json_string_value(json_object_get(app, "updatedAt"));
     if (at && detect_stamp(at, out)) return true;
-    return detect_stamp(json_string_value(json_object_get(detect_default_release(app), "date")), out);
+    json_t *release = detect_default_release(app);
+    return detect_stamp(json_string_value(json_object_get(release, "publishedAt")), out) ||
+           detect_stamp(json_string_value(json_object_get(release, "date")), out);
 }
 
 /** Name of the app's entry in Universal-Updater's records (Universal-DB store). */

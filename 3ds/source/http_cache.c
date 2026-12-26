@@ -13,7 +13,7 @@ static LightLock write_lock;
 // JSON bodies and image payloads share validation, conditional requests and retries.
 typedef struct {
     char *body;
-    size_t length, limit;
+    size_t length, limit, capacity;
     HttpCancelled cancel;
     void *context;
     char etag[256], modified[128];
@@ -27,13 +27,20 @@ static size_t receive(char *p, size_t size, size_t count, void *ctx) {
     size_t n = size * count;
     if (stopped(r) || n > r->limit - r->length)
         return 0;
-    char *b = realloc(r->body, r->length + n + 1);
-    if (!b)
-        return 0;
-    r->body = b;
-    memcpy(b + r->length, p, n);
+    if (!n) return 0;
+    size_t needed = r->length + n + 1;
+    if (needed > r->capacity) {
+        size_t cap = r->capacity ? r->capacity * 2 : 4096;
+        if (cap < needed) cap = needed;
+        if (cap > r->limit + 1) cap = r->limit + 1;
+        char *b = realloc(r->body, cap);
+        if (!b) return 0;
+        r->body = b;
+        r->capacity = cap;
+    }
+    memcpy(r->body + r->length, p, n);
     r->length += n;
-    b[r->length] = 0;
+    r->body[r->length] = 0;
     return n;
 }
 static size_t header(char *p, size_t size, size_t count, void *ctx) {
@@ -110,6 +117,9 @@ static bool validator(const char *s) {
             return false;
     return true;
 }
+static bool cache_filename(const char *name) {
+    return strlen(name) == 64 && strspn(name,"0123456789abcdef") == 64;
+}
 // Called on background writes only, never in a draw path. Cache headers supply time
 // because the 3DS SD devoptab does not provide reliable st_mtime.
 static void trim_cache(void) {
@@ -123,7 +133,7 @@ static void trim_cache(void) {
     // Counting names is cheap; opening every entry is not (seconds on an SD card) and
     // kept the prefetch worker busy past the exit deadline when a game was launched.
     while ((e = readdir(d)))
-        if (strlen(e->d_name) == 64)
+        if (cache_filename(e->d_name))
             count++;
     if (count < CACHE_FILES) {
         closedir(d);
@@ -132,14 +142,14 @@ static void trim_cache(void) {
     rewinddir(d);
     while ((e = readdir(d))) {
         bg_wait();  // parks here, between files, while the store is leaving
-        if (strlen(e->d_name) != 64)
+        if (!cache_filename(e->d_name))
             continue;
         char path[256];
         snprintf(path, sizeof path, CACHE_DIR "/%.64s", e->d_name);
         FILE *f = fopen(path, "rb");
         unsigned char h[12];
         if (f) {
-            if (fread(h, 1, 12, f) == 12) {
+            if (fread(h, 1, 12, f) == 12 && !memcmp(h, "FGH2", 4)) {
                 uint64_t t = 0;
                 for (int i = 11; i >= 4; i--)
                     t = t * 256 + h[i];
@@ -172,11 +182,16 @@ static void save_metadata(const char *meta, const char *etag, const char *modifi
     char temp[284];
     snprintf(temp, sizeof temp, "%s.tmp", meta);
     if (m) {
-        if (!json_dump_file(m, temp, JSON_COMPACT))
+        // FAT cannot replace an existing file with rename. Losing metadata
+        // only forces a new validation, the verified body stays untouched.
+        if (!json_dump_file(m, temp, JSON_COMPACT) && rename(temp, meta) && !remove(meta))
             rename(temp, meta);
         json_decref(m);
         remove(temp);
     }
+}
+static bool release_list(const char *url) {
+    return strstr(url, "/releases?per_page=") != NULL;
 }
 bool http_cache_fresh(const char *url, const char *accept, uint32_t max_age) {
     char path[256], meta[272];
@@ -184,10 +199,10 @@ bool http_cache_fresh(const char *url, const char *accept, uint32_t max_age) {
     snprintf(meta, sizeof meta, "%s.meta", path);
     // Writers publish with rename; readers never wait behind cache pruning.
     json_t *m = json_load_file(meta, 0, NULL);
-    if(!m){
+    if(!m && !release_list(url)){
         char bundled[256];bundled_path(url,accept,bundled,sizeof bundled);
         FILE *f=asset_fopen(bundled);unsigned char header[12];
-        if(f){bool ok=fread(header,1,12,f)==12&&!memcmp(header,"FGH2",4);fclose(f);
+        if(f){bool ok=fread(header,1,12,f)==12&&(!memcmp(header,"FGH2",4)||!memcmp(header,"FGZ2",4));fclose(f);
             if(ok){uint64_t stamp=0;for(int i=11;i>=4;i--)stamp=(stamp<<8)|header[i];
                 time_t now=time(NULL);if(now>0&&(uint64_t)now>=stamp&&(uint64_t)now-stamp<max_age)return true;}
         }
@@ -206,7 +221,7 @@ char *http_cache_get(const char *url, const char *accept, size_t limit, bool ref
         *length = 0;
     if (error && cap)
         *error = 0;
-    if (!url || strncmp(url, "https://", 8) || !accept || !limit)
+    if (!url || strncmp(url, "https://", 8) || !accept || !limit || limit == SIZE_MAX)
         return NULL;
     // My README snapshot changes with the store, never with an older SD cache
     // or a background request. Its image URLs must match the bundled artwork.
@@ -245,7 +260,7 @@ char *http_cache_get(const char *url, const char *accept, size_t limit, bool ref
             break;
         free(r.body);
         r.body = NULL;
-        r.length = 0;
+        r.length = r.capacity = 0;
         r.etag[0] = r.modified[0] = 0;
         network_options(c);
         curl_easy_setopt(c, CURLOPT_URL, url);
@@ -302,7 +317,10 @@ char *http_cache_get(const char *url, const char *accept, size_t limit, bool ref
     if (!stopped(&r) && rc == CURLE_OK && code >= 200 && code < 300 && r.body && r.length && valid) {
         LightLock_Lock(&write_lock);
         mkdir(CACHE_DIR, 0777);
-        trim_cache();
+        // Refreshing an existing body consumes no slot. Avoid walking the
+        // entire SD cache and evicting an unrelated file for each refresh.
+        struct stat st;
+        if (stat(path, &st)) trim_cache();
         remove(meta);
         if (reader_cache_save(path, (uint64_t)now, r.body, r.length, limit)) {
             save_metadata(meta, r.etag, r.modified, now);
@@ -315,6 +333,10 @@ char *http_cache_get(const char *url, const char *accept, size_t limit, bool ref
     }
     free(r.body);
     if (cached && !stopped(&r)) {
+        // Offline pages can still be displayed. The release scheduler must
+        // distinguish an old list from a successful validation (notably 304).
+        if (refresh && release_list(url) && error && cap)
+            snprintf(error, cap, "%s", code == 403 || code == 429 ? "GitHub: retry later" : "Stale cache");
         if (length)
             *length = cached_size;
         return cached;

@@ -1149,6 +1149,34 @@
       "file": "3ds/romfs/reader-data/121618ca8ca7e011e638b6d7b641125944cf81f3c992cf2ba6f70f982312558f",
       "bytes": 76728,
       "sha256": "434c68a787b42073a3fb095635e9cc696e8431ea1b672d6fb24466bc1f6bf85e"
+    },
+    {
+      "url": "https://api.github.com/repos/EstebanPdN/twilight-princess-3d",
+      "accept": "application/vnd.github+json",
+      "file": "3ds/romfs/reader-core/0aadfe1632c8d29ae317d5ddf6eec2116e35b9c572d8c66568532a2b4e15dde7",
+      "bytes": 544,
+      "sha256": "ad6423f75e8a36b0bf2d54907308e0ed35400174edf1ca5c8fa126f5dba9fb06"
+    },
+    {
+      "url": "https://api.github.com/repos/EstebanPdN/twilight-princess-3d/readme",
+      "accept": "application/vnd.github.raw+json",
+      "file": "3ds/romfs/reader-core/28127f8d1673023644e7d2c91cbe5629ba296a96aa6fb1abf9eb00a0d7d9f90f",
+      "bytes": 12962,
+      "sha256": "3416d489bc42f41f357101933420eb68f17a2ded22ebb9baa22c03ff97fbce6b"
+    },
+    {
+      "url": "https://api.github.com/repos/EstebanPdN/twilight-princess-3d/releases?per_page=12",
+      "accept": "application/vnd.github+json",
+      "file": "3ds/romfs/reader-core/efefd2b46aa2ab0aef3a38d0767ca1b82f64981aa88d2e5574116d37f8e3b17b",
+      "bytes": 60092,
+      "sha256": "0bd27fb8de7add9691f2aaf968fd2f5a1f1ff7faca11bda9a4ca3a71fa07aae5"
+    },
+    {
+      "url": "https://api.github.com/repos/EstebanPdN/twilight-princess-3d/commits?per_page=10",
+      "accept": "application/vnd.github+json",
+      "file": "3ds/romfs/reader-core/5ac8a57ee7ee82a92be3e54db0b46cfdef732b7bea5a006268da252f414f96a7",
+      "bytes": 36299,
+      "sha256": "b1814300c242dad789acb4b6de061381148b891fde0c0ee80f7481c702410420"
     }
   ]
 }

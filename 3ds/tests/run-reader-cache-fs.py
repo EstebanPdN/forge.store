@@ -26,6 +26,18 @@ int main(void){
  fail_promotion=1;assert(!reader_cache_save("cache",103,"broken",6,100));
  p=reader_cache_load("cache",104,60,100,&n);assert(p&&n==3&&!strcmp(p,"new"));free(p);
  assert(access("cache.tmp",F_OK)!=0);assert(access("cache.bak",F_OK)!=0);
+ unsigned char zip[128],head[20]={0};uLongf z=sizeof zip;
+ const char *text="compressed page"; const unsigned len=strlen(text);
+ assert(compress2(zip,&z,(const unsigned char *)text,len,9)==Z_OK);
+ memcpy(head,"FGZ2",4);put(head+4,100,8);put(head+12,len,4);put(head+16,crc32(0,(const unsigned char*)text,len),4);
+ for(int mode=0;mode<6;mode++){
+  FILE *f=fopen("page","wb");assert(f);put(head+12,mode==2?len-1:mode==3?len+1:len,4);
+  if(mode==5)head[16]^=1;
+  fwrite(head,1,20,f);fwrite(zip,1,mode==1?z-1:z,f);if(mode==4)fputc(1,f);fclose(f);
+  p=reader_cache_load("page",101,60,100,&n);
+  if(!mode)assert(p&&n==len&&!strcmp(p,text));else assert(!p&&!n);free(p);
+ }
+ puts("PASS: compressed pages, truncation, length, trailing bytes and CRC");
  puts("PASS: FAT cache replacement and failed-promotion recovery preserve the last complete response; ASan/UBSan");
 }
 '''

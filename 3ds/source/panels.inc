@@ -318,6 +318,7 @@ static void dl_build(void) {
 }
 static const char *package_label(void) {
     switch (PKG.state) {
+    case MEDIA_DEFERRED: return T("action.download");
     case MEDIA_QUEUED: return T("status.queued");
     case MEDIA_DOWNLOADING: return T("status.downloading");
     case MEDIA_VERIFYING: return T("media.packageVerifying");

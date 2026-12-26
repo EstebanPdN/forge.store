@@ -1,6 +1,8 @@
 #pragma once
 #include "common.h"
 #include <curl/curl.h>
+// Main thread, before any worker can use curl.
+void network_prepare(void);
 void network_options(CURL *curl);
 void network_error(char *out, size_t size, const char *error);
 // A completed request is transferred to the caller; only one reader request at a time.

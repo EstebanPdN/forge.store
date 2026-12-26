@@ -25,6 +25,7 @@
 #include "store_update.h"
 #include "update_icon.h"
 #include "github_prefetch.h"
+#include "network.h"
 #include "forge_mode.h"
 
 #define BOOT_FADE 0.7f  // black -> background, before the intro starts
@@ -654,7 +655,7 @@ static void update_screen(bool top) {
         case UPDATE_DOWNLOADING:key="update.downloading";break;
         case UPDATE_INSTALLING:key="update.installing";break;
         case UPDATE_DONE:key="update.done";break;
-        case UPDATE_FAILED:key="update.failed";break;
+        case UPDATE_FAILED:key="update.failureExit";break;
         case UPDATE_AVAILABLE:case UPDATE_DECLINED:key="update.available";break;
         default:key="update.checking";break;
     }
@@ -706,15 +707,17 @@ static void update_boot(void){
     if(update_settled<0)update_settled=NOW;
     if(NOW<update_settled+1.5f)return;
     if(state==UPDATE_DONE){if(update_fixture<0)store_update_restart();quit_req=true;return;}
+    if(state==UPDATE_FAILED){quit_req=true;return;}
     if(update_midsession){update_gate=false;update_midsession=false;return;}  // back to the store
     update_gate=false;preload_gate=true;preload_started=osGetTime();
     catalog_request_banners();
 }
-// An accepted update takes the screens: its download, installation and restart.
+// A decision takes over both screens, even if the worker finished between frames.
 static void update_follow(void){
     if(update_gate||update_fixture>=0)return;
     StoreUpdateState state=store_update_state();
-    if(state!=UPDATE_DOWNLOADING&&state!=UPDATE_INSTALLING)return;
+    if(state!=UPDATE_DOWNLOADING && state!=UPDATE_INSTALLING && state!=UPDATE_DONE &&
+       state!=UPDATE_DECLINED && state!=UPDATE_FAILED)return;
     update_gate=update_midsession=true;update_gate_started=NOW-1;update_seen=(StoreUpdateState)-1;
     update_settled=-1;update_progress_from=update_progress_to=0;update_animation.initialized=false;
 }
@@ -810,6 +813,7 @@ int main(int argc, char **argv) {
     if(!path_exists("sdmc:/3ds/dspfirm.cdc")){char err[128];dsp_dump(err,sizeof err);}
     audio_init();
     audio_load_rest();
+    network_prepare();
     install_init();
     forge_mode_init();
     scenes_init(BOOT_FADE);

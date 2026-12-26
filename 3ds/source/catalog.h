@@ -17,7 +17,8 @@ typedef struct {
     int year, progress, stars, icon;
     u32 color;
     bool universal, dev, needs_rom, needs_data, stereo, old_ok, pixel_icon;
-    bool featured, has_stars, old_experimental, retired;
+    bool featured, has_stars, has_downloads, old_experimental, retired;
+    json_int_t downloads; // Main-thread snapshot. Zero is distinct from unavailable.
     Sheet bg, fg;
     size_t banner_bytes;
     unsigned banner_used;
