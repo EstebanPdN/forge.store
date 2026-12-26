@@ -3941,7 +3941,7 @@
       "status": "released",
       "repo": "alberdura/Celeste3DS-releases",
       "sourceUrl": "https://github.com/alberdura/Celeste3DS-releases",
-      "stars": 64,
+      "stars": 65,
       "icon": "assets/community/celeste3ds/icon.webp",
       "banner": {
         "gradient": [
@@ -5053,7 +5053,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 165,
+      "stars": 168,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -7457,7 +7457,7 @@
       "color": "#6a3fb5",
       "status": "released",
       "repo": "mgba-emu/mgba",
-      "stars": 7739,
+      "stars": 7740,
       "license": "MPL-2.0",
       "icon": "assets/community/mgba/icon.webp",
       "banner": {
@@ -8127,7 +8127,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14914,
+      "stars": 14915,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8664,7 +8664,7 @@
           }
         ]
       },
-      "stars": 316,
+      "stars": 317,
       "origin": {
         "platform": "3DS"
       },
