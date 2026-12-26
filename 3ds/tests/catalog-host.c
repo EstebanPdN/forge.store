@@ -190,7 +190,16 @@ static void search_and_releases(void) {
     const char *ids[]={"alttp","minish","mk64","doom","starwing"};
     for(int i=0;i<5;i++)same(out[i]->id,ids[i]);
     CHECK(catalog_search("",out,2)==2);CHECK(catalog_search("x",out,-1)==0);CHECK(catalog_filter("all",out,-1)==0);
-    CHECK(catalog_search("  ZÉLDA  ",out,512)>0);same(out[0]->id,"alttp");
+    // Several Zelda titles tie on search score and are ordered by release date.
+    int zelda=catalog_search("  ZÉLDA  ",out,512);
+    bool found_alttp=false,found_tp=false;
+    for(int i=0;i<zelda;i++) {
+        found_alttp |= !strcmp(out[i]->id,"alttp");
+        found_tp |= !strcmp(out[i]->id,"dusklight");
+    }
+    CHECK(found_alttp && found_tp);
+    CHECK(catalog_search("Twilight Princess",out,512)>0);
+    same(out[0]->id,"dusklight");
     char *a=search_normalize("ÉCOLE JOÃO ПрИВЕТ が 한글"),*b=search_normalize(" école joão привет が 한글 ");same(a,b);free(a);free(b);
     App x={.id="release",.j=J("{\"releases\":{\"stable\":{\"tag\":\"v1\",\"date\":\"2026-01-01\"},\"experimental\":{\"tag\":\"v2\",\"date\":\"2026-02-01\"}},\"install\":{\"3dsx\":[{\"type\":\"downloadUrl\",\"size\":100},null,{}, {\"type\":\"downloadUrl\",\"size\":-5}]}}")};
     CHECK(app_has_channel_choice(&x));CHECK(app_has_experimental(&x));CHECK(app_release_experimental(&x,app_release(&x,true)));

@@ -145,18 +145,24 @@ static void ports(const char *catalog) {
     assert(!scan_at(req));
     put(data, 64, 0, "x");
     FOUND(req, data); gone(data);
-    // The beta packs have specific headers. Sparse files stand in for the disc data.
+    // The converted game files have specific headers. Sparse files stand in for the disc data.
     struct { const char *id, *folder, *file, *header; off_t size; } packs[] = {
         {"worms", "/3ds/worms3ds", "/3ds/worms3ds/assets.worms", "WORMSPK1", 1048237800},
-        {"dusklight", "/3ds/DuskLight", "/3ds/DuskLight/zelda.twilight", "DLTWPK01", 1048725866}
+        {"dusklight", "/3ds/zeldatp", "/3ds/zeldatp/data.twilight", "DUSKDATA", 1048576}
     };
     for (unsigned i=0; i<sizeof packs/sizeof *packs; i++) {
-        req=requirement(root,packs[i].id);
+        req = requirement(root, packs[i].id);
+        const char *path = json_string_value(json_object_get(req, "path"));
+        assert(path && !strcmp(path, packs[i].file));
         dirs(packs[i].folder);
-        put(packs[i].file,64,0,packs[i].header);
+        // Renaming a beta DuskLight pack must not make it usable by the stable port.
+        put(packs[i].file, 64, 0, "DLTWPK01");
+        assert(!truncate(at_root(packs[i].file), packs[i].size));
         assert(!scan_at(req));
-        assert(!truncate(at_root(packs[i].file),packs[i].size));
-        FOUND(req,packs[i].file);
+        put(packs[i].file, 64, 0, packs[i].header);
+        assert(!scan_at(req));
+        assert(!truncate(at_root(packs[i].file), packs[i].size));
+        FOUND(req, packs[i].file);
         gone(packs[i].file);
     }
     put("/3ds/butterscotch/data.win", 64, 0, "x");                 // Butterscotch lists folders only

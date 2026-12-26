@@ -5217,14 +5217,14 @@
             "ja": "data.twilight (GameCube USA / PAL Rev 0)"
           },
           "help": {
-            "es": "En un Mac con Apple silicon, crea data.twilight con Forge 3DS Converter 2.0 o posterior a partir de tu disco USA o europeo y cópialo a /3ds/zeldatp/. El europeo trae cinco idiomas.",
-            "en": "On a Mac with Apple silicon, make data.twilight from your USA or European disc with Forge 3DS Converter 2.0 or later, then copy it to /3ds/zeldatp/. The European disc has five languages.",
-            "pt": "Em um Mac com Apple silicon, crie data.twilight a partir do seu disco USA ou europeu com o Forge 3DS Converter 2.0 ou posterior e copie para /3ds/zeldatp/. O europeu traz cinco idiomas.",
-            "it": "Su un Mac con Apple silicon, crea data.twilight dal tuo disco USA o europeo con Forge 3DS Converter 2.0 o successivo e copialo in /3ds/zeldatp/. Quello europeo ha cinque lingue.",
-            "fr": "Sur un Mac avec Apple silicon, crée data.twilight à partir de ton disque USA ou européen avec Forge 3DS Converter 2.0 ou plus récent, puis copie-le dans /3ds/zeldatp/. Le disque européen a cinq langues.",
-            "de": "Erstelle auf einem Mac mit Apple silicon data.twilight aus deiner US- oder europäischen Disc mit Forge 3DS Converter 2.0 oder neuer und kopiere sie nach /3ds/zeldatp/. Die europäische hat fünf Sprachen.",
-            "ru": "На Mac с Apple silicon создайте data.twilight из своего диска USA или европейского диска с помощью Forge 3DS Converter 2.0 или новее и скопируйте его в /3ds/zeldatp/. На европейском диске пять языков.",
-            "ja": "Apple silicon搭載MacでForge 3DS Converter 2.0以降を使い、北米版または欧州版ディスクからdata.twilightを作成して、/3ds/zeldatp/にコピーしてください。欧州版は5言語対応です。"
+            "es": "Usa Forge 3DS Converter en Windows, macOS o Linux con tu disco de EE. UU. o Europa. Copia data.twilight a /3ds/zeldatp/. El disco europeo incluye cinco idiomas.",
+            "en": "Use Forge 3DS Converter on Windows, macOS or Linux with your US or European disc. Copy data.twilight to /3ds/zeldatp/. The European disc includes five languages.",
+            "pt": "Use o Forge 3DS Converter no Windows, macOS ou Linux com seu disco americano ou europeu. Copie data.twilight para /3ds/zeldatp/. O disco europeu inclui cinco idiomas.",
+            "it": "Usa Forge 3DS Converter su Windows, macOS o Linux con il disco americano o europeo. Copia data.twilight in /3ds/zeldatp/. Il disco europeo include cinque lingue.",
+            "fr": "Utilise Forge 3DS Converter sous Windows, macOS ou Linux avec ton disque américain ou européen. Copie data.twilight dans /3ds/zeldatp/. Le disque européen propose cinq langues.",
+            "de": "Wandle deine US- oder Europa-Disc mit Forge 3DS Converter unter Windows, macOS oder Linux um. Kopiere data.twilight nach /3ds/zeldatp/. Die europäische Disc enthält fünf Sprachen.",
+            "ru": "Используйте Forge 3DS Converter в Windows, macOS или Linux с американским или европейским диском. Скопируйте data.twilight в /3ds/zeldatp/. На европейском диске пять языков.",
+            "ja": "Windows、macOS、LinuxのいずれかでForge 3DS Converterを使い、北米版または欧州版のディスクを変換します。data.twilightを/3ds/zeldatp/にコピーしてください。欧州版は5言語に対応しています。"
           },
           "detect": [
             {
