@@ -158,7 +158,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-alttp-3ds",
       "page": "https://estebanpdn.github.io/a-link-to-the-past.html",
-      "stars": 841,
+      "stars": 842,
       "icon": "assets/ports/alttp/icon.webp",
       "banner": {
         "bg": "assets/ports/alttp/art.webp",
@@ -3644,7 +3644,7 @@
       "status": "released",
       "repo": "EstebanPdN/sm64ds-3ds",
       "page": "https://estebanpdn.github.io/super-mario-64-ds.html",
-      "stars": 61,
+      "stars": 60,
       "icon": "assets/ports/sm64ds/icon.webp",
       "banner": {
         "bg": "assets/ports/sm64ds/art.webp",
@@ -3941,7 +3941,7 @@
       "status": "released",
       "repo": "alberdura/Celeste3DS-releases",
       "sourceUrl": "https://github.com/alberdura/Celeste3DS-releases",
-      "stars": 63,
+      "stars": 64,
       "icon": "assets/community/celeste3ds/icon.webp",
       "banner": {
         "gradient": [
@@ -4111,7 +4111,7 @@
       "status": "released",
       "repo": "platonovns/sh-3ds",
       "sourceUrl": "https://github.com/platonovns/sh-3ds",
-      "stars": 24,
+      "stars": 25,
       "icon": "assets/community/silenthill/icon.webp",
       "banner": {
         "gradient": [
@@ -4264,7 +4264,7 @@
             }
           },
           "publishedAt": "2026-12-25T18:30:07Z",
-          "assetUpdated": "2026-12-25T18:29:54Z",
+          "assetUpdated": "2026-12-26T14:59:58Z",
           "notes": {
             "es": [
               "Consulta el historial completo en GitHub."
@@ -5053,7 +5053,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 156,
+      "stars": 158,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -7457,7 +7457,7 @@
       "color": "#6a3fb5",
       "status": "released",
       "repo": "mgba-emu/mgba",
-      "stars": 7734,
+      "stars": 7739,
       "license": "MPL-2.0",
       "icon": "assets/community/mgba/icon.webp",
       "banner": {
@@ -7642,16 +7642,7 @@
       "sourceUrl": "https://github.com/mgba-emu/mgba",
       "verifiedAt": "2026-11-12",
       "releasePinned": true,
-      "pixelIcon": false,
-      "detect": {
-        "ids": [
-          6686
-        ],
-        "files": [
-          "%3DSX%/mgba.3dsx"
-        ],
-        "uu": "mGBA"
-      }
+      "pixelIcon": false
     },
     {
       "id": "psx3d",
@@ -8127,7 +8118,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14913,
+      "stars": 14914,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8490,7 +8481,6 @@
           868562
         ],
         "files": [
-          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -8665,7 +8655,7 @@
           }
         ]
       },
-      "stars": 314,
+      "stars": 315,
       "origin": {
         "platform": "3DS"
       },
@@ -8854,7 +8844,7 @@
           }
         ]
       },
-      "stars": 1370,
+      "stars": 1369,
       "origin": {
         "platform": "3DS"
       },
