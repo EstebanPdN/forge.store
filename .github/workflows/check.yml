@@ -13,6 +13,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 tools/check-repository.py
+      - run: python3 -m unittest discover -s tools -p test_public_build.py
       - run: python3 -m compileall -q tools 3ds/tools 3ds/tests
       - name: Install native test dependencies
         run: |

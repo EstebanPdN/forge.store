@@ -58,7 +58,10 @@ restart and interrupted-write recovery still require physical-console qualificat
 4. Attach `update.json` to the GitHub release alongside the versioned CIA and 3DSX.
    Publish generated metadata and binaries with the matching source. Repository checks
    reject disagreement between the compact update record and the full build manifest.
-5. Verify the anonymous download URLs and the startup check against the published record.
+5. Run `python3 tools/public_build.py /path/to/release` on the versioned files
+   before publishing and again on a fresh download. It compares both installers,
+   `SHA256SUMS.txt` and `update.json` with the reviewed build in this checkout.
+6. Verify the anonymous download URLs and the startup check against the published record.
 
 Old builds that predate this updater need one manual CIA/3DSX installation to gain it.
 

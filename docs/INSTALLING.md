@@ -11,17 +11,17 @@
 ## Install the CIA (recommended)
 
 1. Open **FBI → Remote Install → Scan QR Code**.
-2. Scan the QR code in the [README](../README.md#download-and-installation). It downloads the CIA from the v1.7 release.
+2. Scan the QR code in the [README](../README.md#download-and-installation). It downloads the same v1.7 CIA as the link below.
 3. Confirm the installation and return to the HOME Menu. **forge.store** appears with its
    own banner.
 
-You can also download [forge-store.cia](https://github.com/EstebanPdN/forge.store/releases/download/v1.7/forge-store-v1.7.cia),
-check it against [SHA256SUMS.txt](https://github.com/EstebanPdN/forge.store/releases/download/v1.7/SHA256SUMS.txt), copy it to the SD card and install it
+You can also download [forge-store.cia](https://raw.githubusercontent.com/EstebanPdN/forge.store/41d7309737fafdaecea98ee21faa2823eb0af739/builds/3ds/forge-store.cia),
+check it against [SHA256SUMS](https://raw.githubusercontent.com/EstebanPdN/forge.store/41d7309737fafdaecea98ee21faa2823eb0af739/builds/3ds/SHA256SUMS), copy it to the SD card and install it
 from FBI. The CIA identity never changes: product `CTR-H-FRGS`, unique ID `0xF0F5E`.
 
 ## Install the 3DSX
 
-Copy [forge-store.3dsx](https://github.com/EstebanPdN/forge.store/releases/download/v1.7/forge-store-v1.7.3dsx)
+Copy [forge-store.3dsx](https://raw.githubusercontent.com/EstebanPdN/forge.store/41d7309737fafdaecea98ee21faa2823eb0af739/builds/3ds/forge-store.3dsx)
 as `sdmc:/3ds/forge-store/forge-store.3dsx` and open it from the Homebrew Launcher.
 
 ## First start
@@ -40,14 +40,12 @@ Updating the store never requires deleting that directory.
 
 ## Updating
 
-Every launch checks for a newer store build before the introduction. When one is found,
-the touch screen shows its version:
+The v1.7 build linked here checks for updates in the background at launch.
+Press **B** or choose **Not now** to stay on this build. The prompt closes and
+the store keeps running. The next launch checks again.
 
-- **Yes** downloads, verifies and installs it, then restarts the store.
-- **No** fades to black and closes the store.
-
-If the check cannot reach GitHub, the store continues normally. Builds older than the
-updater need one manual update first. Details are in [Updates and cache](UPDATES-AND-CACHE.md).
+You can also check manually in **Settings → Check for updates**.
+See [Updates and cache](UPDATES-AND-CACHE.md).
 
 ## Controls
 

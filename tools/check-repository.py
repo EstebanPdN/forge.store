@@ -3,6 +3,7 @@
 from pathlib import Path
 import hashlib,json,re,subprocess,sys
 from urllib.parse import unquote
+from public_build import check_files
 ROOT=Path(__file__).resolve().parents[1]
 errors=[]
 def check(ok,reason):
@@ -79,11 +80,11 @@ if build.exists():
     check(info.get('store_build')==version,'Update manifest/build sequence differs')
     display_version=re.search(r'#define STORE_VERSION "([^"]+)"',(ROOT/'3ds/source/store_version.h').read_text())[1]
     check(info.get('version')==display_version,'Update display version differs')
-    update=build.parent/'update.json'
-    check(update.exists() and json.loads(update.read_text())=={k:info[k] for k in ('store_build','version','files')},'Compact update manifest differs')
     check(not info['debug_dumps'] and not info['dump_upload'],'Public build has debug uploads/dumps')
-    for name,item in info['files'].items():
-        p=build.parent/name;check(p.exists() and p.stat().st_size==item['bytes'] and digest(p)==item['sha256'],f'Build checksum: {name}')
+    try:
+        check_files(build.parent, info)
+    except (OSError, ValueError, KeyError) as error:
+        errors.append(str(error))
     for name,sha in info['source_sha256'].items():check(digest(ROOT/name)==sha,f'Build/source mismatch: {name}')
     check(digest(ROOT/'3ds/romfs/media.json')==info['media_manifest_sha256'],'Build/media mismatch')
 else:check(False,'Public build manifest missing')
