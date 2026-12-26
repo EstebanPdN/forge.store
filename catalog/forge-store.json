@@ -5053,7 +5053,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 158,
+      "stars": 165,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -7642,7 +7642,16 @@
       "sourceUrl": "https://github.com/mgba-emu/mgba",
       "verifiedAt": "2026-11-12",
       "releasePinned": true,
-      "pixelIcon": false
+      "pixelIcon": false,
+      "detect": {
+        "ids": [
+          6686
+        ],
+        "files": [
+          "%3DSX%/mgba.3dsx"
+        ],
+        "uu": "mGBA"
+      }
     },
     {
       "id": "psx3d",
@@ -8655,7 +8664,7 @@
           }
         ]
       },
-      "stars": 315,
+      "stars": 316,
       "origin": {
         "platform": "3DS"
       },
@@ -9652,7 +9661,7 @@
           }
         ]
       },
-      "stars": 183,
+      "stars": 184,
       "origin": {
         "platform": "3DS"
       },
