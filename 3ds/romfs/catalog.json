@@ -158,7 +158,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-alttp-3ds",
       "page": "https://estebanpdn.github.io/a-link-to-the-past.html",
-      "stars": 843,
+      "stars": 842,
       "icon": "assets/ports/alttp/icon.webp",
       "banner": {
         "bg": "assets/ports/alttp/art.webp",
@@ -5053,7 +5053,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 176,
+      "stars": 179,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -7457,7 +7457,7 @@
       "color": "#6a3fb5",
       "status": "released",
       "repo": "mgba-emu/mgba",
-      "stars": 7745,
+      "stars": 7746,
       "license": "MPL-2.0",
       "icon": "assets/community/mgba/icon.webp",
       "banner": {
@@ -8127,7 +8127,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14920,
+      "stars": 14921,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8490,6 +8490,7 @@
           868562
         ],
         "files": [
+          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
