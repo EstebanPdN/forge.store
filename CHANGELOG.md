@@ -2,62 +2,47 @@
 
 ## forge.store 2.0
 
-- See the total GitHub downloads for each of my ports on the home screen and in its details, just like on [Esteban’s Forge](https://estebanpdn.github.io/). The count includes all files from public releases and betas.
-- **Twilight Princess 3D v1.2** is in the catalog. Update from v1.0 or v1.1 and keep your save and `/3ds/zeldatp/data.twilight`. If you're coming from a DuskLight beta, follow the [game data guide](https://estebanpdn.github.io/twilight-princess-3d.html#install).
-- A fresh install downloads about **20.64 MB** of store resources by default, down from 45.39 MB in the previous test build. Artwork comes in small packs. After this upgrade, unchanged packs stay on your SD.
-- Open **Screens** to choose a trailer. You can see its size before downloading it, watch it again offline and skip forward or back. Universal-DB artwork downloads when you enable the catalog.
-- Interrupted transfers can resume. If GitHub is busy, the store retries while other downloads continue. Open a game page to check GitHub for newer releases.
-- Improved installation recovery, low-memory downloads on Old 3DS and detection of games installed with FBI.
+- GitHub download counts for my ports.
+- Twilight Princess 3D v1.2 is now available.
+- Store resources reduced from 45.39 MB to 20.64 MB.
+- On-demand trailers with offline playback.
+- Improved downloads, resume, installation recovery and Old 3DS memory usage.
+- Improved detection of games installed through FBI.
 
 ## forge.store 1.8
 
-- DuskLight became Twilight Princess 3D. The stable release uses a single data.twilight file made with Forge 3DS Converter 2.0 or later.
-
-## forge.store 1.7.1
-
-- Fixed the New 3DS restriction that blocked Starwing (Star Fox) v2.0 downloads on Old 3DS, Old 3DS XL and 2DS.
-- When a new version of forge.store is available, choose Update to continue or Exit to close the store.
+- DuskLight is now Twilight Princess 3D v1.0, the first stable release.
+- New icon, logo and screenshots.
+- The European disc supports five languages.
+- The game data is now one file, `data.twilight`. Use [Forge 3DS Converter 2.0](https://github.com/EstebanPdN/forge-3ds-converter/releases/tag/v2.0) or later.
+- Older catalogs no longer bring back beta installation steps.
+- Fixed Starwing downloads on Old 3DS, Old 3DS XL and 2DS.
+- When a store update is available, choose Update or Exit.
 
 ## forge.store 1.7
 
-- Game files already on the SD card are never downloaded again, even under another name, in another folder (such as /roms/) or in another revision the game accepts. Your files are never moved or renamed.
-- Starwing installs v2.0: it now runs on Old 3DS, Old 3DS XL and 2DS, with improved stereoscopic 3D.
-- In Forge Mode, choose whether to download a game with its files or only the CIA (or 3DSX), for example to update just the app.
-- Game pages show the year first: “1993 · SNES → 3DS”.
-- The download tip now reads “Enable Download mode to increase speed”.
-
-## forge.store 1.6.4
-
-- Silent Hill installs v0.9.5 and now runs on Old 3DS too, with the original camera. Start with the 30 FPS limit. On New 3DS it adds stereoscopic 3D and three new cameras.
-- New releases of a port reach the store even when the file names use capital letters and the tag doesn't. That is why Silent Hill stayed on v0.9.1.1.
-
-## forge.store 1.6.3
-
-- GitHub stars refresh in the background when you open the store and every 30 minutes. The last counts stay on your SD card for offline use.
-- Open checks the SD card again before starting a game. If a required file is missing, the store shows where it goes. With Forge Mode enabled, you can download supported files again without reinstalling the game.
-- The white frames around game icons follow the corners at every size, including during installation.
-- DuskLight now installs beta-03, with a new touch interface on the lower screen and faster rendering. Your beta-02 files and saves still work.
-
-## forge.store 1.6.2
-
-- Super Mario 64 DS is now Super Mario 64 3DS, with its new logo, and installs v1.0, the first stable release. The game data is now one file, `data.sm64ds`, made with Forge 3DS Converter 1.6 or later.
-- Ports with many files, like Celeste, no longer fail with "Out of memory" while they unpack.
-- If the console runs out of RAM during an installation, the message now says it is RAM and not SD space.
-- The free space check no longer blocks an installation when the console doesn't answer how much space is left.
-
-## forge.store 1.6.1
-
-- Download mode updates the speed and its graph every second. The time left is the average of the whole download and changes every 5 seconds.
-- You can cancel a queued download right away, even while another one is still running.
-- If an installation was interrupted, the store finishes it at startup and says so instead of leaving the queue stuck. After three failed tries it sets it aside and the queue goes on.
-- Store resources no longer stop while a download only waits in the queue.
-- DuskLight (Twilight Princess) installs the new beta-02: much faster than beta-01.
+- Fixed store auto-update and port updates with mixed-case file names.
+- Game files already on your SD are reused. Forge Mode can also download just the CIA or 3DSX.
+- Missing files are shown before launch. You can download them again in Forge Mode.
+- Download mode refreshes speed every second and time left every 5 seconds. Updated the speed tip.
+- Queued downloads can be cancelled right away and no longer pause store resources.
+- Interrupted installations no longer leave the queue stuck.
+- Fixed SD space checks, low RAM messages and “Out of memory” when unpacking games like Celeste.
+- GitHub stars refresh on launch and every 30 minutes.
+- Fixed game icon borders. Game pages now show the year first.
+- Super Mario 64 DS is now Super Mario 64 3DS v1.0. Game data is now one file, `data.sm64ds`.
+- DuskLight Beta 02 improved performance. Beta 03 adds a new touchscreen UI and keeps your files and saves.
+- Silent Hill v0.9.5 runs on Old 3DS with the original camera. New 3DS adds stereoscopic 3D and new cameras.
+- Starwing v2.0 now runs on Old 3DS, Old 3DS XL and 2DS.
 
 ## forge.store 1.6
 
-- Downloads are much faster, especially on Old 3DS: big files come over several connections at once and the console does less work per byte.
-- Download mode: press Y while something downloads, or leave the console for a minute and it opens by itself. It shows the speed, the time left and the queue, and downloads run about 30 % faster.
-- Before a download starts, the store checks that everything fits on the SD card and tells you how much space is missing if it doesn't.
+- Much faster downloads, especially on Old 3DS.
+- Press Y to open Download mode or wait a minute.
+- Download mode shows speed, time left and the queue. Downloads are about 30% faster.
+- The store checks free SD space before downloading.
+- Downloads continue with the lid closed.
+- New update system.
 
 ## forge.store 1.5
 
