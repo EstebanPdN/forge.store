@@ -1620,7 +1620,7 @@
       "featured": true,
       "repo": "EstebanPdN/mario-kart-64-3ds",
       "page": "https://estebanpdn.github.io/mario-kart-64.html",
-      "stars": 273,
+      "stars": 274,
       "icon": "assets/ports/mk64/icon.webp",
       "banner": {
         "bg": "assets/ports/mk64/art.webp",
@@ -5053,7 +5053,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 181,
+      "stars": 185,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -7457,7 +7457,7 @@
       "color": "#6a3fb5",
       "status": "released",
       "repo": "mgba-emu/mgba",
-      "stars": 7746,
+      "stars": 7747,
       "license": "MPL-2.0",
       "icon": "assets/community/mgba/icon.webp",
       "banner": {
@@ -8127,7 +8127,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14922,
+      "stars": 14924,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8490,7 +8490,6 @@
           868562
         ],
         "files": [
-          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -8665,7 +8664,7 @@
           }
         ]
       },
-      "stars": 318,
+      "stars": 319,
       "origin": {
         "platform": "3DS"
       },
@@ -8854,7 +8853,7 @@
           }
         ]
       },
-      "stars": 1371,
+      "stars": 1372,
       "origin": {
         "platform": "3DS"
       },
