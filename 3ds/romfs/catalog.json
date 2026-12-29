@@ -1016,7 +1016,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-tmc-3ds",
       "page": "https://estebanpdn.github.io/the-minish-cap.html",
-      "stars": 890,
+      "stars": 892,
       "icon": "assets/ports/minish/icon.webp",
       "banner": {
         "bg": "assets/ports/minish/art-home.webp",
@@ -5053,7 +5053,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 192,
+      "stars": 193,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -5419,7 +5419,7 @@
       "color": "#3a2a6e",
       "status": "released",
       "repo": "SecondaryLifer/StarHaven",
-      "stars": 146,
+      "stars": 147,
       "icon": "assets/community/starhaven/icon.webp",
       "banner": {
         "fx": "sparkles",
@@ -7457,7 +7457,7 @@
       "color": "#6a3fb5",
       "status": "released",
       "repo": "mgba-emu/mgba",
-      "stars": 7752,
+      "stars": 7756,
       "license": "MPL-2.0",
       "icon": "assets/community/mgba/icon.webp",
       "banner": {
@@ -8127,7 +8127,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14925,
+      "stars": 14926,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8151,7 +8151,7 @@
       "color": "#2bb3a3",
       "status": "released",
       "repo": "BernardoGiordano/Checkpoint",
-      "stars": 3168,
+      "stars": 3167,
       "license": "GPL-3.0",
       "icon": "assets/community/checkpoint/icon.webp",
       "banner": {
@@ -8490,6 +8490,7 @@
           868562
         ],
         "files": [
+          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -8853,7 +8854,7 @@
           }
         ]
       },
-      "stars": 1372,
+      "stars": 1371,
       "origin": {
         "platform": "3DS"
       },
@@ -9013,7 +9014,7 @@
       "color": "#ff7aa8",
       "status": "released",
       "repo": "astronautlevel2/Anemone3DS",
-      "stars": 1198,
+      "stars": 1197,
       "license": "GPL-3.0",
       "icon": "assets/community/anemone/icon.webp",
       "banner": {
@@ -9800,7 +9801,7 @@
           }
         ]
       },
-      "stars": 193,
+      "stars": 192,
       "origin": {
         "platform": "3DS"
       },
@@ -9940,7 +9941,7 @@
           }
         ]
       },
-      "stars": 1759,
+      "stars": 1758,
       "origin": {
         "platform": "3DS"
       },
