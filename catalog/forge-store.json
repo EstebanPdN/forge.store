@@ -1016,7 +1016,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-tmc-3ds",
       "page": "https://estebanpdn.github.io/the-minish-cap.html",
-      "stars": 899,
+      "stars": 900,
       "icon": "assets/ports/minish/icon.webp",
       "banner": {
         "bg": "assets/ports/minish/art-home.webp",
@@ -4111,7 +4111,7 @@
       "status": "released",
       "repo": "platonovns/sh-3ds",
       "sourceUrl": "https://github.com/platonovns/sh-3ds",
-      "stars": 27,
+      "stars": 28,
       "icon": "assets/community/silenthill/icon.webp",
       "banner": {
         "gradient": [
@@ -5053,7 +5053,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 209,
+      "stars": 211,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -8127,7 +8127,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14941,
+      "stars": 14942,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8490,7 +8490,6 @@
           868562
         ],
         "files": [
-          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -8665,7 +8664,7 @@
           }
         ]
       },
-      "stars": 320,
+      "stars": 321,
       "origin": {
         "platform": "3DS"
       },
@@ -9662,7 +9661,7 @@
           }
         ]
       },
-      "stars": 186,
+      "stars": 187,
       "origin": {
         "platform": "3DS"
       },
