@@ -5053,7 +5053,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 203,
+      "stars": 205,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -7457,7 +7457,7 @@
       "color": "#6a3fb5",
       "status": "released",
       "repo": "mgba-emu/mgba",
-      "stars": 7762,
+      "stars": 7764,
       "license": "MPL-2.0",
       "icon": "assets/community/mgba/icon.webp",
       "banner": {
@@ -8127,7 +8127,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14934,
+      "stars": 14937,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8480,7 +8480,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 289,
+      "stars": 290,
       "origin": {
         "platform": "3DS"
       },
@@ -8490,6 +8490,7 @@
           868562
         ],
         "files": [
+          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -8664,7 +8665,7 @@
           }
         ]
       },
-      "stars": 319,
+      "stars": 320,
       "origin": {
         "platform": "3DS"
       },
@@ -8853,7 +8854,7 @@
           }
         ]
       },
-      "stars": 1371,
+      "stars": 1373,
       "origin": {
         "platform": "3DS"
       },
@@ -9013,7 +9014,7 @@
       "color": "#ff7aa8",
       "status": "released",
       "repo": "astronautlevel2/Anemone3DS",
-      "stars": 1197,
+      "stars": 1198,
       "license": "GPL-3.0",
       "icon": "assets/community/anemone/icon.webp",
       "banner": {
@@ -9300,7 +9301,7 @@
           }
         ]
       },
-      "stars": 507,
+      "stars": 508,
       "origin": {
         "platform": "3DS"
       },
@@ -9940,7 +9941,7 @@
           }
         ]
       },
-      "stars": 1759,
+      "stars": 1760,
       "origin": {
         "platform": "3DS"
       },
