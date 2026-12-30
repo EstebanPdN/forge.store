@@ -2391,7 +2391,7 @@
       "status": "released",
       "repo": "EstebanPdN/legend-of-doom-3ds",
       "page": "https://estebanpdn.github.io/legend-of-doom.html",
-      "stars": 44,
+      "stars": 45,
       "icon": "assets/ports/doom/icon.webp",
       "banner": {
         "bg": "assets/ports/doom/art.webp",
@@ -4111,7 +4111,7 @@
       "status": "released",
       "repo": "platonovns/sh-3ds",
       "sourceUrl": "https://github.com/platonovns/sh-3ds",
-      "stars": 26,
+      "stars": 27,
       "icon": "assets/community/silenthill/icon.webp",
       "banner": {
         "gradient": [
@@ -5053,7 +5053,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 205,
+      "stars": 209,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -5419,7 +5419,7 @@
       "color": "#3a2a6e",
       "status": "released",
       "repo": "SecondaryLifer/StarHaven",
-      "stars": 148,
+      "stars": 149,
       "icon": "assets/community/starhaven/icon.webp",
       "banner": {
         "fx": "sparkles",
@@ -7457,7 +7457,7 @@
       "color": "#6a3fb5",
       "status": "released",
       "repo": "mgba-emu/mgba",
-      "stars": 7764,
+      "stars": 7765,
       "license": "MPL-2.0",
       "icon": "assets/community/mgba/icon.webp",
       "banner": {
@@ -8127,7 +8127,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14937,
+      "stars": 14941,
       "origin": {
         "platform": "Multi-system"
       },
