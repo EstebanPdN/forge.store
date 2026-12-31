@@ -139,6 +139,10 @@ ROMs, memory dumps or personal SD contents to a public report.
 - The Nintendo 3DS homebrew community — tools, documentation and testing.
 - EstebanPdN — store design, native application and catalog, with help from Codex and Claude Code.
 
+## Use of AI
+
+Everyone has explicit permission to let AI tools and agents access, clone and index this repository. You may provide EstebanPdN’s original code and documentation in this repository to any AI system for context, training or fine-tuning. You may also use AI to adapt and reuse those contributions in new projects, including commercial ones, without asking for further permission. Follow the licenses that apply to the code you use and keep all required notices. This permission excludes game data, game images and other third-party materials.
+
 ## License and legal notice
 
 [Rights and licenses](LICENSE.md) are component-specific. Third-party software keeps its
