@@ -158,7 +158,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-alttp-3ds",
       "page": "https://estebanpdn.github.io/a-link-to-the-past.html",
-      "stars": 852,
+      "stars": 855,
       "icon": "assets/ports/alttp/icon.webp",
       "banner": {
         "bg": "assets/ports/alttp/art.webp",
@@ -1596,11 +1596,7 @@
       "detect": {
         "ids": [
           369197
-        ],
-        "files": [
-          "%3DSX%/tmc-3ds-v2.2.3dsx"
-        ],
-        "uu": "zelda-tmc-3ds"
+        ]
       },
       "downloadCount": 138935
     },
@@ -1620,7 +1616,7 @@
       "featured": true,
       "repo": "EstebanPdN/mario-kart-64-3ds",
       "page": "https://estebanpdn.github.io/mario-kart-64.html",
-      "stars": 277,
+      "stars": 278,
       "icon": "assets/ports/mk64/icon.webp",
       "banner": {
         "bg": "assets/ports/mk64/art.webp",
@@ -3941,7 +3937,7 @@
       "status": "released",
       "repo": "alberdura/Celeste3DS-releases",
       "sourceUrl": "https://github.com/alberdura/Celeste3DS-releases",
-      "stars": 68,
+      "stars": 70,
       "icon": "assets/community/celeste3ds/icon.webp",
       "banner": {
         "gradient": [
@@ -4045,24 +4041,24 @@
       },
       "releases": {
         "stable": {
-          "tag": "v1.5.7",
-          "date": "2026-12-17",
+          "tag": "v1.6",
+          "date": "2026-12-31",
           "assets": {
             "3dsx": {
               "name": "Celeste3DS.3dsx",
-              "size": 2103744,
-              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.7/Celeste3DS.3dsx",
-              "sha256": "2ec3a3bfb56c9c408c7da012e74b5b26accf28bca23ee62b1caa3fd24f68ca10"
+              "size": 2154216,
+              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.6/Celeste3DS.3dsx",
+              "sha256": "b0c7addd74b39e32689f0f4d2455e5f4062f0239349dd5f8904a74f870e903e4"
             },
             "cia": {
               "name": "Celeste3DS.cia",
-              "size": 1472960,
-              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.5.7/Celeste3DS.cia",
-              "sha256": "85a84ea7f25005b3963a80c1d38df08ec82973411bb993e2f5dd13048110b5ca"
+              "size": 1583552,
+              "url": "https://github.com/alberdura/Celeste3DS-releases/releases/download/v1.6/Celeste3DS.cia",
+              "sha256": "6d4007d96752947f6518329483462b03cd97f53d6115d9319b782671a8cd404f"
             }
           },
-          "publishedAt": "2026-12-17T13:46:49Z",
-          "assetUpdated": "2026-12-17T13:46:48Z",
+          "publishedAt": "2026-12-31T02:55:35Z",
+          "assetUpdated": "2026-12-31T02:55:34Z",
           "notes": {
             "es": [
               "Consulta el historial completo en GitHub."
@@ -5053,7 +5049,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 213,
+      "stars": 216,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -5419,7 +5415,7 @@
       "color": "#3a2a6e",
       "status": "released",
       "repo": "SecondaryLifer/StarHaven",
-      "stars": 150,
+      "stars": 151,
       "icon": "assets/community/starhaven/icon.webp",
       "banner": {
         "fx": "sparkles",
@@ -6834,8 +6830,10 @@
           1005134
         ],
         "files": [
+          "%3DSX%/Goemon64.3dsx",
           "/3ds/Goemon64/Goemon64.3dsx"
-        ]
+        ],
+        "uu": "Goemon 64: Recompiled 3D"
       }
     },
     {
@@ -8127,7 +8125,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14946,
+      "stars": 14948,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8151,7 +8149,7 @@
       "color": "#2bb3a3",
       "status": "released",
       "repo": "BernardoGiordano/Checkpoint",
-      "stars": 3167,
+      "stars": 3168,
       "license": "GPL-3.0",
       "icon": "assets/community/checkpoint/icon.webp",
       "banner": {
@@ -8782,19 +8780,19 @@
         },
         "experimental": {
           "tag": "git",
-          "date": "2026-12-01",
+          "date": "2026-12-31",
           "assets": {
             "cia": {
               "name": "Universal-Updater.cia",
               "size": 2479040,
               "url": "https://github.com/Universal-Team/Universal-Updater/releases/download/git/Universal-Updater.cia",
-              "sha256": "ebe44282cd959a8ced7e417a098e0c33eb93a7dd53893a61ae48932477823ba5"
+              "sha256": "ddd31a2b2fc68b42b2b1a4550e16f658f29bb73203fcc7c175b42dce67eea12f"
             },
             "3dsx": {
               "name": "Universal-Updater.3dsx",
-              "size": 3011180,
+              "size": 3012056,
               "url": "https://github.com/Universal-Team/Universal-Updater/releases/download/git/Universal-Updater.3dsx",
-              "sha256": "949d1358a535278ec2c7e75a8b4bc73812ca6235b5bd62a22e0796eb35e3b35d"
+              "sha256": "431aa28e5949c7654b3497e2b9cb29ccc64510dcf58e070377ad9b0dac4c2bcd"
             }
           },
           "notes": {
@@ -8823,8 +8821,8 @@
               "詳しい更新履歴はGitHubでご覧ください。"
             ]
           },
-          "assetUpdated": "2026-12-01T13:56:03Z",
-          "publishedAt": "2026-12-01T13:56:04Z",
+          "assetUpdated": "2026-12-31T07:10:20Z",
+          "publishedAt": "2026-12-31T07:10:21Z",
           "ciaTitle": "0004000004391700",
           "ciaVersion": 3137
         }
