@@ -158,7 +158,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-alttp-3ds",
       "page": "https://estebanpdn.github.io/a-link-to-the-past.html",
-      "stars": 856,
+      "stars": 857,
       "icon": "assets/ports/alttp/icon.webp",
       "banner": {
         "bg": "assets/ports/alttp/art.webp",
@@ -3640,7 +3640,7 @@
       "status": "released",
       "repo": "EstebanPdN/sm64ds-3ds",
       "page": "https://estebanpdn.github.io/super-mario-64-ds.html",
-      "stars": 65,
+      "stars": 66,
       "icon": "assets/ports/sm64ds/icon.webp",
       "banner": {
         "bg": "assets/ports/sm64ds/art.webp",
@@ -5049,7 +5049,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 221,
+      "stars": 225,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -5415,7 +5415,7 @@
       "color": "#3a2a6e",
       "status": "released",
       "repo": "SecondaryLifer/StarHaven",
-      "stars": 151,
+      "stars": 152,
       "icon": "assets/community/starhaven/icon.webp",
       "banner": {
         "fx": "sparkles",
@@ -8125,7 +8125,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14950,
+      "stars": 14951,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8662,7 +8662,7 @@
           }
         ]
       },
-      "stars": 321,
+      "stars": 322,
       "origin": {
         "platform": "3DS"
       },
