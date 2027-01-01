@@ -158,7 +158,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-alttp-3ds",
       "page": "https://estebanpdn.github.io/a-link-to-the-past.html",
-      "stars": 856,
+      "stars": 857,
       "icon": "assets/ports/alttp/icon.webp",
       "banner": {
         "bg": "assets/ports/alttp/art.webp",
@@ -1616,7 +1616,7 @@
       "featured": true,
       "repo": "EstebanPdN/mario-kart-64-3ds",
       "page": "https://estebanpdn.github.io/mario-kart-64.html",
-      "stars": 278,
+      "stars": 279,
       "icon": "assets/ports/mk64/icon.webp",
       "banner": {
         "bg": "assets/ports/mk64/art.webp",
@@ -5049,7 +5049,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 228,
+      "stars": 229,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -7455,7 +7455,7 @@
       "color": "#6a3fb5",
       "status": "released",
       "repo": "mgba-emu/mgba",
-      "stars": 7769,
+      "stars": 7770,
       "license": "MPL-2.0",
       "icon": "assets/community/mgba/icon.webp",
       "banner": {
@@ -8125,7 +8125,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14953,
+      "stars": 14956,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8488,6 +8488,7 @@
           868562
         ],
         "files": [
+          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -8780,19 +8781,19 @@
         },
         "experimental": {
           "tag": "git",
-          "date": "2026-12-31",
+          "date": "2027-01-01",
           "assets": {
             "cia": {
               "name": "Universal-Updater.cia",
               "size": 2479040,
               "url": "https://github.com/Universal-Team/Universal-Updater/releases/download/git/Universal-Updater.cia",
-              "sha256": "0444e7fa7cd28b1f1be87c6f6e0047bc90015f90d314e1ac6523bc034a3e82c1"
+              "sha256": "310c80aa22227d329a9868773243b1fcc1fe1a3c8ef4eb466490ea231e31dc4a"
             },
             "3dsx": {
               "name": "Universal-Updater.3dsx",
-              "size": 3013516,
+              "size": 3015512,
               "url": "https://github.com/Universal-Team/Universal-Updater/releases/download/git/Universal-Updater.3dsx",
-              "sha256": "7e09e9f881326c774ab628f488af5f7d5a66cd0e94aea52637e05c332e29d98b"
+              "sha256": "733e4e3e82f77ecf1998fe4153b1dc6e2bbd5630614caba8693f2167d6faa790"
             }
           },
           "notes": {
@@ -8821,8 +8822,8 @@
               "詳しい更新履歴はGitHubでご覧ください。"
             ]
           },
-          "assetUpdated": "2026-12-31T10:54:27Z",
-          "publishedAt": "2026-12-31T10:54:27Z",
+          "assetUpdated": "2027-01-01T05:05:57Z",
+          "publishedAt": "2027-01-01T05:05:58Z",
           "ciaTitle": "0004000004391700",
           "ciaVersion": 3137
         }
@@ -9938,7 +9939,7 @@
           }
         ]
       },
-      "stars": 1760,
+      "stars": 1761,
       "origin": {
         "platform": "3DS"
       },
