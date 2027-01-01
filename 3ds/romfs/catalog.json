@@ -158,7 +158,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-alttp-3ds",
       "page": "https://estebanpdn.github.io/a-link-to-the-past.html",
-      "stars": 857,
+      "stars": 858,
       "icon": "assets/ports/alttp/icon.webp",
       "banner": {
         "bg": "assets/ports/alttp/art.webp",
@@ -1016,7 +1016,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-tmc-3ds",
       "page": "https://estebanpdn.github.io/the-minish-cap.html",
-      "stars": 901,
+      "stars": 902,
       "icon": "assets/ports/minish/icon.webp",
       "banner": {
         "bg": "assets/ports/minish/art-home.webp",
@@ -4618,7 +4618,7 @@
         ]
       },
       "page": "https://estebanpdn.github.io/red-viper-color.html",
-      "stars": 10,
+      "stars": 11,
       "downloadCount": 2260
     },
     {
@@ -5049,7 +5049,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 229,
+      "stars": 233,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -8125,7 +8125,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14956,
+      "stars": 14958,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8488,7 +8488,6 @@
           868562
         ],
         "files": [
-          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -9660,7 +9659,7 @@
           }
         ]
       },
-      "stars": 187,
+      "stars": 188,
       "origin": {
         "platform": "3DS"
       },
