@@ -158,7 +158,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-alttp-3ds",
       "page": "https://estebanpdn.github.io/a-link-to-the-past.html",
-      "stars": 859,
+      "stars": 860,
       "icon": "assets/ports/alttp/icon.webp",
       "banner": {
         "bg": "assets/ports/alttp/art.webp",
@@ -1016,7 +1016,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-tmc-3ds",
       "page": "https://estebanpdn.github.io/the-minish-cap.html",
-      "stars": 904,
+      "stars": 906,
       "icon": "assets/ports/minish/icon.webp",
       "banner": {
         "bg": "assets/ports/minish/art-home.webp",
@@ -3937,7 +3937,7 @@
       "status": "released",
       "repo": "alberdura/Celeste3DS-releases",
       "sourceUrl": "https://github.com/alberdura/Celeste3DS-releases",
-      "stars": 72,
+      "stars": 73,
       "icon": "assets/community/celeste3ds/icon.webp",
       "banner": {
         "gradient": [
@@ -4107,7 +4107,7 @@
       "status": "released",
       "repo": "platonovns/sh-3ds",
       "sourceUrl": "https://github.com/platonovns/sh-3ds",
-      "stars": 30,
+      "stars": 31,
       "icon": "assets/community/silenthill/icon.webp",
       "banner": {
         "gradient": [
@@ -5049,7 +5049,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 234,
+      "stars": 235,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -6890,7 +6890,7 @@
       "icon": "assets/community/mkwii/icon.webp",
       "releases": {},
       "install": {},
-      "stars": 39,
+      "stars": 41,
       "origin": {
         "platform": "Wii",
         "year": 2008
@@ -7064,7 +7064,7 @@
           }
         ]
       },
-      "stars": 167,
+      "stars": 168,
       "origin": {
         "platform": "Android / iOS",
         "year": 2013
@@ -8125,7 +8125,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14960,
+      "stars": 14962,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8488,7 +8488,6 @@
           868562
         ],
         "files": [
-          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -8663,7 +8662,7 @@
           }
         ]
       },
-      "stars": 322,
+      "stars": 323,
       "origin": {
         "platform": "3DS"
       },
@@ -8781,19 +8780,19 @@
         },
         "experimental": {
           "tag": "git",
-          "date": "2027-01-01",
+          "date": "2027-01-02",
           "assets": {
             "cia": {
               "name": "Universal-Updater.cia",
-              "size": 2479040,
+              "size": 2483136,
               "url": "https://github.com/Universal-Team/Universal-Updater/releases/download/git/Universal-Updater.cia",
-              "sha256": "310c80aa22227d329a9868773243b1fcc1fe1a3c8ef4eb466490ea231e31dc4a"
+              "sha256": "6a6ed13e7c4adb993e0bd7ad8ec48b8145fd8126b990fbba7a660567ca3f6c44"
             },
             "3dsx": {
               "name": "Universal-Updater.3dsx",
-              "size": 3015512,
+              "size": 3015636,
               "url": "https://github.com/Universal-Team/Universal-Updater/releases/download/git/Universal-Updater.3dsx",
-              "sha256": "733e4e3e82f77ecf1998fe4153b1dc6e2bbd5630614caba8693f2167d6faa790"
+              "sha256": "e29edb80021abe51df78157dc2a2e56ed8f10801a0f14ca679aeb73c116cc137"
             }
           },
           "notes": {
@@ -8822,8 +8821,8 @@
               "詳しい更新履歴はGitHubでご覧ください。"
             ]
           },
-          "assetUpdated": "2027-01-01T05:05:57Z",
-          "publishedAt": "2027-01-01T05:05:58Z",
+          "assetUpdated": "2027-01-02T06:45:58Z",
+          "publishedAt": "2027-01-02T06:45:59Z",
           "ciaTitle": "0004000004391700",
           "ciaVersion": 3137
         }
@@ -8852,7 +8851,7 @@
           }
         ]
       },
-      "stars": 1374,
+      "stars": 1376,
       "origin": {
         "platform": "3DS"
       },
@@ -9299,7 +9298,7 @@
           }
         ]
       },
-      "stars": 508,
+      "stars": 509,
       "origin": {
         "platform": "3DS"
       },
