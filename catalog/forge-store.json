@@ -158,7 +158,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-alttp-3ds",
       "page": "https://estebanpdn.github.io/a-link-to-the-past.html",
-      "stars": 858,
+      "stars": 859,
       "icon": "assets/ports/alttp/icon.webp",
       "banner": {
         "bg": "assets/ports/alttp/art.webp",
@@ -1016,7 +1016,7 @@
       "featured": true,
       "repo": "EstebanPdN/zelda-tmc-3ds",
       "page": "https://estebanpdn.github.io/the-minish-cap.html",
-      "stars": 902,
+      "stars": 904,
       "icon": "assets/ports/minish/icon.webp",
       "banner": {
         "bg": "assets/ports/minish/art-home.webp",
@@ -1616,7 +1616,7 @@
       "featured": true,
       "repo": "EstebanPdN/mario-kart-64-3ds",
       "page": "https://estebanpdn.github.io/mario-kart-64.html",
-      "stars": 279,
+      "stars": 280,
       "icon": "assets/ports/mk64/icon.webp",
       "banner": {
         "bg": "assets/ports/mk64/art.webp",
@@ -2751,7 +2751,7 @@
       "status": "released",
       "repo": "EstebanPdN/starwing-3ds",
       "page": "https://estebanpdn.github.io/star-fox.html",
-      "stars": 37,
+      "stars": 38,
       "icon": "assets/ports/starwing/icon.webp",
       "banner": {
         "bg": "assets/ports/starwing/art.webp",
@@ -3640,7 +3640,7 @@
       "status": "released",
       "repo": "EstebanPdN/sm64ds-3ds",
       "page": "https://estebanpdn.github.io/super-mario-64-ds.html",
-      "stars": 67,
+      "stars": 68,
       "icon": "assets/ports/sm64ds/icon.webp",
       "banner": {
         "bg": "assets/ports/sm64ds/art.webp",
@@ -3937,7 +3937,7 @@
       "status": "released",
       "repo": "alberdura/Celeste3DS-releases",
       "sourceUrl": "https://github.com/alberdura/Celeste3DS-releases",
-      "stars": 71,
+      "stars": 72,
       "icon": "assets/community/celeste3ds/icon.webp",
       "banner": {
         "gradient": [
@@ -4107,7 +4107,7 @@
       "status": "released",
       "repo": "platonovns/sh-3ds",
       "sourceUrl": "https://github.com/platonovns/sh-3ds",
-      "stars": 29,
+      "stars": 30,
       "icon": "assets/community/silenthill/icon.webp",
       "banner": {
         "gradient": [
@@ -5049,7 +5049,7 @@
       "status": "released",
       "repo": "EstebanPdN/twilight-princess-3d",
       "page": "https://estebanpdn.github.io/twilight-princess-3d.html",
-      "stars": 233,
+      "stars": 234,
       "icon": "assets/ports/dusklight/icon.webp",
       "banner": {
         "bg": "assets/ports/dusklight/art.webp",
@@ -7455,7 +7455,7 @@
       "color": "#6a3fb5",
       "status": "released",
       "repo": "mgba-emu/mgba",
-      "stars": 7770,
+      "stars": 7771,
       "license": "MPL-2.0",
       "icon": "assets/community/mgba/icon.webp",
       "banner": {
@@ -8125,7 +8125,7 @@
         ]
       },
       "releasePinned": true,
-      "stars": 14958,
+      "stars": 14960,
       "origin": {
         "platform": "Multi-system"
       },
@@ -8488,6 +8488,7 @@
           868562
         ],
         "files": [
+          "%3DSX%/nimbus.3dsx",
           "/3ds/nimbus.3dsx"
         ],
         "uu": "Nimbus"
@@ -8662,7 +8663,7 @@
           }
         ]
       },
-      "stars": 323,
+      "stars": 322,
       "origin": {
         "platform": "3DS"
       },
@@ -9659,7 +9660,7 @@
           }
         ]
       },
-      "stars": 188,
+      "stars": 189,
       "origin": {
         "platform": "3DS"
       },
@@ -9938,7 +9939,7 @@
           }
         ]
       },
-      "stars": 1761,
+      "stars": 1762,
       "origin": {
         "platform": "3DS"
       },
